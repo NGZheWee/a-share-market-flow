@@ -50,7 +50,7 @@ function etfDetail(r){
  const start=num(r.previousShares)?r.previousShares:null;
  return '<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(r.name)+' <span class="code">'+esc(r.code)+'</span></h3>'+closeDetail('etf')+'</div><div class="summary">'+metric('份额（亿份）',fmt(r.shares,4))+metric('较前日（亿份）',colored(r.deltaShares,'',4))+metric('单位净值（元）',fmt(price,4))+metric('估算净申赎（亿元）',colored(r.estimatedFlow,'',4))+'</div>'+
  (hist.length>1?plot(hist.filter(a=>num(a.shares)).map(a=>({date:a.date,value:a.shares})),{label:'份额',title:'份额历史',unit:'亿份',height:120}):'')+
- note((r.fullName?esc(r.fullName)+'。':'')+(r.index?'跟踪指数 '+esc(r.index)+'。':'')+(r.sharesDate==='2026-11-30'?'11 月 30 日已核份额 '+fmt(r.shares,4)+' 亿份。':'前日份额 '+fmt(start,4)+' 亿份，当日份额 '+fmt(r.shares,4)+' 亿份。')+(num(r.estimatedFlow)?'可比份额变动 '+signed(r.deltaShares,4)+' 亿份 × 同日单位净值 '+fmt(price,4)+' 元 = '+signed(r.estimatedFlow,4)+' 亿元。':'净申赎金额需要同日净值、可比份额与拆并核验。'))+
+ note((r.status?link(r.status+' · '+r.statusSince,r.statusSource)+'。':'')+(r.fullName?esc(r.fullName)+'。':'')+(r.index?'跟踪指数 '+esc(r.index)+'。':'')+(r.sharesDate==='2026-11-30'?'11 月 30 日已核份额 '+fmt(r.shares,4)+' 亿份。':'前日份额 '+fmt(start,4)+' 亿份，当日份额 '+fmt(r.shares,4)+' 亿份。')+(num(r.estimatedFlow)?'可比份额变动 '+signed(r.deltaShares,4)+' 亿份 × 同日单位净值 '+fmt(price,4)+' 元 = '+signed(r.estimatedFlow,4)+' 亿元。':'净申赎金额需要同日净值、可比份额与拆并核验。'))+
  note('份额日期 '+esc(r.sharesDate||'—')+'　净值日期 '+esc(r.navDate||'—')+'　'+esc(r.timeBasis||'')+'　'+[link('份额原件',r.sharesSource||r.source),link('申赎清单',r.navSource||r.pcfUrl)].filter(x=>x.startsWith('<a')).join(' · '))+'</div>';
 }
 function etfResults(){
