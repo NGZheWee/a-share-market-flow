@@ -2,7 +2,10 @@
 
 function sourcesPage(){
  const groups=[
- ['境内指数、成交与宽度',data.market.sources],
+ ['境内指数、成交与宽度',[...data.market.sources,
+ {name:'上交所交易规则',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml',scope:'沪市主板与科创板常规涨跌幅限制。'},
+ {name:'深交所交易规则',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html',scope:'深市主板与创业板常规涨跌幅限制。'},
+ {name:'北交所交易规则',url:'https://www.bse.cn/jygl_list/200028217.html',scope:'北交所股票常规涨跌幅限制。'}]],
  ['境外指数与跨市场报价',data.global.sources],
  ['资金供求',[
   {name:'沪市两融汇总',url:'https://www.sse.com.cn/market/othersdata/margin/detail/index.shtml',scope:'融资余额与融券余量金额、买入与偿还。统一折算为亿元。'},
@@ -13,6 +16,7 @@ function sourcesPage(){
  ['ETF 份额、类别与单位净值',[
   {name:'上海证券交易所 ETF 产品目录',url:'https://www.sse.com.cn/assortment/fund/etf/list/',scope:'产品、分类、份额及产品档案。分类以实际覆盖为准。'},
   {name:'深圳证券交易所 ETF 基金规模',url:'https://www.szse.cn/market/fund/volume/etf/index.html',scope:'按实际文件单位换算为亿份，与相邻交易日份额比较。'},
+  {name:'天天基金场内净值表',url:'https://fund.eastmoney.com/fund.html',scope:'12 月 3 日页面仅用于私有历史对照，晚发净值在两个公开时点留空。'},
   {name:'创业板 ETF 159915 申购赎回清单',url:'https://reportdocs.static.szse.cn/files/text/ETFDown/pcf_159915_20261202.xml',scope:'12 月 2 日文件 PreTradingDay 对应 12 月 1 日。NAV 是每份净值。每只 ETF 优先链接自己的清单。'}]],
  ['行业与风格',[
   {name:'申万宏源研究 · 指数分析',url:'https://www.swsresearch.com/institute_sw/allIndex/analysisIndex',scope:'日涨跌、收盘、成交额占比和换手率。相对中证全指数值以百分点展示。'},

@@ -58,7 +58,7 @@ content.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e
  e.preventDefault();const el=e.target.parentElement,ch=charts[+el.dataset.chart],i=Number(el.dataset.index??(ch.rows.length-1));showPoint(el,(i+(e.key==='ArrowLeft'?-1:1)+.5)/ch.rows.length);});
 
 function render(){
- charts=[];document.getElementById('title').textContent=PAGES[state.page];document.title=PAGES[state.page]+' · A 股资金面观察站';
+ charts=[];document.getElementById('cutoff').textContent='北京时间 · 截至 '+(state.view==='close'?'12/1 18:00':'12/2 08:15');document.getElementById('title').textContent=PAGES[state.page];document.title=PAGES[state.page]+' · A 股资金面观察站';
  document.querySelectorAll('nav a,.source-nav').forEach(a=>{a.classList.toggle('on',a.hash==='#'+state.page);if(a.hash==='#'+state.page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  document.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===state.view)));
  const pages={market:marketPage,funds:fundsPage,etf:etfPage,industry:industryPage,short:shortPage,sources:sourcesPage};
@@ -67,6 +67,7 @@ function render(){
 async function navigate(){
  const step=++navigationId;const hash=new URLSearchParams(location.hash.slice(1).replace(/^([^&=]+)(&|$)/,'page=$1$2'));
  const page=hash.get('page')||'market',view=hash.get('view')||sessionStorage.getItem('flow-view')||'morning';state.page=PAGES[page]?page:'market';state.view=VIEWS[view]?view:'morning';
+ if(hash.has('view'))sessionStorage.setItem('flow-view',state.view);
  try{if(!snapshots.has(state.view)){const res=await fetch('data/2026-12-01/'+state.view+'.json');if(!res.ok)throw Error('HTTP '+res.status);const incoming=await res.json();snapshots.set(incoming.view,incoming);}
  if(step!==navigationId)return;data=snapshots.get(state.view);render();
  }catch(e){if(step===navigationId)content.innerHTML='<p class="loading">当期数据读取失败。<button data-act="reload">重新读取</button></p>';console.error(e);}

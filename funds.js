@@ -36,9 +36,9 @@ function equityCategory(r){return ['宽基','行业主题','风格策略','主�
 function etfGroup(r){
  if(equityCategory(r))return '境内股票';
  const label=(r.assetGroup||'')+' '+(r.category||'');
- return ['跨境','债券','商品','货币'].find(s=>label.includes(s))||'其他及待核';
+ return ['跨市场股票','跨境','债券','商品','货币'].find(s=>label.includes(s))||'其他及待核';
 }
-const ETF_LABELS=['境内股票','跨境','债券','商品','货币','其他及待核','全部'];
+const ETF_LABELS=['境内股票','跨市场股票','跨境','债券','商品','货币','其他及待核','全部'];
 function etfRowsForCategory(){
  const all=data.etfs.rows||[];
  return all.filter(r=>state.etfCategory==='全部'||etfGroup(r)===state.etfCategory);
@@ -65,7 +65,7 @@ function etfPage(){
  const input='<div class="toolbar"><label for="etf-search">筛选产品</label><input id="etf-search" placeholder="代码、名称或跟踪指数" value="'+esc(state.etfQuery)+'"></div>';
  const samples=(data.etfs.timedExamples||[]).filter(r=>rows.some(i=>i.code===r.code));
  const timed=samples.length?info((state.view==='morning'?'07:55 已披露的份额变动':'盘后可核的前日份额')+'（'+samples.length+' 只）',table(['产品','统计日','份额变动（亿份）','证据时间','来源'],samples.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.date),colored(r.deltaShares,'',2),esc(r.evidenceTime?.slice(5,16).replace('T',' ')||'—'),link('原件',r.timeSource||r.source)])).join(''))):'';
- return panel('ETF 份额与估算净申赎',pickers+groups+timed+note('类别小计仅汇总取得同日净值、可比前日份额且未触发份额异常筛查的产品。无金额的产品保留份额字段。')+note('分类按交易所产品类别、产品名称和跟踪指数初筛，未确认者列入待核分类。 '+esc(data.etfs.viewNote||''))+(data.etfs.corporateActions?info('新上市与份额大幅变动',esc(data.etfs.corporateActions.note)+' '+groupSources(data.etfs.corporateActions.sources)):''),esc(VIEWS[state.view])+' 视图')+
+ return panel('ETF 份额与估算净申赎',pickers+groups+timed+note('类别小计仅汇总取得同日净值、可比前日份额且未触发份额异常筛查的产品。无金额的产品保留份额字段。')+note('分类按交易所产品类别、产品名称和跟踪指数初筛，未确认者列入待核分类。 '+esc(data.etfs.viewNote||''))+(data.etfs.corporateActions?info('新上市与份额大幅变动',esc(data.etfs.corporateActions.note)+' '+groupSources(data.etfs.corporateActions.sources)):''),(state.view==='morning'?'本期历史回查':'盘后可核')+' · '+rows.length+' 只')+
  panel('单只 ETF',input+'<div id="etf-results">'+etfResults()+'</div>','点击产品查看估算输入');
 }
 content.addEventListener('input',e=>{if(e.target.id==='etf-search'){state.etfQuery=e.target.value;state.etfCode=null;document.getElementById('etf-results').innerHTML=etfResults();}});

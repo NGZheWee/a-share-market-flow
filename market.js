@@ -17,7 +17,7 @@ function pairPanels(m){
  const glance=(label,value,target)=>'<button data-jump="'+target+'"><small>'+label+'</small><strong>'+value+'</strong></button>';
  body+='<div class="glance">'+glance('中证全指成交额',fmt(m.turnover.amountYi)+' <small>亿元</small>','volume')+glance('较上一交易日',colored(m.turnover.deltaPct,'%'),'volume')+glance('较前 20 日均额',colored(m.turnover.above20Pct,'%'),'volume')+glance('上涨占比',fmt(m.breadth.upPct,1)+'%','breadth')+'</div>';
  body+=info('指数与市场成交口径',table(['指数','收盘（点）','指数源成交额（亿元）','统计范围'],m.indices.filter(i=>pairs.includes(i.pair)).map(i=>row([esc(i.name),fmt(i.close),fmt(i.amountYi),esc(i.amountScope)])).join(''))+
- (m.marketAmounts?.length?table(['深市证券类别','市场成交额（亿元）'],m.marketAmounts.map(r=>row([esc(r.name||r.category||r.scope),fmt(r.amountYi)])).join('')):'')+note('指数之间存在成分重叠。各市场或板块的成交金额单列比较。'));
+ (m.marketAmounts?.length?table(['市场 / 板块','成交额（亿元）','出处'],m.marketAmounts.map(r=>row([esc((r.exchange?r.exchange+' · ':'')+(r.name||r.category||r.scope)),fmt(r.amountYi),link(r.source,r.link||r.url||(r.source==='深交所'?'https://www.szse.cn/market/overview/index.html':null))])).join('')):'')+note('指数之间存在成分重叠。各市场或板块的成交金额单列比较。'));
  return panel('同市场指数对照',body,'12 月 1 日收盘');
 }
 function ladder(m){
@@ -37,7 +37,7 @@ function volume(m){
 function breadthLimits(m){
  const b=m.breadth;const bar='<div class="breadth-bar">'+[['up','var(--red)'],['flat','#cdd3db'],['down','var(--green)']].map(([k,c])=>'<i style="width:'+b[k]/b.total*100+'%;background:'+c+'"></i>').join('')+'</div>';
  return '<div class="split">'+panel('市场宽度','<div class="summary">'+metric('上涨占比',fmt(b.upPct,1)+'%')+metric('有行情的股票',fmt(b.total,0)+' 只')+'</div>'+bar+table(['收盘状态','家数','占比'],[['up','上涨'],['flat','平盘'],['down','下跌']].map(([k,l])=>row([l,fmt(b[k],0),fmt(b[k]/b.total*100,1)+'%'])).join(''))+note(esc(b.scope)),'','breadth')+
- panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board),pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')]))+note('点击家数查看收盘名单。板块内含风险警示等特殊制度股票，按来源收盘榜统计。'))+'</div>';
+ panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board)+'<span class="code">'+({'主板':'10%','创业板':'20%','科创板':'20%','北交所':'30%'}[r.board]||'')+'</span>',pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')]))+note('百分比为板块常规涨跌幅限制。家数取自当日收盘名单，点击可核对成员。'))+'</div>';
 }
 function marketPage(){const m=data.market;return pairPanels(m)+'<div class="split">'+ladder(m)+volume(m)+'</div>'+breadthLimits(m)+renderGlobalPanels(data.global);}
 function shortPage(){
