@@ -172,11 +172,11 @@ function dailyMarketHeight(sections){
  const tier=sizeRows(indices);
  const noRecords=empty('本期未取得数据。');
  const body=indices.length?indexPairGrid(indices)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null):noRecords;
- const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'','',s?dailyHelp(s):'');
+ const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'');
  const size=panel(marketTitles.size,tier.length?sizeComparison(tier)+detail(tier.includes(selected)?selected:null):noRecords);
  const breadth=sections.find(item=>item.id==='market-breadth'&&item.date===data.tradeDate);
  const total=breadth?.rows.find(row=>!row.code&&row.date===data.tradeDate&&num(row.total));
- const counts=distributionPanel(data.distribution,total,breadth?dailyHelp(breadth):'');
+ const counts=distributionPanel(data.distribution,total);
  return main+sizeAndCounts(size,counts);
 }
 

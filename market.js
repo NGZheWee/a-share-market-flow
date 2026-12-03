@@ -11,9 +11,8 @@ function indexDetail(item){
  const source=item.url||item.sourceUrl||(item.source==='国证'?'https://www.cnindex.com.cn/module/index-detail.html?act_menu=1&indexCode='+item.code:'https://www.csindex.com.cn/#/indices/family/detail?indexCode='+item.code);
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
  const original=link(details?'指数原始行情':'在指数原站查看历史走势',source);
- const help=infoTip(item.name+'成交范围与原始行情',note(esc(item.amountScope||'')+'　'+original));
  const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
- return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+help+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
+ return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+note(original)+'</div>';
 }
 const marketTitles={
  'market-indices':'主要指数', size:'大小盘对照',
@@ -37,8 +36,7 @@ function pairPanels(m){
  const selected=m.indices.find(i=>i.code===state.selectedIndex);
  let body=indexPairGrid(m.indices);
  if(selected&&pairedMarkets.includes(selected.pair))body+=indexDetail(selected);
- const help=note('每组上方是该市场的主要指数，下方是同市场代表指数。成交额取各自指数日线，成分可能重叠。')+note(marketSource(m,'中证','中证指数行情')+' · '+marketSource(m,'国证','国证指数行情'));
- return panel(marketTitles['market-indices'],body,'','',help);
+ return panel(marketTitles['market-indices'],body);
 }
 function sizeRows(indices){
  const benchmark=indices.find(r=>r.code==='000985');
@@ -142,26 +140,22 @@ function distributionChart(r,compact){
   '<div class="distribution-groups">'+brackets+'</div></div>';
 }
 
-function distributionPanel(section,fallback,fallbackHelp){
+function distributionPanel(section,fallback){
  const r=section?.rows[0];
- let body='', help='';
+ let body='';
  if(r){
   body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
    distributionChart(r,false)+distributionChart(r,true);
-  help=note(esc(section.note))+note('横轴单位为 %。每档包含幅度上界，0 单列。窄屏合并相邻档位。柱高按家数的平方根缩放，柱顶为实际家数。虚线标出中位数所在区间，括线下为各组总家数。')+
-   note(link(section.sourceName,section.sourceUrl))+
-   (section.reviewedAt?note('历史回查于 '+esc(section.reviewedAt.slice(0,10))+' · '+link('下载回查数据',new URL(document.querySelector('meta[name="distribution-history"]').content,location.href).href)):'');
  }else{
   if(fallback)body=note('沪深收盘：上涨 '+fmt(fallback.up,0)+' 家，平盘 '+fmt(fallback.flat,0)+' 家，下跌 '+fmt(fallback.down,0)+' 家。');
   body+=note('本期未取得逐股涨跌幅分布。');
-  help=fallbackHelp+(section?note(esc(section.note)):'');
  }
- return panel('涨跌幅分布',body,'','market-counts',help);
+ return panel('涨跌幅分布',body,'','market-counts');
 }
 function marketPage(){
  const m=data.market;
  return sectionBlock('external',renderGlobalPanels(data.global?.sections||[]))+
-  sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth,link(m.breadth.source,m.breadth.url))))+
+  sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth)))+
   sectionBlock('activity',volume(m));
 }
 function tierName(streak){return Number(streak)===1?'首板':streak+' 板';}
