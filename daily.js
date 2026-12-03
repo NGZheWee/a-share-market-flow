@@ -128,7 +128,9 @@ function dailyHelp(s){
  const remarks=lines.length>1?'<ul>'+lines.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':(lines.length?note(esc(lines[0])):'');
  const byMarket=s.id==='global-equity'||s.id==='global-cross';
  const source=byMarket?'<a href="'+esc(sectionLink('sources','evidence-'+s.id))+'">各品种报价与成交原件</a>':sectionOrigins(s);
- return remarks+note(source);
+ const amounts=s.id==='market-indices'&&data.sections.some(item=>item.id==='market-exchanges')
+  ?note('<a href="'+esc(sectionLink('sources','market-amounts'))+'">交易所及板块成交额</a>'):'';
+ return remarks+note(source)+amounts;
 }
 function dailyCell(record,column){
  const k=column.key, value=record[k];
@@ -171,7 +173,7 @@ function dailyIndexPanel(s){
    note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
  }
  const tier=s.rows.filter(r=>r.group==='市值梯队');
- const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
+ const body=indexPairTable(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
  let outputs=panel('同市场指数对照',body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
@@ -181,7 +183,7 @@ function dailyIndexPanel(s){
   }).join('');
   outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
  }
- return outputs;
+ return tier.length?'<div class="split index-panels">'+outputs+'</div>':outputs;
 }
 
 function dailyTurnover(s){
@@ -341,7 +343,7 @@ content.addEventListener('click',event=>{
  if(button)setRosterExpanded(button,button.getAttribute('aria-expanded')!=='true');
 });
 function dailySection(s){
- if(!s.rows.length)return panel(s.title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'','',dailyHelp(s));
+ if(!s.rows.length)return panel(s.title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
  if(s.id==='market-indices')return dailyIndexPanel(s);
  if(s.id==='global-equity'||s.id==='global-cross')return dailyGlobal(s);
  let body;
@@ -365,7 +367,7 @@ function dailySection(s){
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
  }
- return panel(s.title,body,dailyStatus(s),'',dailyHelp(s));
+ return panel(s.title,body,dailyStatus(s),['market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
 }
 
 function dailyDownloads(){
@@ -403,13 +405,7 @@ function dailyPage(){
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
  return steps.map(([id])=>{
   const items=sections.filter(s=>s.step===id);
-  let body='';
-  for(const s of items){
-   body+=dailySection(s);
-   if(s.id==='market-indices'&&data.sections.some(x=>x.id==='market-exchanges')){
-    body+=note('<a href="'+esc(sectionLink('sources','market-amounts'))+'">交易所及板块成交额</a>');
-   }
-  }
-  return sectionBlock(id,body||empty('本期尚未取得该项数据。'),items.length===1?items[0].title:undefined);
+  const body=items.map(dailySection).join('');
+  return sectionBlock(id,body||panel('本期数据',empty('本期尚未取得该项数据。')));
  }).join('');
 }

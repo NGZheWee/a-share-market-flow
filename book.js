@@ -1,19 +1,19 @@
 'use strict';
 
 const book = [
- {num:'01', label:'第一章', page:'market', title:'市场全貌', steps:[
-  ['indices','1.1','指数行情'], ['activity','1.2','中证全指成交额'], ['participation','1.3','市场宽度与涨跌停']]},
- {num:'02', label:'第二章', page:'funds', title:'资金供求', steps:[
+ {page:'market', title:'市场全貌', steps:[
+  ['indices','1.1','指数行情'], ['activity','1.2','市场成交'], ['participation','1.3','市场宽度与涨跌停']]},
+ {page:'funds', title:'资金供求', steps:[
   ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 申赎','etf'], ['connect','2.3','互联互通'], ['supply','2.4','股份供给与回购']]},
- {num:'03', label:'第三章', page:'industry', title:'行业与风格', steps:[
+ {page:'industry', title:'行业与风格', steps:[
   ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值']]},
- {num:'04', label:'第四章', page:'themes', title:'收盘题材', steps:[
+ {page:'themes', title:'收盘题材', steps:[
   ['theme-sample','4.1','收盘样本'], ['theme-members','4.2','题材与成员']]},
- {num:'05', label:'第五章', page:'short', title:'短线接力', steps:[
+ {page:'short', title:'短线接力', steps:[
   ['ladder','5.1','收盘梯队与名单'], ['follow-through','5.2','前日强势股的去向'], ['failed','5.3','触板与炸板']]},
 ];
-const etfSteps = [['subscriptions','2.2','分类与申赎'],['published','','已披露净值'],['national','','国家队跟踪组合'],['products','','单只 ETF']];
-const appendix = {num:'附',label:'附录',page:'sources',title:'来源与口径',steps:[['catalog','','指标来源'],['downloads','','快照与下载']]};
+const etfSteps = [['subscriptions','2.2.1','分类与申赎'],['published','2.2.2','已披露净值'],['national','2.2.3','国家队跟踪组合'],['products','2.2.4','单只 ETF']];
+const appendix = {page:'sources',title:'来源与口径',steps:[['catalog','','指标来源'],['downloads','','快照与下载']]};
 function activeChapter(){return book.find(c=>c.page===state.page || (state.page==='etf'&&c.page==='funds')) || appendix;}
 function pageSteps(){
  if(state.page!=='etf')return activeChapter().steps;
@@ -75,32 +75,67 @@ function markNav(nav, target, current){
 }
 function buildDirectory(){
  const current=activeChapter();
- document.getElementById('chapter-label').textContent=state.page==='etf'?'第二章　/　资金供求':current.label;
  navLinks(chapterNav,[...book,appendix]);
  markNav(chapterNav,chapterNav.querySelector('[data-page="'+current.page+'"]'),'page');
  navLinks(sectionNav,current.steps.map(([id,number,title,page])=>({id,number,title,page:page||current.page,pageStart:Boolean(page)})));
  etfNav.hidden=state.page!=='etf';
- if(!etfNav.hidden)navLinks(etfNav,pageSteps().map(([id,,title])=>({id,title,page:'etf'})));
+ if(!etfNav.hidden)navLinks(etfNav,pageSteps().map(([id,number,title])=>({id,number,title,page:'etf'})));
 }
 
 function renderBook(){
  buildDirectory();
- const next={market:['funds','第二章','资金供求'],funds:['industry','第三章','行业与风格'],etf:['funds','2.3','互联互通','connect'],industry:['themes','第四章','收盘题材'],themes:['short','第五章','短线接力'],short:['sources','附录','来源与口径']}[state.page];
- document.getElementById('chapter-next').innerHTML=next?'<a href="'+esc(sectionLink(next[0],next[3]||''))+'"><span>继续阅读　'+next[1]+'</span><b>'+next[2]+'　→</b></a>':'';
- // A section title carries the heading when a panel has exactly the same name.
- for (const section of content.querySelectorAll('.reading-step')){
+ const nextPage={market:'funds',funds:'industry',industry:'themes',themes:'short',short:'sources',etf:'funds'}[state.page];
+ const etfReturn=state.page==='etf';
+ document.getElementById('chapter-next').innerHTML=nextPage?'<a href="'+esc(sectionLink(nextPage,etfReturn?'connect':''))+'">'+(etfReturn?'2.3 互联互通':esc(PAGES[nextPage]))+'　→</a>':'';
+ for(const section of content.querySelectorAll('.reading-step'))formatModules(section);
+ updateWaypoint();
+}
+// Published modules keep their positions when a source or disclosure is missing.
+const fixedSlots={
+ 'global-global-equity':3,'global-cross-market':4,'global-equity':3,'global-cross':4,
+ 'market-limits':2,'short-members':2,'short-failed-summary':1
+};
+const specificTitles={
+ leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
+ subindustries:'申万二级行业',styles:'成长与价值指数对照',
+ 'theme-sample':'收盘涨停样本','theme-members':'题材标签与成分股',failed:'触板与封板统计'
+};
+function formatModules(section){
+ const step=stepLabel(section.dataset.step);
+ const panels=section.querySelectorAll(':scope > .panel,:scope > .split > .panel');
+ if(state.page==='etf'||state.page==='sources'){
+  // ETF sections already sit one level below 2.2 and have their own anchors.
+  if(state.page==='etf')section.classList.add('fund-module');
   const heading=section.querySelector('.step-title h2');
-  for (const sub of section.querySelectorAll('.panel-head>h2')){
-   if(sub.textContent===heading.textContent){
-    const head=sub.parentElement;
+  for(const panel of panels){
+   const head=panel.querySelector(':scope > .panel-head');
+   const sub=head?.querySelector('h2');
+   if(!sub)continue;
+   if(state.page==='etf'||sub.textContent===heading.textContent){
     heading.after(...head.querySelectorAll(':scope > .info-wrap,:scope > .metadata'));
     head.remove();
    }else{
-    const title=document.createElement('h3');title.textContent=sub.textContent;sub.replaceWith(title);
+    const h=document.createElement('h3');h.textContent=sub.textContent;sub.replaceWith(h);
    }
   }
+  return;
  }
- updateWaypoint();
+ panels.forEach((panel,index)=>{
+  const sub=panel.querySelector(':scope > .panel-head > h2');
+  if(!sub)return;
+  const slot=fixedSlots[panel.id]||(panel.id==='short-failed'&&sub.textContent==='炸板股名单'?2:index+1);
+  const number=step[1]+'.'+slot, anchor=number.replaceAll('.','-');
+  const label=sub.textContent===step[2]?(specificTitles[step[0]]||sub.textContent):sub.textContent;
+  const heading=document.createElement('h3');
+  heading.id='step-'+anchor;
+  heading.innerHTML=stepLink(state.page,anchor,label);
+  const n=document.createElement('span');
+  n.className='module-number';n.textContent=number+' ';
+  heading.firstElementChild.prepend(n);
+  sub.replaceWith(heading);
+  panel.classList.add('data-module');
+  panel.setAttribute('aria-labelledby',heading.id);
+ });
 }
 function updateWaypoint(){
  const offset=siteHeader.getBoundingClientRect().bottom+15;
