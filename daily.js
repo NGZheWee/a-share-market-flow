@@ -162,14 +162,6 @@ function indexReadout(r){
  return '<small>收盘 '+fmt(r.close)+' 点<br>指数成交 '+fmt(r.amountYi)+' 亿</small>';
 }
 function dailyIndexPanel(s){
- const pairs=['上海','深圳','创业板','科创板'];
- const cards=pairs.map(pair=>{
-  const list=s.rows.filter(r=>r.pair===pair);
-  const main=list.find(r=>r.group==='主要指数'),second=list.find(r=>r.group==='代表指数');
-  return '<div class="pair"><div class="pair-top">'+(main?pick(main.name,'index',main.code):esc(pair))+'</div><div class="pct">'+
-   colored(main?.changePct,'%')+'</div>'+(main?indexReadout(main):empty('暂无该市场指数'))+(second?'<div class="compare">'+
-   pick(second.name,'index',second.code)+colored(second.changePct,'%')+'</div>'+indexReadout(second):'')+'</div>';
- }).join('');
  const selected=s.rows.find(r=>r.code===state.selectedIndex);
  function detail(r){
   if(!r)return '';
@@ -179,7 +171,7 @@ function dailyIndexPanel(s){
    note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
  }
  const tier=s.rows.filter(r=>r.group==='市值梯队');
- const body='<div class="market-grid">'+cards+'</div>'+detail(selected&&pairs.includes(selected.pair)?selected:null);
+ const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
  let outputs=panel('同市场指数对照',body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
@@ -187,7 +179,7 @@ function dailyIndexPanel(s){
    const bar='<div class="bar-track"><i style="'+(r.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+Math.abs(Number(r.changePct)||0)/span*48+'%"></i></div>';
    return row([pick(r.name,'index',r.code),bar,colored(r.changePct,'%'),fmt(r.close),fmt(r.amountYi)]);
   }).join('');
-  outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairs.includes(selected.pair)?selected:null));
+  outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
  }
  return outputs;
 }
