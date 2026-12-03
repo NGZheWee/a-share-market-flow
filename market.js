@@ -41,14 +41,15 @@ function pairPanels(m){
  return panel(marketTitles['market-indices'],body,'','',help);
 }
 function sizeComparison(tiers){
- const max=Math.max(1,...tiers.map(r=>Math.abs(Number(r.changePct)||0)));
- const quotes=tiers.map(r=>{
-  const pct=r.changePct, width=Math.abs(Number(pct)||0)/max*48;
-  const position=pct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)';
-  return colored(pct,'%')+'<div class="bar-track"><i style="'+position+';width:'+width+'%"></i></div>';
- });
- const headers=['指数',...tiers.map(r=>pick(r.name,'index',r.code))];
- return '<div class="size-comparison">'+table(headers,row(['涨跌幅',...quotes])+row(['收盘（点）',...tiers.map(r=>fmt(r.close))])+row(['成交额（亿元）',...tiers.map(r=>fmt(r.amountYi))]))+'</div>';
+ const max=Math.max(0,...tiers.map(r=>Math.abs(Number(r.changePct)||0)));
+ const rows=tiers.map(r=>{
+  const pct=r.changePct;
+  const width=max&&num(pct)?Math.abs(pct)/max*50:0;
+  const bar='<span class="bar-track" aria-hidden="true"><i class="'+(pct<0?'loss':'gain')+'" style="width:'+width+'%"></i></span>';
+  return '<tr'+(r.code==='899050'?' class="beijing-index"':'')+'><th scope="row">'+pick(r.name,'index',r.code)+'</th>'+
+   '<td><div class="size-move">'+bar+colored(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
+ }).join('');
+ return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘（点）','成交额（亿元）'],rows)+'</div>';
 }
 function ladder(m){
  const tiers=m.indices.filter(r=>r.group==='市值梯队');
