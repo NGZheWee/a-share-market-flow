@@ -16,7 +16,7 @@ function pairPanels(m){
  const pairs=['上海','深圳','创业板','科创板'];const selected=m.indices.find(i=>i.code===state.selectedIndex);
  let body='<div class="market-grid">'+pairs.map(pair=>{
  const main=m.indices.find(i=>i.pair===pair&&i.group==='主要指数'),other=m.indices.find(i=>i.pair===pair&&i.group==='代表指数');
- return '<div class="pair"><div class="pair-top">'+pick(main.name,'index',main.code)+'<span class="code">'+esc(main.code)+'</span></div><div class="pct">'+colored(main.changePct,'%')+'</div><small>收盘 '+fmt(main.close)+' 点<br>指数成交 '+fmt(main.amountYi)+' 亿</small><div class="compare">'+pick(other.name,'index',other.code)+colored(other.changePct,'%')+'</div><small>收盘 '+fmt(other.close)+' 点<br>指数成交 '+fmt(other.amountYi)+' 亿</small></div>';
+ return '<div class="pair"><div class="pair-top">'+pick(main.name,'index',main.code)+'</div><div class="pct">'+colored(main.changePct,'%')+'</div><small>收盘 '+fmt(main.close)+' 点<br>指数成交 '+fmt(main.amountYi)+' 亿</small><div class="compare">'+pick(other.name,'index',other.code)+colored(other.changePct,'%')+'</div><small>收盘 '+fmt(other.close)+' 点<br>指数成交 '+fmt(other.amountYi)+' 亿</small></div>';
  }).join('')+'</div>';
  if(selected&&pairs.includes(selected.pair))body+=indexDetail(selected);
  body+=info('指数与市场成交口径',table(['指数','收盘（点）','指数源成交额（亿元）','统计范围'],m.indices.filter(i=>pairs.includes(i.pair)).map(i=>row([esc(i.name),fmt(i.close),fmt(i.amountYi),esc(i.amountScope)])).join(''))+
