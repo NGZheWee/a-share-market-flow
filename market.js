@@ -67,8 +67,8 @@ function turnoverComparison(history,t){
   {name:'前5日均额',value:t.mean5Yi,change:t.above5Pct},
   {name:'前20日均额',value:t.mean20Yi,change:t.above20Pct}
  ];
- const legend='<div class="turnover-legend" role="group" aria-label="成交额图例">'+
-  '<button type="button" data-turnover-series="amount" aria-pressed="true"><i aria-hidden="true"></i>日成交额</button></div>';
+ const legend='<div class="chart-key turnover-legend" role="group" aria-label="成交额图例">'+
+  '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
  const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
  const comparison=(label,value,unit)=>label+' <span class="comparison-value">'+colored(value,unit)+'</span>';
  const difference=num(t.deltaYi)?comparison('较上日',t.deltaYi,' 亿元'):'';
@@ -142,6 +142,7 @@ function distributionPanel(section,fallback,fallbackHelp){
   body='<div class="distribution-stats"><div>'+counts+'</div><div>'+stat('跌涨比',ratio)+stat('中位数',colored(r.medianPct,'%'))+'</div></div>'+
    '<div class="distribution-tails"><div>'+stat('跌幅 ≥5%',fmt(r.down5,0),'fall')+stat('涨幅 ≥5%',fmt(r.up5,0),'rise')+'</div><div>'+
    stat('跌幅 ≥9%',fmt(r.down9,0),'fall')+stat('涨幅 ≥9%',fmt(r.up9,0),'rise')+'</div></div>'+
+   '<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
    distributionChart(r.bins,false)+distributionChart(r.bins,true);
   help=note(esc(section.note))+note('横轴单位为 %。每档包含幅度上界，0 单列。窄屏合并相邻档位。柱高按家数的平方根缩放，柱顶为实际家数。跌涨比为下跌家数除以上涨家数。')+
    note(link(section.sourceName,section.sourceUrl))+
@@ -150,7 +151,7 @@ function distributionPanel(section,fallback,fallbackHelp){
   body+=note((values?'上列为沪深收盘统计。':'')+'本期未取得逐股涨跌幅分布。');
   help=fallbackHelp+(section?note(esc(section.note)):'');
  }
- return panel('涨跌幅分布',body,r?'涨跌幅（%）':'','market-counts',help);
+ return panel('涨跌幅分布',body,'','market-counts',help);
 }
 function marketPage(){
  const m=data.market;
