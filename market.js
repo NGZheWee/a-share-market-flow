@@ -58,13 +58,14 @@ function ladder(m){
 }
 function turnoverComparison(history,t){
  const benchmarks=[
-  {key:'mean5',name:'前5日均额',value:t.mean5Yi,change:t.above5Pct,color:'#926d32'},
-  {key:'mean20',name:'前20日均额',value:t.mean20Yi,change:t.above20Pct,color:'#46698d'}
+  {key:'mean5',name:'前5日均额',value:t.mean5Yi,change:t.above5Pct,color:'#bb5100'},
+  {key:'mean20',name:'前20日均额',value:t.mean20Yi,change:t.above20Pct,color:'#51248c',dash:'6 4'}
  ];
  const refs=benchmarks.filter(series=>num(series.value));
  const series=[{key:'amount',name:'日成交额',color:'#92abc9'},...refs];
  const legend='<div class="turnover-legend" role="group" aria-label="成交额图例">'+series.map(s=>
-  '<button type="button" data-turnover-series="'+s.key+'" aria-pressed="true" style="--series-color:'+s.color+'"><i aria-hidden="true"></i>'+s.name+'</button>').join('')+'</div>';
+  '<button type="button" data-turnover-series="'+s.key+'" aria-pressed="true" style="--series-color:'+s.color+'">'+
+  (s.key==='amount'?'<i aria-hidden="true"></i>':'<svg aria-hidden="true" height="10"><line x1="0" x2="100%" y1="5" y2="5" '+referenceStroke(s)+'/></svg>')+s.name+'</button>').join('')+'</div>';
  const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',refs,height:200});
  const comparisons=[{name:'上一交易日',value:t.previousYi,change:t.deltaPct},...benchmarks];
  const rows=comparisons.map(s=>row([s.name,fmt(s.value),colored(s.change,'%')])).join('');

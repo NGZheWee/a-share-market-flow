@@ -26,11 +26,11 @@ body{background:var(--paper)}
 .turnover-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:10px 0 6px}
 .turnover-legend button{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 0;background:transparent;border:0;font-size:12px;color:#394858}
 .turnover-legend button[aria-pressed=false]{opacity:.45}
-.turnover-legend i{width:24px;border-top:2px dashed var(--series-color)}
+.turnover-legend :is(i,svg){width:24px;flex:none}
 .turnover-legend [data-turnover-series=amount] i{height:10px;background:var(--series-color);border:0;border-radius:3px}
 .turnover-chart.hide-amount :is(rect,.point circle),.turnover-chart.hide-mean5 .ref-mean5,.turnover-chart.hide-mean20 .ref-mean20{display:none}
 .turnover-chart .chart-note{margin-bottom:10px}
-@media(max-width:360px){.turnover-legend{column-gap:8px}.turnover-legend i{width:17px}.turnover-legend button{gap:4px}}
+@media(max-width:360px){.turnover-legend{column-gap:8px}.turnover-legend :is(i,svg){width:17px}.turnover-legend button{gap:4px}}
 @media(max-width:700px){.tablebox :is(th,td){padding:6px}.tablebox thead th:first-child{background:#f0f2f5}}
 .split-ranking{margin:0 0 18px}
 .rank-stats{display:flex;flex-wrap:wrap;gap:5px 20px;align-items:baseline;padding:8px 0 10px;border-bottom:1px solid var(--rule);color:#53667a;font-size:13px}
