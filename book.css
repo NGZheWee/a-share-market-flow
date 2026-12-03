@@ -91,10 +91,10 @@ nav a{flex:none}nav a:focus-visible{outline-offset:-3px}
 
 h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:var(--book-ink)}
 .reading-step{margin:0 0 32px;min-width:0}
-.step-title{border-top:1px solid #c7d2dd;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px .35em;padding:12px 0 14px;font-size:var(--section-title,22px)}
-.step-number,.module-number{color:#405670;font-family:inherit;font-size:.94em;font-weight:600;line-height:inherit;letter-spacing:-.015em;font-variant-numeric:lining-nums tabular-nums}
+.step-title{border-top:1px solid #c7d2dd;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px .35em;padding:12px 0 14px;font-size:var(--section-title,22px);font-weight:700;color:var(--book-ink)}
+.step-number,.module-number{letter-spacing:-.015em;font-variant-numeric:lining-nums tabular-nums}
 .step-number:empty{display:none}
-.step-title h2{font-size:inherit;font-weight:690;letter-spacing:-.04em;color:var(--book-ink);margin:0}
+.step-title h2{font-size:inherit;font-weight:inherit;letter-spacing:-.04em;color:inherit;margin:0}
 .step-title h2 a{color:inherit}.step-title h2 a:hover,.step-title h2 a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .reading-step>.panel,.reading-step>.split>.panel{
  padding:0;margin:0 0 17px;border-radius:0;border:none;box-shadow:none;background:transparent
@@ -209,7 +209,7 @@ main[data-page="market"] {
   h1 { margin: 0; font-size: 32px; font-weight: 700; }
   .reading-step { margin: 0 0 var(--section-space); }
   .step-title { padding: 12px 0; }
-  .step-title h2 { line-height: 1.4; font-weight: 700; }
+  .step-title h2 { line-height: 1.4; }
   .data-module > .panel-head {
     align-items: center;
     gap: 4px 12px;
