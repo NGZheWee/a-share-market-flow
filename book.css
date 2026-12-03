@@ -316,7 +316,8 @@ main[data-page="market"] {
     font-size: var(--caption);
     font-weight: 600;
   }
-  #step-external th[scope="rowgroup"] { text-align: center; }
+  #step-external :is(th,td):first-child { text-align: left; }
+  #step-external :is(th,td):not(:first-child) { text-align: right; }
 }
 @container (max-width: 380px) {
   main[data-page="market"] .global-panels td:first-child { white-space: normal; }
