@@ -265,13 +265,13 @@ content.addEventListener('input',e=>{
 });
 
 function dailySectorTable(s){
- if(s.id==='industry-primary')return dailyTable(s,s.rows,(r,c)=>c.key==='name'?pick(r.name,'sector',r.code):null);
+ if(s.id==='industry-primary')return industryRanking(s.rows,true)+dailyTable(s,s.rows,(r,c)=>c.key==='name'?pick(r.name,'sector',r.code):null);
  const all=data.sections.find(section=>section.id==='industry-primary')?.rows||[];
  const parent=all.find(r=>r.code===state.industryCode);
  const rows=parent?s.rows.filter(r=>r.parent===parent.code):s.rows;
  const header=parent?'<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(parent.name)+'</h3>'+closeDetail('sector')+'</div>'+
   (parent.history?.length?plot(parent.history.map(r=>({date:r.date,value:r.close})),{title:parent.name+'收盘走势',unit:'点',label:'收盘',height:140}):'')+'</div>':'';
- return header+(rows.length?dailyTable(s,rows):empty('该行业本期没有可核的二级行业记录。'));
+ return header+(rows.length?industryRanking(rows,false)+dailyTable(s,rows):empty('该行业本期没有可核的二级行业记录。'));
 }
 
 function dailyShortMembers(s){
@@ -357,7 +357,7 @@ function dailySection(s){
   case 'market-turnover':body=dailyTurnover(s);break;
   case 'market-limits':body=dailyTable(s,s.rows,(r,c)=>['up','down'].includes(c.key)&&r[c.key]!=null?pick(fmt(r[c.key],0),'limit',r.board+'|'+c.key):null);break;
   case 'etf-groups':
-   body=table(['类别','净申赎估算小计（亿元）','可估算 / 样本（只）','份额可比（只）','同日净值（只）'],
+   body=etfRanking(s.rows)+table(['类别','净申赎估算小计（亿元）','可估算 / 样本（只）','份额可比（只）','同日净值（只）'],
     s.rows.map(r=>row([pick(r.category,'etfSubgroup',r.category),colored(r.flow),
      fmt(r.estimatedCount,0)+' / '+fmt(r.products,0),fmt(r.withDelta,0),fmt(r.withNav,0)])).join(''));
    break;

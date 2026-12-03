@@ -139,7 +139,11 @@ function etfPage(){
  const scopeHelp=money?note('沪市交易型货币基金单独披露。 '+link('上交所货币基金专表',scope.excludedSource)):'';
  const input='<div class="toolbar"><label for="etf-search">全库搜索</label><input id="etf-search" placeholder="代码、名称或跟踪指数" value="'+esc(state.etfQuery)+'">'+(state.etfSubgroup?pick('清除「'+state.etfSubgroup+'」筛选','etfSubgroup',''):'')+'</div>';
  const coverage=rows.length+' 只 · '+rows.filter(r=>num(r.estimatedFlow)).length+' 只可估'+(review?' · 首发时刻待核':'')+(money?' · 仅深市':'');
- const overview=panel('ETF 份额与估算净申赎',modes+pickers+groups,coverage,'',help+scopeHelp);
+ const rankGroups=grouped.map(([category,items])=>{
+  const valid=items.filter(r=>num(r.estimatedFlow));
+  return {category,flow:valid.length?sumRows(valid,'estimatedFlow'):null};
+ });
+ const overview=panel('ETF 份额与估算净申赎',modes+pickers+etfRanking(rankGroups)+groups,coverage,'',help+scopeHelp);
  return sectionBlock('subscriptions',overview)+(disclosures?sectionBlock('published',disclosures):'')+
   nationalSection(data.national)+
   sectionBlock('products',panel('单只 ETF',input+'<div id="etf-results">'+etfResults()+'</div>','','etf-products'));
@@ -152,7 +156,7 @@ content.addEventListener('input',e=>{
 });
 function industryPage(){
  const d=data.sectors,rows=d.rows.filter(r=>r.level===1),children=d.rows.filter(r=>r.level===2);
- const top=sorted(rows,'change')[0],last=sorted(rows,'change',false)[0],active=sorted(rows,'share')[0];
+ const top=sorted(rows,'change')[0];
  const chosen=rows.find(r=>r.code===state.industryCode);
  const selected=chosen||top;
  const base=d.benchmark.history,first=base.at(-6),end=base.at(-1);
@@ -174,7 +178,7 @@ function industryPage(){
    (subs.length?tab:empty('发行人本期日表没有该行业的二级记录。'))+
    (missing.length?note('分类字典另列 '+missing.map(r=>esc(r.name)+'（分类码 '+esc(r.classificationCode||r.code)+'）').join('、')+'，本期日表无行情。'):'')+'</div>';
  }
- const summary='<div class="summary">'+metric('领涨 · '+top.name,colored(top.change,'%'))+metric('领跌 · '+last.name,colored(last.change,'%'))+metric('占申万市场成交最高 · '+active.name,fmt(active.share)+'%')+'</div>';
+ const summary=industryRanking(rows,true);
  const tab=table(['申万一级',sortHead('当日涨跌','change','sector'),sortHead('近 5 日涨跌','change5','sector'),sortHead('较中证全指（百分点）','relative5','sector'),sortHead('占申万市场成交','share','sector'),sortHead('换手率','turnoverRate','sector')],sorted(rows,state.industrySort,state.industryDescending).map(r=>row([pick(r.name,'sector',r.code,r.code),colored(r.change,'%'),colored(r.change5,'%'),colored(r.relative5),fmt(r.share)+'%',fmt(r.turnoverRate)+'%'])).join(''),true);
  const context=note(esc(first.date)+' 至 '+esc(end.date)+' · 中证全指 '+colored(benchmark,'%'));
  const provenance=note('近 5 日相对表现为行业涨跌幅减中证全指涨跌幅。')+
@@ -182,5 +186,5 @@ function industryPage(){
    '%，'+children.length+' 个有行情的二级行业合计 '+fmt(children.reduce((s,r)=>s+r.share,0))+'%。')+
   note(link('申万市场表征日表',d.shareBasis?.source)+' · '+link('申万行业日表',d.sources[0])+' · '+link('中证全指',d.benchmark.source));
  return sectionBlock('industries',panel('申万行业强弱',summary+context+tab,'首发时刻待核','',provenance))+
-  sectionBlock('subindustries',panel('行业内部分化',detail,chosen?'':'默认展示当日领涨行业'));
+  sectionBlock('subindustries',panel('行业内部分化',industryRanking(chosen?children.filter(r=>String(r.parent)===chosen.code):children,false)+detail,chosen?chosen.name:'全部二级行业'));
 }

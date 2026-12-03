@@ -2,6 +2,45 @@
 
 let charts = [];
 
+function splitRanking(items,flow=false){
+ const known=items.filter(r=>num(r.value));
+ if(!known.length)return '';
+ const gain=known.filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
+ const loss=known.filter(r=>r.value<0).sort((a,b)=>a.value-b.value);
+ const scale=Math.max(gain[0]?.value||0,-(loss[0]?.value||0));
+ const flat=known.length-gain.length-loss.length, missing=items.length-known.length;
+ const pos=flow?'净申购':'上涨', neg=flow?'净赎回':'下跌';
+ const subtotal=rows=>rows.reduce((v,r)=>v+Number(r.value),0);
+ const count=(label,rows)=>'<span>'+label+' <b>'+rows.length+'</b> 个'+(flow&&rows.length?' '+colored(subtotal(rows),' 亿'):'')+'</span>';
+ const stats=count(pos,gain)+count(neg,loss)+(flat?'<span>'+(flow?'净额为零':'平盘')+' '+flat+' 个</span>':'')+
+  (missing?'<span>缺数 '+missing+' 个</span>':'')+(flow?'<span>样本净额 '+colored(subtotal(known),' 亿')+'</span>':'');
+ function side(label,rows,positive){
+  const lines=rows.slice(0,10).map(r=>{
+   const bar='<span aria-hidden="true" class="rank-track"><i style="width:'+Math.abs(r.value)/scale*100+'%"></i></span>';
+   const line='<span class="rank-name">'+esc(r.name)+'</span>'+bar+colored(r.value,flow?'':'%');
+   return r.href?'<a class="rank-row" href="'+esc(r.href)+'"'+(r.href===location.hash?' data-jump="'+(flow?'step-products':'focus-detail')+'"':'')+'>'+line+'</a>':
+    '<details class="rank-detail"><summary class="rank-row">'+line+'</summary><div>'+r.detail+'</div></details>';
+  }).join('');
+  return '<div class="rank-side '+(positive?'rank-up':'rank-down')+'"><div class="rank-head"><strong>'+label+'</strong><small>'+
+   (rows.length>10?'前 10 名':'')+(flow?'　亿元':'')+'</small></div>'+(lines||'<small>无'+(flow?label+'类别':(positive?'上涨行业':'下跌行业'))+'</small>')+'</div>';
+ }
+ return '<div class="split-ranking"><div class="rank-stats">'+stats+'</div><div class="rank-grid">'+
+  side(flow?pos:'领涨',gain,true)+side(flow?neg:'领跌',loss,false)+'</div></div>';
+}
+function industryRanking(rows,primary){
+ return splitRanking(rows.map(r=>{
+  const value=r.changePct??r.change;
+  if(primary)return {name:r.name,value,href:routeHash('industry',state.view,{...state,industryCode:r.code,section:''})};
+  const detail=[r.parentName&&esc(r.parentName),'收盘 '+fmt(r.close??r.history?.at(-1)?.close)+' 点',
+   '近 5 日 '+colored(r.fivePct??r.change5,'%'),(r.sourceUrl||r.source)&&link('行业原表',r.sourceUrl||r.source)].filter(Boolean).join(' · ');
+  return {name:r.name,value,detail};
+ }));
+}
+function etfRanking(groups){
+ return splitRanking(groups.map(g=>({name:g.category,value:g.flow,href:routeHash('etf',state.view,{
+  ...state,section:'products',etfSubgroup:g.category,etfPage:1,etfCode:null,etfQuery:''})})),true);
+}
+
 function plot(series, opts = {}) {
  const rows = series.filter(p => num(p.value));
  if (!rows.length) return empty('暂无可核走势。');
