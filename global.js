@@ -32,42 +32,37 @@ const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本']
 
 // The example uses a winter weekday. It describes the review rule, independently of the selected snapshot.
 const equityTiming=[
- ['恒生指数、恒生科技','与 A 股同日交易，取港股当日正式收盘，对当地前一交易日收盘。12/3 正常全日市的收市竞价在 16:08–16:10 结束。'],
- ['台湾加权','与 A 股同日交易。取 12/3 13:30 台股收盘，对 12/2 收盘。'],
- ['韩国综合、日经225','与 A 股同日交易。两地正常收盘均为北京时间 14:30，各取 12/3 收盘，对各自 12/2 收盘。'],
- ['VIX','取 A 股开盘前已公布的 Cboe 波动率指数收盘值。12/3 复盘用美国 12/2 的 VIX 收盘，对 12/1 收盘。'],
- ['标普500、道琼斯、纳斯达克、费城半导体','美股常规时段在 A 股收盘后开市。12/3 复盘取当天凌晨 05:00 已结束的美国 12/2 收盘，对美国 12/1 收盘。']
+ ['恒生指数、恒生科技','16:08–16:10 收市','12/3 对 12/2'],
+ ['台湾加权','13:30 收盘','12/3 对 12/2'],
+ ['韩国综合、日经225','14:30 收盘','12/3 对 12/2'],
+ ['VIX','隔夜官方收盘','12/2 对 12/1'],
+ ['标普500、道琼斯、纳斯达克、费城半导体','次晨 05:00 收盘','12/2 对 12/1']
 ];
 const crossTiming=[
- ['黄金现货','报价平台时段示例为 12/3 07:05 至次日 05:59，覆盖 A 股全天；当天日线跨夜。取开盘前已完成的 12/2 现货金日线收盘，对同源 12/1 收盘。'],
- ['白银现货','报价平台时段示例为 12/3 07:05 至次日 05:59。与黄金采用相同交易日划分，取 12/2 现货银日线收盘，对同源 12/1 收盘。'],
- ['WTI原油期货','12/3 07:00 至次日 06:00 交易，当场结算在次日凌晨。取 12/3 03:28–03:30 窗口形成的美国 12/2 官方结算价，对 12/2 凌晨形成的美国 12/1 同合约结算价。'],
- ['布伦特原油期货','12/3 09:00 至次日 07:00 交易。取 12/3 03:28–03:30 窗口形成的伦敦 12/2 官方结算价，对 12/2 凌晨形成的伦敦 12/1 同合约结算价。'],
- ['DXY美元指数','12/3 08:15 上一场收盘，08:45 新一场开始，至次日 08:15 结束。取 12/3 08:15 的 ICE 12/2 指数收盘值，对 12/2 08:15 的 ICE 12/1 收盘值。'],
- ['USD/CNH','工作日近 24 小时报价，纽约日切平台的示例时段为 12/3 06:05 至次日 05:59。取 A 股开盘前已完成的 12/2 离岸人民币即期日线收盘，对同源 12/1 收盘。'],
- ['USD/JPY','工作日近 24 小时报价，纽约日切平台的示例时段为 12/3 06:05 至次日 05:59。与 USD/CNH 使用同一日切，取 12/2 美元兑日元即期收盘，对同源 12/1 收盘。'],
- ['美国10年期国债收益率','美联储 H.15 每日发布一次。12/3 05:15 发布的最新观测值属于 12/1，与上一有效观测日 11/30 比，差值用 bp 表示。'],
- ['富时中国A50期货','12/3 日盘 09:00–16:30，收市阶段至 16:35；夜盘 16:45 至次日 05:15。日盘覆盖 A 股且当天下午结束，取 12/3 日盘最后成交，对同合约 12/2 日盘最后成交。']
+ ['黄金现货','07:05–次日 05:59*','12/2 对 12/1'],
+ ['白银现货','07:05–次日 05:59*','12/2 对 12/1'],
+ ['WTI原油期货','07:00–次日 06:00','12/2 对 12/1'],
+ ['布伦特原油期货','09:00–次日 07:00','12/2 对 12/1'],
+ ['DXY美元指数','08:45–次日 08:15','12/2 对 12/1'],
+ ['USD/CNH','06:05–次日 05:59*','12/2 对 12/1'],
+ ['USD/JPY','06:05–次日 05:59*','12/2 对 12/1'],
+ ['美国10年期国债收益率','05:15 发布','12/1 对 11/30（bp）'],
+ ['富时中国A50期货','09:00–16:35 日盘','12/3 对 12/2']
 ];
 
 function globalTimingHelp(equity,items){
  const rules=equity?equityTiming:crossTiming;
- const intro=equity?'亚洲指数取与 A 股同日的当地收盘，美国指数取 A 股开盘前最近一次收盘。当地休市时保留实际交易日。':
-  'A50 取当日日盘。其余品种取 A 股开盘前已完成的日线、结算价或已公布的收益率。金银、外汇的日切以所用行情源为准。';
- const entries=rules.map(([name,rule])=>'<dt>'+esc(name)+'</dt><dd>'+esc(rule)+'</dd>').join('');
+ const rows=rules.map(([name,time,dates])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+esc(time)+'</td><td>'+esc(dates)+'</td></tr>').join('');
  const evidence=items.map(item=>{
   const a=item.observation||item;
   const timing=[a.date,a.detail||a.note].filter(Boolean).join(' · ');
   const description=num(a.value)?timing||'快照未记录取价时点':['本期缺报价',a.detail||a.note].filter(Boolean).join(' · ');
   return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+'</dd>';
  }).join('');
- return '<div class="global-timing"><p><strong>复盘取价口径</strong>　'+intro+'</p>'+
-  (evidence?'<details><summary>核对本期快照实际取价</summary><dl>'+evidence+'</dl></details>':'')+
-  '<p class="timing-example">2026/12/3 复盘示例 · 北京时间（冬令时）</p><dl>'+entries+'</dl>'+
-  (equity?'':'<p class="timing-example">时段参考：'+link('金银与外汇报价示例','https://www.oanda.com/ca-en/trading/hours-of-operation/')+' · '+
-   link('WTI','https://www.cmegroup.com/trading/energy/files/NYMEX_Energy_Futures_Daily_Settlement_Procedure.pdf')+' · '+
-   link('布伦特','https://www.ice.com/brent-crude')+' · '+link('DXY','https://www.theice.com/publicdocs/data/ICE_FX_Indexes_Methodology.pdf')+' · '+
-   link('美债 H.15','https://www.federalreserve.gov/releases/h15/')+' · '+link('A50','https://www.sgx.com/derivatives/products/chinaA50')+'</p>')+'</div>';
+ return '<div class="global-timing"><table><caption>12/3 复盘示例 · 北京时间（冬令时）</caption>'+
+  '<thead><tr><th scope="col">品种</th><th scope="col">'+(equity?'收盘时间':'交易时段 / 发布')+'</th><th scope="col">取值日 / 比较日</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  (equity?'':'<p>* 金银、汇率按行情源日切。两种原油取同合约结算价（次日 03:28–03:30）；A50 取同合约日盘收盘。</p>')+
+  (evidence?'<details><summary>本期实际取价</summary><dl>'+evidence+'</dl></details>':'')+'</div>';
 }
 
 function globalQuotePanel(equity,items,status=''){
