@@ -16,9 +16,9 @@ function indexDetail(item){
  return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+help+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const marketTitles={
- 'market-indices':'A股主要指数', size:'规模指数与北证50',
+ 'market-indices':'主要指数', size:'大小盘对照',
  'global-equity':'境外股指','global-cross':'跨资产行情',
- 'market-turnover':'中证全指成交额','market-breadth':'沪深样本涨跌家数','market-limits':'各板块涨跌停家数'
+ 'market-turnover':'中证全指成交额','market-breadth':'沪深涨跌家数','market-limits':'分板块涨跌停家数'
 };
 const pairedMarkets=['上海','深圳','创业板','科创板'];
 function indexQuoteCard(r){
@@ -90,7 +90,7 @@ function countSection(id,body,meta='',help=''){
   infoTip(title+'说明与来源',help)+(meta?'<span class="metadata">'+meta+'</span>':'')+'</div>'+body+'</section>';
 }
 function sizeAndCounts(size,counts){
- return '<div class="split size-and-counts">'+size+panel('涨跌分布',counts,'','market-counts')+'</div>';
+ return '<div class="split size-and-counts">'+size+panel('个股涨跌',counts,'','market-counts')+'</div>';
 }
 function breadthLimits(m){
  const b=m.breadth;const bar='<div class="breadth-bar">'+[['up','var(--red)'],['down','var(--green)']].map(([k,c])=>'<i style="width:'+b[k]/b.directionalTotal*100+'%;background:'+c+'"></i>').join('')+'</div>';
