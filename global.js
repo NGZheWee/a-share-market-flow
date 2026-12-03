@@ -21,22 +21,11 @@ function globalLinks(sourceIds, sources) {
     .filter(Boolean).map(source => link(source.name, source.url)).join(' · ');
 }
 
-function globalAmount(a) {
-  if (num(a.turnover)) {
-    return (a.turnoverApprox ? '约 ' : '') + fmt(a.turnover, a.turnoverPrecision ?? 2) +
-      ' <small>' + esc(a.turnoverUnit) + '</small>' +
-      (!a.turnoverEvidenceAt ? '<span class="code">历史回查</span>' : '');
-  }
-  if (a.turnoverScope?.startsWith('同市场')) {
-    return '<span class="subtle">' + esc(a.turnoverScope) + '</span>';
-  }
-  return num(a.turnoverRetrospective) ? '<span class="subtle">披露时刻待核</span>' : '—';
+function globalHeaders(equity){
+ return [equity?'指数':'品种',equity?'收盘（点）':'报价','涨跌幅'];
 }
-
-function globalTimestamp(a) {
-  if (a.observedAt) return esc(globalClock(a.observedAt));
-  if (a.availableAt) return '<small>披露 </small>' + esc(globalClock(a.availableAt));
-  return num(a.value) ? '—' : '<span class="subtle">收盘待核</span>';
+function globalPanelRow(panels){
+ return panels.length>1?'<div class="split global-panels">'+panels.join('')+'</div>':panels.join('');
 }
 
 function globalEvidence(item, sectionId, sources) {
@@ -83,10 +72,9 @@ function renderGlobalPanels(g) {
   if (!g?.sections?.length) return '';
   const sources = new Map((g.sources || []).map(source => [source.id, source]));
   const chosen = state.globalSelected || {};
-  return g.sections.map(section => {
+  return globalPanelRow(g.sections.map(section => {
     const equity = section.id === 'global-equity';
-    const headers = equity ? ['指数', '收盘（点）', '涨跌幅', '当地交易日', '市场成交额']
-                           : ['品种', '报价', '涨跌幅', '所属交易日', '北京时间'];
+    const headers = globalHeaders(equity);
     let lines = '';
     let previousGroup = '';
     for (const item of section.rows) {
@@ -95,7 +83,7 @@ function renderGlobalPanels(g) {
       if (equity) {
         const group = item.region === '美国' ? '美国' : '亚洲';
         if (group !== previousGroup) {
-          lines += '<tr class="group"><th scope="rowgroup" colspan="5">' + group + '</th></tr>';
+          lines += '<tr class="group"><th scope="rowgroup" colspan="3">' + group + '</th></tr>';
           previousGroup = group;
         }
       }
@@ -106,15 +94,15 @@ function renderGlobalPanels(g) {
       const unit = !equity && num(a.value) ? ' <small>' + esc(item.unit) + '</small>' : '';
       const timing = num(a.value) && !a.availableAt ? '<span class="code">历史回查</span>' : '';
       lines += row([identity + region, fmt(a.value, globalPricePrecision(item.id)) + unit + timing,
-        colored(a.changePct, '%'), esc(a.date || '—'), equity ? globalAmount(a) : globalTimestamp(a)]);
+        colored(a.changePct, '%')]);
     }
     const detail = section.rows.find(item => item.id === chosen[section.id]);
     const body = table(headers, lines) + globalEvidence(detail, section.id, sources);
     const help=equity
-      ? '交易日按各地市场列示。市场成交额以当地货币计量，同一市场只列一次。历史回查表示该日行情已核，首次披露时刻待核。'
+      ? '行情快照记录当地交易日，市场成交额以当地货币计量。历史回查表示该日行情已核，首次披露时刻待核。'
       : '夜盘期货、ETF 和外汇按各自交易时段取价。报价时间统一换算为北京时间。';
     return panel(section.title, body, '', 'global-' + section.id, help);
-  }).join('');
+  }));
 }
 
 content.addEventListener('click', event => {

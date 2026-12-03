@@ -16,17 +16,21 @@ function indexDetail(item){
  return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+help+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const pairedMarkets=['上海','深圳','创业板','科创板'];
-function indexPairTable(rows){
- const groups=pairedMarkets.map(pair=>{
-  const group=['主要指数','代表指数'].map(role=>rows.find(r=>r.pair===pair&&r.group===role)).filter(Boolean);
-  const lines=group.map(r=>'<tr><th scope="row">'+pick(r.name,'index',r.code)+'</th><td class="quote-close">'+fmt(r.close)+'</td><td>'+colored(r.changePct,'%')+'</td><td>'+fmt(r.amountYi)+'</td></tr>').join('');
-  return '<tbody aria-label="'+esc(pair)+'">'+(lines||'<tr><th scope="row">'+esc(pair)+'</th><td colspan="3">暂无该市场指数</td></tr>')+'</tbody>';
- }).join('');
- return '<table class="index-comparison" aria-label="同市场指数对照"><thead><tr><th scope="col">指数</th><th scope="col">收盘（点）</th><th scope="col">涨跌幅</th><th scope="col">成交（亿元）</th></tr></thead>'+groups+'</table>';
+function indexQuoteCard(r){
+ return '<div class="index-quote"><div class="quote-name">'+pick(r.name,'index',r.code)+'</div>'+
+  '<div class="quote-close"><span class="quote-sr">收盘</span>'+fmt(r.close)+'<small>点</small></div>'+
+  '<div class="quote-change"><span class="quote-sr">涨跌幅</span>'+colored(r.changePct,'%')+'</div>'+
+  '<div class="quote-turnover"><span class="quote-sr">指数成交额</span>'+fmt(r.amountYi)+'<small>亿元</small></div></div>';
+}
+function indexPairGrid(rows){
+ return '<div class="market-grid">'+pairedMarkets.map(pair=>{
+  const main=rows.find(r=>r.pair===pair&&r.group==='主要指数'), other=rows.find(r=>r.pair===pair&&r.group==='代表指数');
+  return '<div class="pair">'+(main?indexQuoteCard(main):esc(pair)+empty('暂无该市场指数'))+(other?indexQuoteCard(other):'')+'</div>';
+ }).join('')+'</div>';
 }
 function pairPanels(m){
  const selected=m.indices.find(i=>i.code===state.selectedIndex);
- let body=indexPairTable(m.indices);
+ let body=indexPairGrid(m.indices);
  if(selected&&pairedMarkets.includes(selected.pair))body+=indexDetail(selected);
  const help=note('每组上方是该市场的主要指数，下方是同市场代表指数。成交额取各自指数日线，成分可能重叠。')+note(marketSource(m,'中证','中证指数行情')+' · '+marketSource(m,'国证','国证指数行情'));
  return panel('同市场指数对照',body,'','',help);
@@ -61,7 +65,7 @@ function breadthLimits(m){
 }
 function marketPage(){
  const m=data.market;
- return sectionBlock('indices','<div class="split index-panels">'+pairPanels(m)+ladder(m)+'</div>'+renderGlobalPanels(data.global))+
+ return sectionBlock('indices',pairPanels(m)+ladder(m)+renderGlobalPanels(data.global))+
    sectionBlock('activity',volume(m))+sectionBlock('participation',breadthLimits(m));
 }
 function tierName(streak){return Number(streak)===1?'首板':streak+' 板';}

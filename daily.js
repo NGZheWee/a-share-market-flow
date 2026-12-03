@@ -173,7 +173,7 @@ function dailyIndexPanel(s){
    note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
  }
  const tier=s.rows.filter(r=>r.group==='市值梯队');
- const body=indexPairTable(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
+ const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
  let outputs=panel('同市场指数对照',body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
@@ -183,7 +183,7 @@ function dailyIndexPanel(s){
   }).join('');
   outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
  }
- return tier.length?'<div class="split index-panels">'+outputs+'</div>':outputs;
+ return outputs;
 }
 
 function dailyTurnover(s){
@@ -202,8 +202,7 @@ function dailyGlobal(s){
  const selected=state.globalSelected[gid], item=s.rows.find(r=>r.id===selected);
  const detailId='global-detail-'+gid;
  const equities=s.id==='global-equity';
- const headings=[equities?'指数':'品种',equities?'收盘（点）':'报价','涨跌幅','当地交易日','观察时点（北京）'];
- if(equities&&s.rows.some(r=>'turnoverDisplay' in r||num(r.turnover)))headings.push('市场成交额');
+ const headings=globalHeaders(equities);
  let rows='',previousGroup='';
  for(const r of s.rows){
   const group=r.region==='美国'?'美国':'亚洲';
@@ -211,12 +210,7 @@ function dailyGlobal(s){
   const name='<button type="button" class="pick" data-global-row="'+esc(r.id)+'" data-global-section="'+gid+'" aria-controls="'+detailId+'" aria-expanded="'+(selected===r.id)+'">'+esc(r.name)+'</button>';
   const region=equities&&group!=='美国'?'<span class="code">'+esc(r.region)+'</span>':'';
   const price=fmt(r.value,r.id==='usdcnh'?4:2)+(equities||!num(r.value)?'':' <small>'+esc(r.unit)+'</small>');
-  const cells=[name+region,price,colored(r.changePct,'%'),esc(r.date||'—'),dailyCell(r,{key:'observedAt',label:'观察时点'})];
-  if(headings.length>5){
-   const turnover=r.turnoverDisplay||(num(r.turnover)?fmt(r.turnover)+' '+(r.turnoverUnit||''):'—');
-   cells.push(esc(turnover));
-  }
-  rows+=row(cells);
+  rows+=row([name+region,price,colored(r.changePct,'%')]);
  }
  const amountEvidence=item?.turnoverSourceUrl?note([item.turnoverDate&&esc(item.turnoverDate),item.turnoverScope&&esc(item.turnoverScope),link('市场成交原件',item.turnoverSourceUrl)].filter(Boolean).join(' · ')):'';
  const detail=item?'<div class="detail" id="'+detailId+'"><h3>'+esc(item.name)+'</h3>'+(item.detail?note(esc(item.detail)):'')+note(link(item.sourceName||'报价来源',item.sourceUrl||s.sourceUrl))+amountEvidence+'</div>':'';
@@ -405,7 +399,8 @@ function dailyPage(){
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
  return steps.map(([id])=>{
   const items=sections.filter(s=>s.step===id);
-  const body=items.map(dailySection).join('');
+  const outside=items.filter(s=>s.id==='global-equity'||s.id==='global-cross');
+  const body=items.filter(s=>!outside.includes(s)).map(dailySection).join('')+globalPanelRow(outside.map(dailySection));
   return sectionBlock(id,body||panel('本期数据',empty('本期尚未取得该项数据。')));
  }).join('');
 }
