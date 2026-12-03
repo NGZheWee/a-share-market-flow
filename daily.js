@@ -169,7 +169,7 @@ function dailyMarketHeight(sections){
    indexReadout(r)+(history.length>1?plot(history.map(p=>({date:p.date,value:p.close})),{title:r.name+'收盘走势',label:'收盘',unit:'点',height:140}):'')+
    note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
  }
- const tier=indices.filter(r=>r.group==='市值梯队');
+ const tier=sizeRows(indices);
  const noRecords=empty('本期未取得数据。');
  const body=indices.length?indexPairGrid(indices)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null):noRecords;
  const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'','',s?dailyHelp(s):'');
@@ -183,10 +183,7 @@ function dailyMarketHeight(sections){
 function dailyTurnover(s){
  const history=s.rows.filter(r=>r.date<=data.tradeDate&&num(r.amountYi)).slice().sort((a,b)=>a.date.localeCompare(b.date));
  if(!history.length)return '';
- const last=history.at(-1);
- const reference=data.sections.find(item=>item.id==='market-indices')?.rows.find(r=>r.code==='000985');
- const indexQuote=reference?'中证全指收盘点位 '+fmt(reference.close)+'　'+colored(reference.changePct,'%'):'';
- return turnoverComparison(history,last,indexQuote);
+ return turnoverComparison(history,history.at(-1));
 }
 
 const productsPerPage=40;

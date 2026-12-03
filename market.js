@@ -40,23 +40,30 @@ function pairPanels(m){
  const help=note('每组上方是该市场的主要指数，下方是同市场代表指数。成交额取各自指数日线，成分可能重叠。')+note(marketSource(m,'中证','中证指数行情')+' · '+marketSource(m,'国证','国证指数行情'));
  return panel(marketTitles['market-indices'],body,'','',help);
 }
+function sizeRows(indices){
+ const benchmark=indices.find(r=>r.code==='000985');
+ const tiers=indices.filter(r=>r.group==='市值梯队'&&r.code!=='000985');
+ return benchmark?[benchmark,...tiers]:tiers;
+}
 function sizeComparison(tiers){
  const max=Math.max(0,...tiers.map(r=>Math.abs(Number(r.changePct)||0)));
  const rows=tiers.map(r=>{
   const pct=r.changePct;
   const width=max&&num(pct)?Math.abs(pct)/max*50:0;
   const bar='<span class="bar-track" aria-hidden="true"><i class="'+(pct<0?'loss':'gain')+'" style="width:'+width+'%"></i></span>';
-  return '<tr'+(r.code==='899050'?' class="beijing-index"':'')+'><th scope="row">'+esc(r.name)+'</th>'+
+  const benchmark=r.code==='000985';
+  const rowClass=benchmark?'market-benchmark':r.code==='899050'?'beijing-index':'';
+  return '<tr class="'+rowClass+'"><th scope="row">'+esc(r.name)+(benchmark?' <small>基准</small>':'')+'</th>'+
    '<td><div class="size-move">'+bar+colored(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
  }).join('');
  return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘点位','成交额（亿元）'],rows)+'</div>';
 }
 function ladder(m){
- const tiers=m.indices.filter(r=>r.group==='市值梯队');
+ const tiers=sizeRows(m.indices);
  const markets='<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>';
  return panel(marketTitles.size,sizeComparison(tiers)+note('北证 50 成分股成交额待核。　'+markets)+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
 }
-function turnoverComparison(history,t,indexQuote){
+function turnoverComparison(history,t){
  const benchmarks=[
   {name:'前5日均额',value:t.mean5Yi,change:t.above5Pct},
   {name:'前20日均额',value:t.mean20Yi,change:t.above20Pct}
@@ -68,8 +75,7 @@ function turnoverComparison(history,t,indexQuote){
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
   metric('上一交易日',fmt(t.previousYi),'当日较上日 '+colored(t.deltaPct,'%'))+
   benchmarks.map(s=>metric(s.name,fmt(s.value),'当日较均额 '+colored(s.change,'%'))).join('');
- const context=[esc(t.date),indexQuote].filter(Boolean).join(' · ');
- return '<div class="summary turnover-amounts">'+amounts+'</div>'+note(context)+
+ return '<div class="summary turnover-amounts">'+amounts+'</div>'+
   '<div class="turnover-chart">'+legend+chart+'</div>';
 }
 content.addEventListener('click',event=>{
@@ -81,9 +87,8 @@ content.addEventListener('click',event=>{
 });
 function volume(m){
  const t=m.turnover,allShare=m.indices.find(i=>i.code==='000985');
- const price=pick(allShare.name,'index',allShare.code)+'　'+fmt(allShare.close)+' 点　'+colored(allShare.changePct,'%');
  const help=note('成交额取指数日线。前 5 日和前 20 日均额均剔除 12/1。　'+link('中证指数原始行情',allShare.sourceUrl));
- return panel(marketTitles['market-turnover'],turnoverComparison(t.history,t,price)+(state.selectedIndex===allShare.code?indexDetail(allShare):''),'','volume',help);
+ return panel(marketTitles['market-turnover'],turnoverComparison(t.history,t),'','volume',help);
 }
 function sizeAndCounts(size,counts){
  return '<div class="split size-and-counts">'+size+counts+'</div>';
