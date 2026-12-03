@@ -80,6 +80,7 @@ document.addEventListener('keydown',event=>{
 if(!nativePopover)document.addEventListener('pointerdown',event=>{
  if(infoIsOpen()&&!infoPopover.contains(event.target)&&!event.target.closest('.info-trigger'))closeInfo();
 });
+infoPopover.addEventListener('toggle',event=>{if(event.target.matches('details'))placeInfo();},true);
 window.addEventListener('resize',placeInfo);
 document.addEventListener('scroll',event=>{if(event.target!==infoPopover)placeInfo();},{capture:true,passive:true});
 function info(label,body){return '<details><summary>'+esc(label)+'</summary><div class="note">'+body+'</div></details>';}

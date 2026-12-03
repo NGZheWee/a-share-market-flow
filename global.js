@@ -59,10 +59,11 @@ function globalTimingHelp(equity,items){
   const description=num(a.value)?timing||'快照未记录取价时点':['本期缺报价',a.detail||a.note].filter(Boolean).join(' · ');
   return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+'</dd>';
  }).join('');
- return '<div class="global-timing"><table><caption>12/3 复盘示例 · 北京时间（冬令时）</caption>'+
+ const summary=equity?'亚洲取当日收盘，美股取隔夜收盘。':'金银、汇率、DXY 取隔夜收盘，原油取结算价，美债取最新公布值，A50 取当日日盘。';
+ return '<div class="global-timing"><p>'+summary+'</p><details><summary>明细</summary><table><caption>12/3 复盘示例 · 北京时间（冬令时）</caption>'+
   '<thead><tr><th scope="col">品种</th><th scope="col">'+(equity?'收盘时间':'交易时段 / 发布')+'</th><th scope="col">取值日 / 比较日</th></tr></thead><tbody>'+rows+'</tbody></table>'+
   (equity?'':'<p>* 金银、汇率按行情源日切。两种原油取同合约结算价（次日 03:28–03:30）；A50 取同合约日盘收盘。</p>')+
-  (evidence?'<details><summary>本期实际取价</summary><dl>'+evidence+'</dl></details>':'')+'</div>';
+  (evidence?'<details><summary>本期实际取价</summary><dl>'+evidence+'</dl></details>':'')+'</details></div>';
 }
 
 function globalQuotePanel(equity,items,status=''){
