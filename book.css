@@ -288,6 +288,7 @@ main[data-page="market"] {
     font-size: var(--caption);
     font-weight: 600;
   }
+  #step-external th[scope="rowgroup"] { text-align: center; }
 }
 @container (max-width: 380px) {
   main[data-page="market"] .global-panels td:first-child { white-space: normal; }

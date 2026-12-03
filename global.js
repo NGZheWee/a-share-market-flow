@@ -28,7 +28,7 @@ const crossAssetGroups=[
 const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货',xag:'白银现货',
  dxy:'DXY美元指数',usdcnh:'USD/CNH','usdjpy-cfets':'USD/JPY',a50:'富时中国A50期货'};
 function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
-const asianMarketOrder=new Map(['中国香港','韩国','中国台湾','日本'].map((region,index)=>[region,index]));
+const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本'].map((region,index)=>[region,index]));
 
 function globalQuotePanel(equity,items,status=''){
  const headings=equity?['指数','收盘（点）','涨跌幅']:['品种','报价','涨跌'];
