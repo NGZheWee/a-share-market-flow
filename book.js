@@ -93,7 +93,7 @@ function renderBook(){
 // Published modules keep their positions when a source or disclosure is missing.
 const fixedSlots={
  'global-global-equity':1,'global-cross-market':2,'global-equity':1,'global-cross':2,
- 'market-breadth':3,'breadth':3,'market-limits':4,'short-members':2,'short-failed-summary':1
+ 'market-counts':3,'short-members':2,'short-failed-summary':1
 };
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',

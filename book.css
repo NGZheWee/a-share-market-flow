@@ -122,6 +122,14 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .index-quote .quote-change{font-size:12px}
 }
 .size-comparison{max-width:800px;font-variant-numeric:tabular-nums}
+.reading-step .size-and-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.count-section h4{margin:0;font-size:14px;color:var(--book-ink)}
+.count-section+.count-section{margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.count-section .tablebox td:first-child{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:801px) and (max-width:1050px){
+ .size-and-counts .size-move .bar-track{width:40px}
+ .size-and-counts .size-comparison :is(th,td){padding-inline:4px}
+}
 .size-comparison :is(td,th){padding:6px 10px}
 .size-comparison tbody th[scope=row]{position:static;background:transparent;box-shadow:none;text-align:left}
 .size-comparison .beijing-index>:is(th,td){border-top:1px solid var(--rule)}

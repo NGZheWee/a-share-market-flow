@@ -135,7 +135,7 @@ function parseRoute() {
    default: result[field]=text;
   }
  }
- if(page==='market'&&result.section==='participation')result.section='1-2-3';
+ if(page==='market'&&['participation','1-2-4'].includes(result.section))result.section='1-2-3';
  if (result.direction!=='down') result.direction='up';
  if (!['asof','review'].includes(result.etfMode) || view==='close') result.etfMode='asof';
  return result;

@@ -153,8 +153,10 @@ function dailyTable(section,rows=section.rows,customCell){
 function indexReadout(r){
  return '<small>收盘 '+fmt(r.close)+' 点<br>指数成交 '+fmt(r.amountYi)+' 亿</small>';
 }
-function dailyIndexPanel(s){
- const selected=s.rows.find(r=>r.code===state.selectedIndex);
+function dailyMarketHeight(sections){
+ const s=sections.find(item=>item.id==='market-indices');
+ const indices=s?.rows||[];
+ const selected=indices.find(r=>r.code===state.selectedIndex);
  function detail(r){
   if(!r)return '';
   const history=(r.history||[]).filter(p=>p.date<=data.tradeDate&&num(p.close));
@@ -162,13 +164,20 @@ function dailyIndexPanel(s){
    indexReadout(r)+(history.length>1?plot(history.map(p=>({date:p.date,value:p.close})),{title:r.name+'收盘走势',label:'收盘',unit:'点',height:140}):'')+
    note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
  }
- const tier=s.rows.filter(r=>r.group==='市值梯队');
- const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
- let outputs=panel(marketTitles['market-indices'],body,dailyStatus(s),'',dailyHelp(s));
- if(tier.length){
-  outputs+=panel(marketTitles.size,sizeComparison(tier)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
- }
- return outputs;
+ const tier=indices.filter(r=>r.group==='市值梯队');
+ const noRecords=empty('本期未取得数据。');
+ const body=indices.length?indexPairGrid(indices)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null):noRecords;
+ const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'','',s?dailyHelp(s):'');
+ const size=panel(marketTitles.size,tier.length?sizeComparison(tier)+detail(tier.includes(selected)?selected:null):noRecords);
+ const counts=['market-breadth','market-limits'].map(id=>{
+  const source=sections.find(item=>item.id===id);
+  if(!source)return countSection(id,noRecords);
+  const limitCount=(r,c)=>['up','down'].includes(c.key)&&r[c.key]!=null?pick(fmt(r[c.key],0),'limit',r.board+'|'+c.key):null;
+  const rows=source.rows.length?dailyTable(source,source.rows,id==='market-limits'?limitCount:undefined):
+   (source.status==='ok'?empty('本期原表未列记录。'):noRecords);
+  return countSection(id,rows,dailyStatus(source),dailyHelp(source));
+ }).join('');
+ return main+sizeAndCounts(size,counts);
 }
 
 function dailyTurnover(s){
@@ -305,11 +314,9 @@ function dailySection(s){
  const title=marketTitles[s.id]||s.title;
  if(s.id==='global-equity'||s.id==='global-cross')return globalQuotePanel(s.id==='global-equity',s.rows,dailyStatus(s));
  if(!s.rows.length)return panel(title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
- if(s.id==='market-indices')return dailyIndexPanel(s);
  let body;
  switch(s.id){
   case 'market-turnover':body=dailyTurnover(s);break;
-  case 'market-limits':body=dailyTable(s,s.rows,(r,c)=>['up','down'].includes(c.key)&&r[c.key]!=null?pick(fmt(r[c.key],0),'limit',r.board+'|'+c.key):null);break;
   case 'etf-groups':
    body=etfRanking(s.rows)+table(['类别','净申赎估算小计（亿元）','可估算 / 样本（只）','份额可比（只）','同日净值（只）'],
     s.rows.map(r=>row([pick(r.category,'etfSubgroup',r.category),colored(r.flow),
@@ -327,7 +334,7 @@ function dailySection(s){
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
  }
- return panel(title,body,dailyStatus(s),['market-breadth','market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
+ return panel(title,body,dailyStatus(s),['short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
 }
 
 function beijingTimestamp(stamp){
@@ -376,7 +383,7 @@ function dailyPage(){
   const renderGroup=ids=>ids.map(id=>sections.find(s=>s.id===id)).filter(Boolean).map(dailySection);
   const missing=()=>panel('本期数据',empty('本期尚未取得该项数据。'));
   return sectionBlock('external',globalPanelRow(renderGroup(['global-equity','global-cross']))||missing())+
-   sectionBlock('indices',renderGroup(['market-indices','market-breadth','market-limits']).join('')||missing())+
+   sectionBlock('indices',dailyMarketHeight(sections))+
    sectionBlock('activity',renderGroup(['market-turnover']).join('')||missing());
  }
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
