@@ -4,11 +4,11 @@ let charts = [];
 
 function plot(series, opts = {}) {
  const rows = series.filter(p => num(p.value));
- if (!rows.length) return empty('该观察期缺少可核数据。');
+ if (!rows.length) return empty('暂无可核走势。');
  const id = charts.push({rows, opts}) - 1;
  const last = rows.length - 1;
  return '<div class="chart-wrap" data-chart="'+id+'" data-index="'+last+'"><svg class="chart" tabindex="0" role="img" aria-label="'+
-  esc(opts.title || '历史走势')+'" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
+  esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
   '<div class="chart-note" id="chart-note-'+id+'">'+esc(pointLabel(charts[id],last))+'</div></div>';
 }
 

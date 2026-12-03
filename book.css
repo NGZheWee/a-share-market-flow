@@ -9,9 +9,26 @@ header{border-bottom:1px solid #cbd5df;background:#fff}
 .issue-picker[hidden],.switch button[hidden]{display:none}
 .issue-picker select{max-width:100%;min-width:0;border:1px solid var(--rule);border-radius:4px;background:white;padding:3px 6px;color:var(--book-ink)}
 .asof-control .switch{display:inline-flex}
-.daily-source{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:6px 0 0;color:var(--quiet);font-size:12px}
+.product-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px 16px;margin:10px 0}
+.product-facts dt{color:var(--quiet);font-size:12px}
+.product-facts dd{margin:2px 0 0;font-variant-numeric:tabular-nums}
+.more-themes{margin:0 0 10px}
+.more-themes summary{display:list-item;width:fit-content;color:var(--book-accent);font-size:13px}
+.roster-more{margin-top:6px;padding:5px 1px;border:0;background:transparent;color:var(--book-accent);font-size:13px;font-weight:600}
+.roster-more:hover{text-decoration:underline}
 .daily-status{font-size:12px;color:#865e24}
-.daily-members{display:block;white-space:normal;min-width:15em}
+.info-wrap{display:inline-flex;align-items:center;vertical-align:middle}
+.info-trigger{display:inline-grid;place-items:center;min-width:26px;min-height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:#71849a;font:15px/1 "Segoe UI Symbol",system-ui,sans-serif;cursor:pointer}
+.info-trigger:hover,.info-trigger[aria-expanded=true]{background:#eaf0f6;color:#214f83}
+.info-popover{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;max-width:min(355px,calc(100vw - 20px));padding:12px 15px;overflow:auto;overscroll-behavior:contain;border:1px solid #c9d5e1;border-radius:6px;box-shadow:0 4px 18px #20395424;background:white;color:#30465c;font-size:13px;line-height:1.65;overflow-wrap:anywhere;text-align:left}
+.info-popover:focus-visible{outline:2px solid #809bbb}
+.info-popover{z-index:9}
+.info-popover[hidden]{display:none}
+.info-popover p,.info-popover ul{margin:0}
+.info-popover ul{padding-left:1.25em}
+.info-popover :is(p,ul)+:is(p,ul){margin-top:6px}
+.info-popover .note{color:inherit}
+.reading-step :is(.panel-head,.step-title)>.info-wrap{margin-inline:-6px}
 .filters button[aria-pressed="true"]{background:#294c72;color:white}
 .daily-pagination{display:flex;align-items:center;gap:12px;margin:12px 0}
 .daily-pagination button{background:white;border:1px solid var(--rule);border-radius:4px;padding:3px 9px}

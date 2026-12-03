@@ -36,31 +36,32 @@ function globalAmount(a) {
 function globalTimestamp(a) {
   if (a.observedAt) return esc(globalClock(a.observedAt));
   if (a.availableAt) return '<small>披露 </small>' + esc(globalClock(a.availableAt));
-  return num(a.value) ? '—' : '<span class="subtle">同源收盘待核</span>';
+  return num(a.value) ? '—' : '<span class="subtle">收盘待核</span>';
 }
 
 function globalEvidence(item, sectionId, sources) {
   if (!item) return '<div id="global-detail-' + esc(sectionId) + '"></div>';
   const a = globalObservation(item);
-  const lines = [];
-  if (a.note) lines.push(note(esc(a.note)));
+  const lines = [], method = [];
+  if (a.note) method.push(note(esc(a.note)));
   if (a.observedAt || num(a.value)) {
-    const clock = a.observedAt ? '取价 ' + globalClock(a.observedAt) : '收盘分钟待核';
-    const publication = a.availableAt ? '可核原件时间 ' + globalClock(a.availableAt) : '收盘数值来自历史回查，原件首次披露时刻待核';
-    lines.push(note(esc(clock + '　·　' + publication + '（北京时间）')));
+    const clock = a.observedAt ? '取价 ' + globalClock(a.observedAt) : '取价时刻待核';
+    const publication = a.availableAt ? '原件 ' + globalClock(a.availableAt) : '首次披露时刻待核';
+    lines.push(note('北京时间　'+esc(clock+' · '+publication)));
+  } else if (!num(a.value)) {
+    lines.push(note('该交易日的直接成交收盘价待核。'));
   }
   const priceSource = globalLinks(a.sourceIds, sources);
-  if (priceSource) lines.push(note((num(a.value) ? '报价来源　' : '查核入口　') + priceSource));
+  if (priceSource) method.push(note((num(a.value) ? '报价原件　' : '查询入口　') + priceSource));
 
   if (a.turnoverScope && !a.turnoverScope.startsWith('同市场')) {
-    lines.push(note('市场成交范围　' + esc(a.turnoverScope)));
-    if (a.turnoverNote) lines.push(note(esc(a.turnoverNote)));
+    lines.push(note('成交范围　' + esc(a.turnoverScope)));
+    if (a.turnoverNote) method.push(note(esc(a.turnoverNote)));
     if (num(a.turnoverRetrospective)) {
-      lines.push(note('归档回查金额 ' + fmt(a.turnoverRetrospective, a.turnoverPrecision ?? 2) + ' ' + esc(a.turnoverUnit) +
-        '。当时的首发时刻待核。'));
+      lines.push(note('原表回查　' + fmt(a.turnoverRetrospective, a.turnoverPrecision ?? 2) + ' ' + esc(a.turnoverUnit) + ' · 首发时刻待核'));
     }
     const turnoverSource = globalLinks(a.turnoverSourceIds, sources);
-    if (turnoverSource) lines.push(note('成交来源　' + turnoverSource));
+    if (turnoverSource) method.push(note('成交原件　' + turnoverSource));
   }
 
   const history = (item.history || []).filter(point => point.date <= a.date && num(point.value));
@@ -74,8 +75,8 @@ function globalEvidence(item, sectionId, sources) {
       height: 145,
     }));
   }
-  return '<div class="detail" id="global-detail-' + esc(sectionId) + '"><h3>' +
-    esc(item.name) + '</h3>' + lines.join('') + '</div>';
+  return '<div class="detail" id="global-detail-' + esc(sectionId) + '"><div class="panel-head"><h3>' +
+    esc(item.name) + '</h3>' + infoTip(item.name+'报价与成交来源',method.join('')) + '</div>'+lines.join('')+'</div>';
 }
 
 function renderGlobalPanels(g) {
@@ -109,7 +110,10 @@ function renderGlobalPanels(g) {
     }
     const detail = section.rows.find(item => item.id === chosen[section.id]);
     const body = table(headers, lines) + globalEvidence(detail, section.id, sources);
-    return panel(section.title, body, '', 'global-' + section.id);
+    const help=equity
+      ? '交易日按各地市场列示。市场成交额以当地货币计量，同一市场只列一次。历史回查表示该日行情已核，首次披露时刻待核。'
+      : '夜盘期货、ETF 和外汇按各自交易时段取价。报价时间统一换算为北京时间。';
+    return panel(section.title, body, '', 'global-' + section.id, help);
   }).join('');
 }
 

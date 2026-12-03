@@ -26,12 +26,12 @@ function sectionLink(page,id, values = defaults){
 function stepLink(page,id,title, current=false){
  return '<a href="'+esc(sectionLink(page,id,page===state.page?state:defaults))+'" data-section="'+esc(id)+'" data-section-page="'+page+'"'+(current?' aria-current="location"':'')+'>'+esc(title)+'</a>';
 }
-function sectionBlock(id, html){
+function sectionBlock(id, html, title){
  const step=stepLabel(id);
  if (!step) return html;
  const after=id==='leverage'?'<a class="parallel-section" href="'+esc(sectionLink('etf','subscriptions'))+'"><b>2.2</b> ETF 申赎 <span>查看份额、净申赎与单只产品 →</span></a>':'';
  return '<section class="reading-step" data-step="'+id+'" id="step-'+id+'"><div class="step-title"><span class="step-number">'+esc(step[1])+'</span><h2>'+
-  stepLink(state.page,id,step[2])+'</h2></div>'+html+'</section>'+after;
+  stepLink(state.page,id,title||step[2])+'</h2></div>'+html+'</section>'+after;
 }
 
 const chapterNav=document.getElementById('chapter-nav');
@@ -92,8 +92,8 @@ function renderBook(){
   const heading=section.querySelector('.step-title h2');
   for (const sub of section.querySelectorAll('.panel-head>h2')){
    if(sub.textContent===heading.textContent){
-    const head=sub.parentElement, meta=head.querySelector('.metadata');
-    if(meta?.textContent.trim()) heading.after(meta);
+    const head=sub.parentElement;
+    heading.after(...head.querySelectorAll(':scope > .info-wrap,:scope > .metadata'));
     head.remove();
    }else{
     const title=document.createElement('h3');title.textContent=sub.textContent;sub.replaceWith(title);

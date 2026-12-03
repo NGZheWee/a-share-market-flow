@@ -122,10 +122,12 @@ function sectionOrigins(s){
  for(const r of list){add(r.sourceUrl);add(r.quoteSourceUrl);}
  return [...sources].map(([name,url])=>link(name,url)).join(' · ');
 }
-function dailyEvidence(section){
- const origin=sectionOrigins(section);
- const date=section.date&&section.date!==data.tradeDate?'统计日 '+esc(section.date):'';
- return '<div class="daily-source">'+[origin,date].filter(Boolean).map(s=>'<span>'+s+'</span>').join('')+'</div>';
+function dailyHelp(s){
+ const lines=(s.note||'').split(/(?<=[。；])\s*/).map(line=>line.trim()).filter(Boolean);
+ const remarks=lines.length>1?'<ul>'+lines.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':(lines.length?note(esc(lines[0])):'');
+ const byMarket=s.id==='global-equity'||s.id==='global-cross';
+ const source=byMarket?'<a href="'+esc(sectionLink('sources','evidence-'+s.id))+'">各品种报价与成交原件</a>':sectionOrigins(s);
+ return remarks+note(source);
 }
 function dailyCell(record,column){
  const k=column.key, value=record[k];
@@ -177,7 +179,7 @@ function dailyIndexPanel(s){
  }
  const tier=s.rows.filter(r=>r.group==='市值梯队');
  const body='<div class="market-grid">'+cards+'</div>'+detail(selected&&pairs.includes(selected.pair)?selected:null);
- let outputs=panel('同市场指数对照',body+dailyEvidence(s),dailyStatus(s));
+ let outputs=panel('同市场指数对照',body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
   const bars=tier.map(r=>{
@@ -223,7 +225,7 @@ function dailyGlobal(s){
  }
  const amountEvidence=item?.turnoverSourceUrl?note([item.turnoverDate&&esc(item.turnoverDate),item.turnoverScope&&esc(item.turnoverScope),link('市场成交原件',item.turnoverSourceUrl)].filter(Boolean).join(' · ')):'';
  const detail=item?'<div class="detail" id="'+detailId+'"><h3>'+esc(item.name)+'</h3>'+(item.detail?note(esc(item.detail)):'')+note(link(item.sourceName||'报价来源',item.sourceUrl||s.sourceUrl))+amountEvidence+'</div>':'';
- return panel(equities?'境外主要股指':'跨市场观察',table(headings,rows)+detail,dailyStatus(s),'global-'+gid);
+ return panel(equities?'境外主要股指':'跨市场观察',table(headings,rows)+detail,dailyStatus(s),'global-'+gid,dailyHelp(s));
 }
 
 const productsPerPage=40;
@@ -240,9 +242,12 @@ function dailyEtfRows(s){
  }).join('')+'<span>'+state.etfPage+' / '+pages+' 页</span></div>';
  const summary='<p class="metadata" aria-live="polite">'+(items.length?'共 '+fmt(items.length,0)+' 只'+(pages>1?'，显示 '+(start+1)+'–'+(start+shown.length)+' 只':''):'没有匹配的产品')+'</p>';
  const detail=items.find(r=>r.code===state.etfCode);
- const tab=shown.length?dailyTable(s,shown,(r,c)=>c.key==='name'?pick(r.name,'etf',r.code):null):'';
+ const scanFields=['name','code','estimatedFlow','deltaShares','nav','shares','category'];
+ if(s.rows.some(r=>r.date!==data.tradeDate))scanFields.push('date');
+ const scanColumns=scanFields.map(key=>s.columns.find(c=>c.key===key)).filter(Boolean);
+ const tab=shown.length?dailyTable({...s,columns:scanColumns},shown,(r,c)=>c.key==='name'?pick(r.name,'etf',r.code):null):'';
  const links=detail?[link(detail.sourceName||'交易所原件',detail.sourceUrl||s.sourceUrl),detail.navSourceUrl&&link('净值披露原件',detail.navSourceUrl)].filter(Boolean).join(' · '):'';
- return summary+tab+pagination+(detail?'<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(detail.name)+' <span class="code">'+esc(detail.code)+'</span></h3>'+closeDetail('etf')+'</div>'+dailyTable(s,[detail])+note(links)+'</div>':'');
+ return summary+tab+pagination+(detail?'<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(detail.name)+' <span class="code">'+esc(detail.code)+'</span></h3>'+closeDetail('etf')+'</div><dl class="product-facts">'+s.columns.filter(c=>!['name','code'].includes(c.key)).map(c=>'<div><dt>'+esc(c.label)+'</dt><dd>'+dailyCell(detail,c)+'</dd></div>').join('')+'</dl>'+note(links)+'</div>':'');
 }
 function dailyProducts(s){
  return '<div class="toolbar"><label for="daily-etf-search">搜索 ETF</label><input id="daily-etf-search" type="search" placeholder="代码、名称或类别" value="'+esc(state.etfQuery)+'">'+(state.etfSubgroup?pick('清除「'+state.etfSubgroup+'」筛选','etfSubgroup',''):'')+'</div>'+
@@ -278,38 +283,96 @@ function dailyShortMembers(s){
   items.length?dailyTable(s,items):empty('该组本期没有对应记录。'))+'</div>';
 }
 function dailyThemes(s){
- const themes=[...new Map(s.rows.map(r=>[r.theme,r.count])).entries()];
+ const themes=[...new Map(s.rows.map(r=>[r.theme,r.count])).entries()].sort((a,b)=>b[1]-a[1]);
  const selected=themes.some(([name])=>name===state.theme)?state.theme:themes[0][0];
- const buttons=themes.map(([name,count])=>'<button data-act="theme" data-key="'+esc(name)+'" aria-pressed="'+(name===selected)+'">'+esc(name)+' '+fmt(count,0)+'</button>').join('');
+ const first=themes.slice(0,6);
+ if(!first.some(([name])=>name===selected))first[first.length-1]=themes.find(([name])=>name===selected);
+ const rest=themes.filter(t=>!first.includes(t));
+ const buttons=items=>items.map(([name,count])=>'<button data-act="theme" data-key="'+esc(name)+'" aria-pressed="'+(name===selected)+'">'+esc(name)+' '+fmt(count,0)+'</button>').join('');
  const items=s.rows.filter(r=>r.theme===selected);
  const columns=s.columns.filter(c=>c.key!=='theme'&&c.key!=='count');
- return '<div class="filters">'+buttons+'</div><div id="focus-detail" class="detail"><h3>'+esc(selected)+'</h3>'+dailyTable({...s,columns},items)+'</div>';
+ const more=rest.length?'<details class="more-themes"><summary>其余 '+rest.length+' 个题材</summary><div class="filters">'+buttons(rest)+'</div></details>':'';
+ return '<div class="filters">'+buttons(first)+'</div>'+more+'<div id="focus-detail" class="detail"><h3>'+esc(selected)+'</h3>'+dailyTable({...s,columns},items)+'</div>';
 }
 
 function dailyStatus(s){
- if(s.status==='ok')return '';
- const text=esc(statusNames[s.status]||'状态待核');
- if(state.page==='sources'||!s.rows.length)return '<span class="daily-status">'+text+'</span>';
- return '<a class="daily-status" href="'+esc(sectionLink('sources','evidence-'+s.id))+'">'+text+'</a>';
+ const datedByRow=['global-equity','global-cross','national-products','etf-pcf'].includes(s.id);
+ const date=!datedByRow&&s.date!==data.tradeDate?'统计日 '+esc(s.date):'';
+ if(s.status==='ok')return date;
+ let text=statusNames[s.status]||'状态待核';
+ if(s.rows.length){
+  if(s.id==='etf-groups'){
+   const total=s.rows.reduce((n,r)=>n+(r.products||0),0), covered=s.rows.reduce((n,r)=>n+(r.estimatedCount||0),0);
+   if(total)text='可估算 '+fmt(covered,0)+' / '+fmt(total,0)+' 只';
+  }else if(s.id==='etf-pcf'){
+   const total=data.sections.find(t=>t.id==='etf-products')?.rows.length;
+   if(total)text='已核净值 '+fmt(s.rows.length,0)+' / '+fmt(total,0)+' 只';
+  }else if(s.id==='global-equity'||s.id==='global-cross'){
+   const count=s.rows.filter(r=>num(r.value)).length;
+   if(count<s.rows.length)text=count+' / '+s.rows.length+' 项有报价';
+  }
+ }
+ return [date,'<span class="daily-status">'+esc(text)+'</span>'].filter(Boolean).join(' · ');
 }
+function rosterView(s,expanded=false){
+ const national=s.id==='national-products';
+ const dates=national?[['date','申赎'],['amountDate','成交']]:[['date','估值日']];
+ const common=new Map();
+ for(const [key,label] of dates){
+  const day=s.rows[0][key];
+  if(day&&s.rows.every(r=>r[key]===day))common.set(key,label+' '+esc(day));
+ }
+ const columns=s.columns.filter(c=>!common.has(c.key));
+ const rows=expanded?s.rows:s.rows.slice(0,5);
+ const formatRow=(r,c)=>c.key==='amount'&&r.quoteSourceUrl&&num(r.amount)?link(fmt(r.amount),r.quoteSourceUrl):null;
+ return {table:dailyTable({...s,columns},rows,formatRow),dates:[...common.values()],hasMore:rows.length<s.rows.length,
+  buttonText:expanded?'收起名单':'查看全部 '+fmt(s.rows.length,0)+' 只'};
+}
+function fundRoster(s){
+ const view=rosterView(s), id='roster-'+s.id;
+ const button=view.hasMore?'<button type="button" class="roster-more" aria-expanded="false" aria-controls="'+id+'">'+view.buttonText+'</button>':'';
+ return panel(s.title,'<div id="'+id+'">'+view.table+'</div>'+button,
+  [...view.dates,dailyStatus(s)].filter(Boolean).join(' · '),'',dailyHelp(s));
+}
+function setRosterExpanded(button,expanded){
+ if(button.getAttribute('aria-expanded')===String(expanded))return;
+ const region=document.getElementById(button.getAttribute('aria-controls'));
+ const s=data.sections.find(item=>'roster-'+item.id===region.id);
+ const view=rosterView(s,expanded);
+ region.innerHTML=view.table;
+ button.setAttribute('aria-expanded',String(expanded));
+ button.textContent=view.buttonText;
+}
+content.addEventListener('click',event=>{
+ const button=event.target.closest('.roster-more');
+ if(button)setRosterExpanded(button,button.getAttribute('aria-expanded')!=='true');
+});
 function dailySection(s){
- if(!s.rows.length)return panel(s.title,empty(s.note||(s.status==='ok'?'本期原表未列记录。':'本期没有可核记录。'))+dailyEvidence(s),dailyStatus(s));
+ if(!s.rows.length)return panel(s.title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'','',dailyHelp(s));
  if(s.id==='market-indices')return dailyIndexPanel(s);
  if(s.id==='global-equity'||s.id==='global-cross')return dailyGlobal(s);
  let body;
  switch(s.id){
   case 'market-turnover':body=dailyTurnover(s);break;
   case 'market-limits':body=dailyTable(s,s.rows,(r,c)=>['up','down'].includes(c.key)&&r[c.key]!=null?pick(fmt(r[c.key],0),'limit',r.board+'|'+c.key):null);break;
-  case 'etf-groups':body=dailyTable(s,s.rows,(r,c)=>c.key==='category'?pick(r.category,'etfSubgroup',r.category):null);break;
+  case 'etf-groups':
+   body=table(['类别','净申赎估算小计（亿元）','可估算 / 样本（只）','份额可比（只）','同日净值（只）'],
+    s.rows.map(r=>row([pick(r.category,'etfSubgroup',r.category),colored(r.flow),
+     fmt(r.estimatedCount,0)+' / '+fmt(r.products,0),fmt(r.withDelta,0),fmt(r.withNav,0)])).join(''));
+   break;
   case 'etf-products':body=dailyProducts(s);break;
-  case 'national-products':body=dailyTable(s,s.rows,(r,c)=>c.key==='amount'&&r.quoteSourceUrl&&num(r.amount)?link(fmt(r.amount),r.quoteSourceUrl):null);break;
-  case 'short-ladder':body=dailyTable(s,s.rows,(r,c)=>c.key==='tier'?pick(r.tier,'streak',r.tier):c.key==='members'?'<span class="daily-members">'+esc(r.members)+'</span>':null);break;
+  case 'etf-pcf':case 'national-products':return fundRoster(s);
+  case 'short-ladder':{
+   const hasList=data.sections.some(item=>item.id==='short-members'&&item.rows.length);
+   const columns=hasList?s.columns.filter(c=>c.key!=='members'):s.columns;
+   body=dailyTable({...s,columns},s.rows,(r,c)=>c.key==='tier'&&hasList?pick(r.tier,'streak',r.tier):null);break;
+  }
   case 'short-members':body=dailyShortMembers(s);break;
   case 'theme-members':body=dailyThemes(s);break;
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
  }
- return panel(s.title,body+dailyEvidence(s),dailyStatus(s));
+ return panel(s.title,body,dailyStatus(s),'',dailyHelp(s));
 }
 
 function dailyDownloads(){
@@ -338,7 +401,7 @@ function dailySources(){
   return '<details class="catalog-group"><summary>'+esc(PAGES[page])+'</summary><ul class="source-list">'+body+'</ul></details>';
  }).join('');
  const exchange=data.sections.find(s=>s.id==='market-exchanges');
- const detail=exchange?'<details class="catalog-group"><summary>交易所及板块成交额</summary><div id="step-market-amounts">'+dailySection(exchange)+(exchange.rows.length&&exchange.note?note(esc(exchange.note)):'')+'</div></details>':'';
+ const detail=exchange?'<details class="catalog-group"><summary>交易所及板块成交额</summary><div id="step-market-amounts">'+dailySection(exchange)+'</div></details>':'';
  return sectionBlock('catalog',groups+detail)+sectionBlock('downloads',dailyDownloads());
 }
 function dailyPage(){
@@ -354,6 +417,6 @@ function dailyPage(){
     body+=note('<a href="'+esc(sectionLink('sources','market-amounts'))+'">交易所及板块成交额</a>');
    }
   }
-  return sectionBlock(id,body||empty('本期尚未取得该项数据。'));
+  return sectionBlock(id,body||empty('本期尚未取得该项数据。'),items.length===1?items[0].title:undefined);
  }).join('');
 }

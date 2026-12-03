@@ -11,8 +11,9 @@ function indexDetail(item){
  const source=item.url||item.sourceUrl||(item.source==='国证'?'https://www.cnindex.com.cn/module/index-detail.html?act_menu=1&indexCode='+item.code:'https://www.csindex.com.cn/#/indices/family/detail?indexCode='+item.code);
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
  const original=link(details?'指数原始行情':'在指数原站查看历史走势',source);
- const quote='<div class="summary">'+metric('收盘（点）',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('指数源成交额（亿元）',fmt(item.amountYi))+'</div>';
- return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+note(esc(item.amountScope||'')+'　'+original)+'</div>';
+ const help=infoTip(item.name+'成交范围与原始行情',note(esc(item.amountScope||'')+'　'+original));
+ const quote='<div class="summary">'+metric('收盘（点）',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('指数成交（亿元）',fmt(item.amountYi))+'</div>';
+ return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+help+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 function pairPanels(m){
  const pairs=['上海','深圳','创业板','科创板'];const selected=m.indices.find(i=>i.code===state.selectedIndex);
@@ -21,32 +22,36 @@ function pairPanels(m){
  return '<div class="pair"><div class="pair-top">'+pick(main.name,'index',main.code)+'</div><div class="pct">'+colored(main.changePct,'%')+'</div><small>收盘 '+fmt(main.close)+' 点<br>指数成交 '+fmt(main.amountYi)+' 亿</small><div class="compare">'+pick(other.name,'index',other.code)+colored(other.changePct,'%')+'</div><small>收盘 '+fmt(other.close)+' 点<br>指数成交 '+fmt(other.amountYi)+' 亿</small></div>';
  }).join('')+'</div>';
  if(selected&&pairs.includes(selected.pair))body+=indexDetail(selected);
- return panel('同市场指数对照',body);
+ const help=note('每组上方是该市场的主要指数，下方是同市场代表指数。成交额取各自指数日线，成分可能重叠。')+note(marketSource(m,'中证','中证指数行情')+' · '+marketSource(m,'国证','国证指数行情'));
+ return panel('同市场指数对照',body,'','',help);
 }
 function ladder(m){
  const tiers=m.indices.filter(r=>r.group==='市值梯队');const max=Math.max(...tiers.map(r=>Math.abs(r.changePct)),1);
  const lines=tiers.map(i=>{const len=Math.abs(i.changePct)/max*48;
  return row([pick(i.name,'index',i.code)+'<span class="code">'+esc(i.pair)+'</span>','<div class="bar-track"><i style="'+(i.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+len+'%"></i></div>',colored(i.changePct,'%'),fmt(i.close),fmt(i.amountYi)]);
  }).join('');
- return panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','成交（亿元）'],lines)+note('北证 50 成分股成交额待核。附录列有<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>。')+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
+ const markets='<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>';
+ return panel('市值梯队',table(['指数','涨跌对照','涨跌幅','收盘（点）','成交（亿元）'],lines)+note('北证 50 成分股成交额待核。　'+markets)+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
 }
 function volume(m){
  const t=m.turnover,allShare=m.indices.find(i=>i.code==='000985');
  const binds=[{value:t.mean5Yi,color:'#926d32'},{value:t.mean20Yi,color:'#46698d'}];
  const summary='<div class="summary">'+metric('当日成交（亿元）',fmt(t.amountYi))+metric('较上一交易日',colored(t.deltaPct,'%'),signed(t.deltaYi)+' 亿元')+'</div>';
  const comp=table(['比较基准','成交额（亿元）','当日相对'],row(['11/30 收盘',fmt(t.previousYi),colored(t.deltaPct,'%')])+row(['前 5 个交易日均额',fmt(t.mean5Yi),colored(t.above5Pct,'%')])+row(['前 20 个交易日均额',fmt(t.mean20Yi),colored(t.above20Pct,'%')]));
- const price=pick(allShare.name,'index',allShare.code)+' 收盘 '+fmt(allShare.close)+' 点，'+colored(allShare.changePct,'%')+'。金额取自该指数日线。'+link('中证指数原始行情',allShare.sourceUrl);
+ const price=pick(allShare.name,'index',allShare.code)+'　'+fmt(allShare.close)+' 点　'+colored(allShare.changePct,'%');
+ const help=note('成交额取指数日线。前 5 日和前 20 日均额均剔除 12/1。　'+link('中证指数原始行情',allShare.sourceUrl));
  return panel('中证全指成交额',summary+plot(t.history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',refs:binds,height:140})+
- '<div class="legend"><span><i style="background:#92abc9"></i>日成交额</span><span><i style="background:#926d32"></i>12/1 前 5 日均额</span><span><i style="background:#46698d"></i>12/1 前 20 日均额</span></div>'+comp+note(price)+(state.selectedIndex===allShare.code?indexDetail(allShare):''),'均值剔除当日','volume');
+ '<div class="legend"><span><i style="background:#92abc9"></i>日成交额</span><span><i style="background:#926d32"></i>前 5 日均额</span><span><i style="background:#46698d"></i>前 20 日均额</span></div>'+comp+note(price)+(state.selectedIndex===allShare.code?indexDetail(allShare):''),'','volume',help);
 }
 function breadthLimits(m){
  const b=m.breadth;const bar='<div class="breadth-bar">'+[['up','var(--red)'],['down','var(--green)']].map(([k,c])=>'<i style="width:'+b[k]/b.directionalTotal*100+'%;background:'+c+'"></i>').join('')+'</div>';
  const prev=b.previous;
  const header='<div class="summary">'+metric('有涨跌股票中上涨占比',fmt(b.directionalUpPct)+'%',fmt(b.up,0)+' / '+fmt(b.directionalTotal,0)+' 只')+metric('较上一交易日',colored(b.changePp,' 个百分点',1),'11/30 上涨占比 '+fmt(prev.directionalUpPct)+'%')+'</div>';
  const distribution=[['up','上涨'],['flat','平盘'],['down','下跌']].map(([k,l])=>row([l,fmt(b[k],0),fmt(prev[k],0),num(b[k])&&num(prev[k])?signed(b[k]-prev[k],0):'—'])).join('');
- const sources=note(esc(b.scope)+' '+link('12/1 收盘统计',b.url)+' · '+link('11/30 收盘统计',prev.url));
- return '<div class="split">'+panel('市场宽度',header+bar+table(['收盘状态','12/1 家数','11/30 家数','家数变化'],distribution)+sources,'','breadth')+
- panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board)+'<span class="code">'+({'主板':'10%','创业板':'20%','科创板':'20%','北交所':'30%'}[r.board]||'')+'</span>',pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')]))+note('沪深同花顺股池，含风险警示股。北交所未计入本表。板块旁标注常规限制。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池')) )+'</div>';
+ const breadthHelp=note(esc(b.scope)+' '+link('12/1 收盘统计',b.url)+' · '+link('11/30 收盘统计',prev.url));
+ const limitsHelp=note('百分比为各板块常规涨跌幅限制。　'+marketSource(m,'当日涨停','同花顺涨停池')+' · '+marketSource(m,'当日跌停','跌停池'));
+ return '<div class="split">'+panel('市场宽度',header+bar+table(['收盘状态','12/1 家数','11/30 家数','家数变化'],distribution),'沪深 · 平盘家数未披露','breadth',breadthHelp)+
+ panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board)+'<span class="code">'+({'主板':'10%','创业板':'20%','科创板':'20%','北交所':'30%'}[r.board]||'')+'</span>',pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')])),'沪深 · 含风险警示股','',limitsHelp)+'</div>';
 }
 function marketPage(){
  const m=data.market;
@@ -69,16 +74,16 @@ function closingMembers(m){
  }).join('');
  const tierFilter=selectedTier?note('当前梯队：'+esc(tierName(selectedTier))+'　'+pick('显示全部梯队','streak','')):'';
  const source=marketSource(m,isUp?'当日涨停':'当日跌停','同花顺当日逐股原表');
- const timing='沪深股票，含风险警示股。行情为收盘回查，原池首发分钟未核。';
+ const timing=note('逐股收盘行情为原表回查，股票池首发分钟待核。　'+source);
  const memberTable=memberRows?table(header,memberRows,true):empty('当前板块当日没有收盘'+(isUp?'涨停':'跌停')+'股。');
- return panel('收盘名单','<div class="filters">'+direction+'</div><div class="filters">'+buttons+'</div>'+tierFilter+memberTable+note(timing+' '+source),rows.length+' 只','close-members');
+ return panel('收盘名单','<div class="filters">'+direction+'</div><div class="filters">'+buttons+'</div>'+tierFilter+memberTable,rows.length+' 只 · 沪深含风险警示股','close-members',timing);
 }
 
 function closingLadder(m){
  const tiers=m.ladder.slice().sort((a,b)=>b.streak-a.streak);
  const lines=tiers.map(t=>row([pick(tierName(t.streak),'streak',t.streak),pick(t.count,'streak',t.streak),
   t.members.length<=3?t.members.map(s=>esc(s.name)).join('、'):esc(t.members.slice(0,2).map(s=>s.name).join('、'))+' 等'])).join('');
- return panel('收盘梯队',table(['连板状态','涨停家数','成员'],lines)+note('沪深涨停股按相邻交易日的收盘名单核对。'+marketSource(m,'前日涨停','11/30 原表')+' · '+marketSource(m,'当日涨停','12/1 原表')));
+ return panel('收盘梯队',table(['连续涨停','家数','成员'],lines),'','','沪深股票按相邻交易日收盘名单计连板。　'+marketSource(m,'前日涨停','11/30 原表')+' · '+marketSource(m,'当日涨停','12/1 原表'));
 }
 
 function previousCohort(m){
@@ -87,7 +92,7 @@ function previousCohort(m){
  const filters=['全部',...Object.keys(c.outcomes)].map(t=>'<button data-act="cohortFilter" data-key="'+esc(t)+'" class="'+(state.cohortFilter===t?'on':'')+'">'+esc(t)+' '+(c.outcomes[t]??c.previousCount)+'</button>').join('');
  const header='<div class="summary">'+metric('11/30 起始队列',fmt(c.previousCount,0)+' 只')+metric('12/1 继续涨停',fmt(c.continued,0)+' 只')+metric('全队列晋级率',fmt(c.promotionPct)+'%',fmt(c.continued,0)+' / '+fmt(c.previousCount,0)+' 只')+metric('可交易队列晋级率',fmt(c.tradedPromotionPct)+'%',fmt(c.continued,0)+' / '+fmt(c.observed,0)+' 只，剔除 '+fmt(c.suspended,0)+' 只停牌')+'</div>';
  const rows=cohortRows.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.board),fmt(r.previousClose),fmt(r.close),colored(r.changePct,'%'),r.suspensionUrl?link('停牌公告',r.suspensionUrl):esc(r.outcome)])).join('');
- return panel('前一日涨停队列',header+'<div class="filters">'+filters+'</div>'+table(['前日成员','板块','11/30 收盘（元）','12/1 收盘（元）','当日变动','12/1 结果'],rows,true)+note(esc(c.changeScope)+' '+marketSource(m,'前日涨停','11/30 起始名单')+' · '+marketSource(m,'当日涨停','12/1 收盘名单')),cohortRows.length+' 只');
+ return panel('前一日涨停队列',header+'<div class="filters">'+filters+'</div>'+table(['前日成员','板块','11/30 收盘（元）','12/1 收盘（元）','当日涨跌','12/1 结果'],rows,true),cohortRows.length+' 只','',note(esc(c.changeScope)+' '+marketSource(m,'前日涨停','11/30 起始名单')+' · '+marketSource(m,'当日涨停','12/1 收盘名单')));
 }
 
 function themeMembers(m){
@@ -102,13 +107,16 @@ function themeMembers(m){
   return row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>','<div class="break">'+esc(r.reason)+'</div>',colored(item.changePct,'%'),esc(item.firstSeal||'—'),tierName(item.streak)]);
  }).join('');
  return choices+'<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(selected.name)+'</h3><span class="metadata">'+selected.count+' 只收盘涨停</span></div>'+
-  table(['成员','同花顺原始标签','当日涨跌','首封时间','连板'],rows)+note(link('同花顺逐股标签原表',m.themeCoverage.url))+'</div>';
+  table(['成员','同花顺原始标签','当日涨跌','首封时间','连板'],rows)+'</div>';
 }
 
 function failedLimitPanel(m){
  const failed=m.failedLimits;
  if(!failed)return '';
- return panel('触板与炸板','<div class="summary">'+metric('同源触板股',fmt(failed.touched,0)+' 只')+metric('炸板股',fmt(failed.failed,0)+' 只')+metric('炸板率',fmt(failed.failurePct)+'%')+'</div>'+info('炸板股名单',table(['证券','首次封板','开板次数','收盘涨跌'],failed.members.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.firstSeal||'—'),fmt(r.openCount,0),colored(r.changePct,'%')])).join(''),true))+note('炸板率按全部触板股计算，分母含 '+failed.sealed+' 只收盘封板股。'+marketSource(m,'当日涨停','收盘涨停池')+' · '+marketSource(m,'当日炸板','炸板池')));
+ const summary='<div class="summary">'+metric('触板股',fmt(failed.touched,0)+' 只')+metric('收盘封板',fmt(failed.sealed,0)+' 只')+metric('炸板股',fmt(failed.failed,0)+' 只')+metric('炸板率',fmt(failed.failurePct)+'%')+'</div>';
+ const members=table(['炸板股','首次封板','开板次数','收盘涨跌'],failed.members.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.firstSeal||'—'),fmt(r.openCount,0),colored(r.changePct,'%')])).join(''),true);
+ const help=note('炸板率 = 炸板股数 ÷ 触板股数。触板股含收盘封板和盘中开板后未重新封住的股票。　'+marketSource(m,'当日涨停','同花顺涨停池')+' · '+marketSource(m,'当日炸板','炸板池'));
+ return panel('触板与炸板',summary+info('炸板股名单（'+failed.members.length+' 只）',members),'沪深','',help);
 }
 
 function shortPage(){
@@ -121,7 +129,7 @@ function themesPage(){
  const m=data.market,c=m.themeCoverage;
  const body='<div class="summary">'+metric('同花顺沪深涨停池',fmt(c.allClosedUp,0)+' 只')+metric('有原始原因标签',fmt(c.withSourceTags,0)+' 只')+
   metric('有共同标签的股票',fmt(c.classifiedMembers,0)+' 只',m.themes.length+' 个标签至少出现两次')+'</div>'+
-  note('以收盘涨停股为样本，原样匹配同花顺逐股原因标签。一只股票可有多个标签。 '+link('核对原表',c.url)+' · '+
-  '<a href="'+esc(sectionLink('short','ladder'))+'">查看完整涨停名单</a>');
- return sectionBlock('theme-sample',body)+sectionBlock('theme-members',themeMembers(m));
+  note('<a href="'+esc(sectionLink('short','ladder'))+'">查看完整涨停名单</a>');
+ const help=note('按同花顺逐股公布的涨停原因归类。　'+link('同花顺逐股标签原表',c.url));
+ return sectionBlock('theme-sample',panel('收盘样本',body,'一股可有多个标签','',help))+sectionBlock('theme-members',themeMembers(m));
 }
