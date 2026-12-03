@@ -91,7 +91,7 @@ function drawChart(svg) {
   const path = rows.map((p,i)=>(i?'L':'M')+coord(x(i))+' '+coord(y(+p.value))).join(' ');
   svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
  }
- for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'stroke="'+esc(ref.color)+'" stroke-width="1.5" stroke-dasharray="5 4"');
+ for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'class="ref-'+esc(ref.key)+'" stroke="'+esc(ref.color)+'" stroke-width="1.5" stroke-dasharray="5 4"');
  const ticks = Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
  for (const i of new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/(ticks-1))))) {
   svgBody += '<text x="'+coord(x(i))+'" y="'+(h-4)+'" text-anchor="middle">'+esc(String(rows[i].date).slice(5))+'</text>';

@@ -187,8 +187,7 @@ function dailyTurnover(s){
  const reference=data.sections.find(item=>item.id==='market-indices')?.rows.find(r=>r.code==='000985');
  const metrics='<div class="summary">'+metric('成交额（亿元）',fmt(last.amountYi),esc(last.date))+metric('较上一交易日',colored(last.deltaPct,'%'),num(last.deltaYi)?signed(last.deltaYi)+' 亿元':'')+
   (reference?metric('中证全指收盘（点）',fmt(reference.close),colored(reference.changePct,'%')):'')+'</div>';
- const chart=plot(history.map(r=>({date:r.date,value:r.amountYi})),{title:'中证全指成交额',label:'成交额',unit:'亿元',bars:true,refs:[{value:last.mean5Yi,color:'#926d32'},{value:last.mean20Yi,color:'#46698d'}],height:162});
- return metrics+chart+table(['比较基准','成交额（亿元）','较基准增减'],[['上一交易日',last.previousYi,last.deltaPct],['前 5 个交易日均额',last.mean5Yi,last.above5Pct],['前 20 个交易日均额',last.mean20Yi,last.above20Pct]].map(([a,b,c])=>row([a,fmt(b),colored(c,'%')])).join(''));
+ return metrics+turnoverComparison(history,last);
 }
 
 const productsPerPage=40;
