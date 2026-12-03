@@ -60,7 +60,7 @@ function showIssueError(error){
 function beijingParts(stamp){
  const d=new Date(stamp);
  if(Number.isNaN(d.getTime()))return null;
- const fields=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+ const fields=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d);
  return Object.fromEntries(fields.map(p=>[p.type,p.value]));
 }
 
@@ -72,8 +72,9 @@ function displayObservationTimes(){
   if(!entry)continue;
   const stamp=dailyEdition?entry.observedAt:entry.cutoff, clock=beijingParts(stamp);
   const label=observationLabels[view];
+  const seconds=clock&&entry.previousObservations?.length?':'+clock.second:'';
   b.innerHTML=(clock?Number(clock.month)+'/'+Number(clock.day)+' ':'')+label+
-   (clock?' <time datetime="'+esc(stamp)+'">'+clock.hour+':'+clock.minute+'</time>':'');
+   (clock?' <time datetime="'+esc(stamp)+'">'+clock.hour+':'+clock.minute+seconds+'</time>':'');
  }
  document.getElementById('cutoff-label').textContent=dailyEdition?'采集时间（北京时间）':'观察截止（北京时间）';
 }
@@ -84,14 +85,16 @@ function preferredView(){
 function hasView(view){
  return Object.hasOwn(observationLabels,view)&&Object.hasOwn(issueViews,view)&&Boolean(issueViews[view]);
 }
-function dailyFile(view){
+function dailyFile(view,entry){
  if(!dailyEdition||!hasView(view))throw Error('未发布该观察时点');
- const file=issueViews[view].file;
- if(file!==dailyEdition.tradeDate+'/'+view+'.json')throw Error('每日快照路径异常');
- return 'data/daily/'+file;
+ const prefix=dailyEdition.tradeDate+'/'+view;
+ const file=entry.file;
+ const suffix=/^(?:-(?:[01]\d|2[0-3])[0-5]\d[0-5]\d-[\da-fA-F]{12})?\.json$/;
+ if(typeof file!=='string'||!file.startsWith(prefix)||!suffix.test(file.slice(prefix.length)))throw Error('每日快照路径异常');
+ return 'data/daily/'+file+'?v='+encodeURIComponent(entry.sha256);
 }
 async function loadDailySnapshot(view){
- const entry=dailyEdition.views[view], url=dailyFile(view)+'?v='+encodeURIComponent(entry.sha256);
+ const entry=dailyEdition.views[view], url=dailyFile(view,entry);
  if(!snapshots.has(url)){
   snapshots.set(url,fetchJSON(url).then(s=>{
    if(s.tradeDate!==dailyEdition.tradeDate||s.view!==view||s.observedAt!==entry.observedAt||!Array.isArray(s.sections))throw Error('每日快照与清单不一致');
@@ -309,6 +312,18 @@ function dailySection(s){
  return panel(s.title,body+dailyEvidence(s),dailyStatus(s));
 }
 
+function dailyDownloads(){
+ const entry=issueViews[state.view];
+ const current='<div class="filters"><a href="'+esc(dailyFile(state.view,entry))+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
+ const prior=entry.previousObservations||[];
+ if(!prior.length)return current;
+ const links=prior.slice().sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt)).map(previous=>{
+  const t=beijingParts(previous.observedAt);
+  const stamp=t?t.year+'-'+t.month+'-'+t.day+' '+t.hour+':'+t.minute+':'+t.second:previous.observedAt;
+  return '<li><a download href="'+esc(dailyFile(state.view,previous))+'"><time datetime="'+esc(previous.observedAt)+'">'+esc(stamp)+'</time> · 下载 JSON</a></li>';
+ });
+ return current+'<div class="catalog-group"><h3>早期快照（北京时间）</h3><ul class="source-list">'+links.join('')+'</ul></div>';
+}
 function dailySources(){
  const groups=Object.keys(PAGES).filter(key=>key!=='sources').map(page=>{
   const sections=data.sections.filter(s=>s.page===page);
@@ -324,8 +339,7 @@ function dailySources(){
  }).join('');
  const exchange=data.sections.find(s=>s.id==='market-exchanges');
  const detail=exchange?'<details class="catalog-group"><summary>交易所及板块成交额</summary><div id="step-market-amounts">'+dailySection(exchange)+(exchange.rows.length&&exchange.note?note(esc(exchange.note)):'')+'</div></details>':'';
- const downloads='<div class="filters"><a href="'+esc(dailyFile(state.view)+'?v='+issueViews[state.view].sha256)+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
- return sectionBlock('catalog',groups+detail)+sectionBlock('downloads',downloads);
+ return sectionBlock('catalog',groups+detail)+sectionBlock('downloads',dailyDownloads());
 }
 function dailyPage(){
  if(state.page==='sources')return dailySources();
