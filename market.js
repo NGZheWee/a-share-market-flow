@@ -110,7 +110,8 @@ function limitCounts(boards){
  return '<p class="limit-totals">涨停 <b class="up">'+fmt(count('up'),0)+'</b>　跌停 <b class="down">'+fmt(count('down'),0)+'</b></p>';
 }
 
-function distributionChart(bins,compact){
+function distributionChart(r,compact){
+ const {bins,medianPct}=r;
  const groups=compact?[[1,1],[2,3],[4,5],[6,8],[9,11]]:Array.from({length:11},(_,i)=>[i+1,i+1]);
  function band([lo,hi],sign){
   const start=sign>0?11+lo:11-hi, end=sign>0?11+hi:11-lo;
@@ -119,36 +120,40 @@ function distributionChart(bins,compact){
   const low=lo-1;
   const range=hi===11?(sign>0?'涨幅':'跌幅')+'超过 '+low+'%':
    (sign>0?'涨幅':'跌幅')+'大于 '+low+'%、不超过 '+hi+'%';
-  return {label,range,count:bins.slice(start,end+1).reduce((a,b)=>a+b,0),tone:sign>0?'rise':'fall'};
+  const magnitude=sign*medianPct;
+  const hasMedian=num(medianPct)&&magnitude>low&&(hi===11||magnitude<=hi);
+  return {label,range,count:bins.slice(start,end+1).reduce((a,b)=>a+b,0),tone:sign>0?'rise':'fall',hasMedian};
  }
- const bars=[...groups.map(g=>band(g,-1)).reverse(),{label:'0',range:'平盘',count:bins[11],tone:'flat'},...groups.map(g=>band(g,1))];
+ const bars=[...groups.map(g=>band(g,-1)).reverse(),{label:'0',range:'平盘',count:bins[11],tone:'flat',hasMedian:medianPct===0},...groups.map(g=>band(g,1))];
  const max=Math.max(...bars.map(b=>b.count),1);
- return '<div class="distribution-plot '+(compact?'compact':'fine')+'" role="list" aria-label="涨跌幅分布，横轴单位为百分比，柱高按家数平方根缩放">'+bars.map(b=>{
+ const precision=Math.round(medianPct*1000)%10===0?2:3;
+ const barHtml=bars.map((b,i)=>{
   const description=esc(b.range+'，'+fmt(b.count,0)+' 家');
-  return '<div class="distribution-bin '+b.tone+'" role="listitem" aria-label="'+description+'" title="'+description+'">'+
+  const edge=i<2?' left-edge':i>=bars.length-2?' right-edge':'';
+  const marker=b.hasMedian?'<span class="median-tag'+edge+'">中位数 '+signed(medianPct,precision)+'%</span>':'';
+  return '<div class="distribution-bin '+b.tone+(b.hasMedian?' median-bin':'')+'" role="listitem" aria-label="'+description+(b.hasMedian?'，含中位数 '+signed(medianPct,precision)+'%':'')+'" title="'+description+'">'+marker+
    '<span class="bin-count">'+b.count+'</span><span class="bin-track"><i style="height:'+Math.sqrt(b.count/max)*100+'%"></i></span>'+
    '<span class="bin-label">'+esc(b.label)+'</span></div>';
- }).join('')+'</div>';
+ }).join('');
+ const totals=[['fall','下跌',r.down],['flat','平盘',r.flat],['rise','上涨',r.up]];
+ const brackets=totals.map(([tone,label,count])=>'<div class="distribution-group '+tone+'"><span>'+label+'</span> <b>'+fmt(count,0)+'</b></div>').join('');
+ return '<div class="distribution-plot '+(compact?'compact':'fine')+'" style="--side-bins:'+groups.length+'">'+
+  '<div class="distribution-bars" role="list" aria-label="涨跌幅分布，横轴单位为百分比，柱高按家数平方根缩放">'+barHtml+'</div>'+
+  '<div class="distribution-groups">'+brackets+'</div></div>';
 }
 
 function distributionPanel(section,fallback,fallbackHelp){
- const r=section?.rows[0], values=r||fallback;
- const directions=[['up','上涨','rise'],['flat','平盘','flat'],['down','下跌','fall']];
- function stat(label,value,tone=''){return '<span>'+label+' <b class="'+tone+'">'+value+'</b></span>';}
- const counts=directions.map(([key,label,tone])=>stat(label,fmt(values?.[key],0),tone)).join('');
- let body='<div class="distribution-stats">'+counts+'</div>', help='';
+ const r=section?.rows[0];
+ let body='', help='';
  if(r){
-  const ratio=r.up?fmt(r.down/r.up,2)+' 倍':'—';
-  body='<div class="distribution-stats"><div>'+counts+'</div><div>'+stat('跌涨比',ratio)+stat('中位数',colored(r.medianPct,'%'))+'</div></div>'+
-   '<div class="distribution-tails"><div>'+stat('跌幅 ≥5%',fmt(r.down5,0),'fall')+stat('涨幅 ≥5%',fmt(r.up5,0),'rise')+'</div><div>'+
-   stat('跌幅 ≥9%',fmt(r.down9,0),'fall')+stat('涨幅 ≥9%',fmt(r.up9,0),'rise')+'</div></div>'+
-   '<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
-   distributionChart(r.bins,false)+distributionChart(r.bins,true);
-  help=note(esc(section.note))+note('横轴单位为 %。每档包含幅度上界，0 单列。窄屏合并相邻档位。柱高按家数的平方根缩放，柱顶为实际家数。跌涨比为下跌家数除以上涨家数。')+
+  body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
+   distributionChart(r,false)+distributionChart(r,true);
+  help=note(esc(section.note))+note('横轴单位为 %。每档包含幅度上界，0 单列。窄屏合并相邻档位。柱高按家数的平方根缩放，柱顶为实际家数。虚线标出中位数所在区间，括线下为各组总家数。')+
    note(link(section.sourceName,section.sourceUrl))+
    (section.reviewedAt?note('历史回查于 '+esc(section.reviewedAt.slice(0,10))+' · '+link('下载回查数据',new URL(document.querySelector('meta[name="distribution-history"]').content,location.href).href)):'');
  }else{
-  body+=note((values?'上列为沪深收盘统计。':'')+'本期未取得逐股涨跌幅分布。');
+  if(fallback)body=note('沪深收盘：上涨 '+fmt(fallback.up,0)+' 家，平盘 '+fmt(fallback.flat,0)+' 家，下跌 '+fmt(fallback.down,0)+' 家。');
+  body+=note('本期未取得逐股涨跌幅分布。');
   help=fallbackHelp+(section?note(esc(section.note)):'');
  }
  return panel('涨跌幅分布',body,'','market-counts',help);
