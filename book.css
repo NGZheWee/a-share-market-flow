@@ -29,7 +29,9 @@ body{background:var(--paper)}
 .chart-key-label .distribution-key{background:linear-gradient(to right,var(--green) 0 33%,#f4c451 33% 66%,var(--red) 66%)}
 .chart-key button[aria-pressed=false]{opacity:.45}
 .turnover-chart.hide-amount :is(rect,.point circle){display:none}
-.turnover-chart .chart-note{margin-bottom:10px}
+.turnover-chart .chart-wrap{overflow-x:auto}
+.turnover-chart .chart{min-width:var(--min-date-width);touch-action:pan-x pan-y pinch-zoom}
+.turnover-chart .chart-note{position:sticky;left:0;margin-bottom:10px}
 @media(max-width:360px){.chart-key-label i{width:17px}.chart-key-label{gap:4px}}
 @media(max-width:700px){.tablebox :is(th,td){padding:6px}.tablebox thead th:first-child{background:#f0f2f5}}
 .split-ranking{margin:0 0 18px}

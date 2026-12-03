@@ -46,7 +46,8 @@ function plot(series, opts = {}) {
  if (!rows.length) return empty('暂无可核走势。');
  const id = charts.push({rows, opts}) - 1;
  const last = rows.length - 1;
- return '<div class="chart-wrap" data-chart="'+id+'" data-index="'+last+'"><svg class="chart" tabindex="0" role="img" aria-label="'+
+ const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
+ return '<div class="chart-wrap" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
   esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
   '<div class="chart-note" id="chart-note-'+id+'">'+esc(pointLabel(charts[id],last))+'</div></div>';
 }
@@ -74,8 +75,10 @@ function drawChart(svg) {
  if (hi === lo) hi = lo + 1;
  const tick = (hi-lo)/3, digits = Math.min(8,Math.max(opts.axisPrecision ?? 0, -Math.floor(Math.log10(tick))));
  const tickLabels = Array.from({length:4},(_,i) => fmt(lo+i*tick,digits));
- const left = 10 + Math.max(...tickLabels.map(s => s.length))*7.1, right = w-21, top=12, bottom=h-23;
- const step=(right-left)/rows.length, x=i=>left+(i+.5)*step, y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
+ const left = 10 + Math.max(...tickLabels.map(s => s.length))*7.1, right = w-21, top=12;
+ const step=(right-left)/rows.length, verticalDates=opts.allDates&&step<44;
+ const bottom=h-(verticalDates?44:23);
+ const x=i=>left+(i+.5)*step, y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
  Object.assign(chart,{x,y,left,right});
  const coord = n => Number(n).toFixed(2);
  const line = (a,b,c,d,style) => '<line x1="'+coord(a)+'" y1="'+coord(b)+'" x2="'+coord(c)+'" y2="'+coord(d)+'" '+style+'/>';
@@ -96,17 +99,20 @@ function drawChart(svg) {
   svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
  }
  for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'class="ref-'+esc(ref.key)+'" '+referenceStroke(ref));
- const ticks = Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
- for (const i of new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/(ticks-1))))) {
-  svgBody += '<text x="'+coord(x(i))+'" y="'+(h-4)+'" text-anchor="middle">'+esc(String(rows[i].date).slice(5))+'</text>';
+ const ticks = opts.allDates?rows.length:Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
+ const indices=new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/Math.max(1,ticks-1))));
+ for (const i of indices) {
+  const position=verticalDates?'transform="translate('+coord(x(i))+','+(bottom+5)+') rotate(-90)" y="4" text-anchor="end"':
+   'x="'+coord(x(i))+'" y="'+(h-4)+'" text-anchor="middle"';
+  svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(5))+'</text>';
  }
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.innerHTML = svgBody+'<g class="point" aria-hidden="true">'+line(0,top,0,bottom,'stroke="#596b84" stroke-dasharray="3 3"')+
   '<circle r="3.4" fill="#254d9a" stroke="white" stroke-width="1.5"/></g>';
- showPoint(el, Number(el.dataset.index));
+ showPoint(el, Number(el.dataset.index),true);
 }
 
-function showPoint(el, index) {
+function showPoint(el, index, reveal=false) {
  const chart=charts[Number(el.dataset.chart)];
  if (!chart?.x) return;
  const i=Math.max(0,Math.min(chart.rows.length-1,index)), marker=el.querySelector('.point');
@@ -115,6 +121,11 @@ function showPoint(el, index) {
  marker.setAttribute('transform','translate('+chart.x(i)+' 0)');
  marker.querySelector('circle').setAttribute('cy',chart.y(+chart.rows[i].value));
  el.querySelector('.chart-note').textContent=pointLabel(chart,i);
+ if(reveal&&chart.opts.allDates&&el.scrollWidth>el.clientWidth){
+  const x=chart.x(i), margin=22;
+  if(x-margin<el.scrollLeft)el.scrollLeft=x-margin;
+  else if(x+margin>el.scrollLeft+el.clientWidth)el.scrollLeft=x+margin-el.clientWidth;
+ }
 }
 
 const chartSizer = new ResizeObserver(items => { for (const item of items) drawChart(item.target); });
@@ -137,5 +148,5 @@ content.addEventListener('keydown', e => {
  e.preventDefault();
  const el=e.target.parentElement, last=charts[Number(el.dataset.chart)].rows.length-1;
  const i=Number(el.dataset.index);
- showPoint(el, {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last}[e.key]);
+ showPoint(el, {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last}[e.key],true);
 });

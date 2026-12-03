@@ -69,7 +69,7 @@ function turnoverComparison(history,t){
  ];
  const legend='<div class="chart-key turnover-legend" role="group" aria-label="成交额图例">'+
   '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
- const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
+ const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,allDates:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
  const comparison=(label,value,unit)=>label+' <span class="comparison-value">'+colored(value,unit)+'</span>';
  const difference=num(t.deltaYi)?comparison('较上日',t.deltaYi,' 亿元'):'';
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
