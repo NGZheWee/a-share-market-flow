@@ -283,12 +283,7 @@ main[data-page="market"] {
   }
   .turnover-amounts .metric b {
     align-self: baseline;
-    font-size: clamp(24px, 2.4vw, 34px);
     white-space: nowrap;
-  }
-  .turnover-amounts .metric:first-child b {
-    font-size: clamp(34px, 3.2vw, 46px);
-    font-weight: 700;
   }
   .turnover-amounts .metric + .metric {
     border-inline-start: 1px solid var(--rule);
@@ -345,8 +340,23 @@ main[data-page="market"] {
       padding-bottom: 12px;
     }
     .metric:nth-child(2) { border-inline-start: 0; padding-inline-start: 0; }
-    .metric + .metric b { font-size: clamp(15px, 4vw, 24px); }
     .comparison-value { display: inline-block; white-space: nowrap; }
+  }
+}
+@media (max-width: 480px) {
+  main[data-page="market"] .turnover-amounts {
+    grid-template-columns: minmax(0,1fr);
+
+    .metric + .metric {
+      grid-row: auto;
+      grid-template: "label amount" auto "change amount" auto / 1fr auto;
+      align-items: center;
+      padding: 6px 0;
+      border-inline-start: 0;
+    }
+    .metric + .metric small { grid-area: label; margin: 0; }
+    .metric + .metric b { grid-area: amount; align-self: center; }
+    .metric + .metric em { grid-area: change; margin: 0; }
   }
 }
 @container (max-width: 145px) {
