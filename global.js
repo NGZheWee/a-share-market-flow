@@ -23,8 +23,11 @@ function globalPanelRow(panels){
 const crossAssetGroups=[
  ['商品',['xau','xag','wti','brent']],
  ['外汇与利率',['dxy','usdcnh','usdjpy-cfets','ust10y']],
- ['股指与波动率',['a50','vixy']]
+ ['股指与波动率',['a50','vix','vixy']]
 ];
+const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货',xag:'白银现货',
+ dxy:'DXY',usdcnh:'USDCNH','usdjpy-cfets':'USDJPY',a50:'富时中国A50期货'};
+function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','韩国','中国台湾','日本'].map((region,index)=>[region,index]));
 
 function globalQuotePanel(equity,items,status=''){
@@ -43,7 +46,7 @@ function globalQuotePanel(equity,items,status=''){
   const unit=!equity&&num(a.value)?' <small>'+esc(item.unit)+'</small>':'';
   const change=item.id==='ust10y'?colored(a.changeBp,' bp',1):colored(a.changePct,'%');
   const timing=item.observation&&num(a.value)&&!a.availableAt?'<span class="code">历史回查</span>':'';
-  return row([esc(item.name),fmt(a.value,globalPricePrecision(item.id))+unit+timing,change]);
+  return row([esc(globalQuoteName(item)),fmt(a.value,globalPricePrecision(item.id))+unit+timing,change]);
  }
  const bodies=groups.filter(([,rows])=>rows.length).map(([label,rows])=>
   '<tbody><tr class="group"><th scope="rowgroup" colspan="3">'+esc(label)+'</th></tr>'+rows.map(quoteRow).join('')+'</tbody>').join('');

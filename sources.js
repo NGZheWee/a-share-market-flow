@@ -71,7 +71,7 @@ function catalogGlobal(g) {
       '公开记录 ' + globalClock(a.availableAt) + '（北京时间）。' : '收盘历史回查，首次披露时刻待核。';
     const turnover = a.turnoverScope && !a.turnoverScope.startsWith('同市场') ?
       '成交范围为' + a.turnoverScope + '。' : '';
-    return catalogItem(r.name, a.date + ' · ' + status + turnover,
+    return catalogItem([...new Set([globalQuoteName(r),r.name])].join(' · '), a.date + ' · ' + status + turnover,
       [...(a.sourceIds || []), ...(a.turnoverSourceIds || [])].map(id => sources.get(id)).filter(Boolean));
   });
   if (g.checkedAt) items.push(catalogItem('行情文件回查时间', globalClock(g.checkedAt) + '（北京时间）。', []));

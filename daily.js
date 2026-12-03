@@ -357,7 +357,8 @@ function dailySources(){
   const body=sections.map(s=>{
    const byRow=['global-equity','global-cross','market-indices'].includes(s.id);
    const origins=byRow?s.rows.filter(r=>r.sourceUrl).flatMap(r=>{
-    const label=s.id==='global-cross'?[r.name,r.sourceName,r.date].filter(Boolean).join(' · '):r.name;
+    const name=s.id.startsWith('global-')?[...new Set([globalQuoteName(r),r.name])].join(' · '):r.name;
+    const label=s.id==='global-cross'?[name,r.sourceName,r.date].filter(Boolean).join(' · '):name;
     const price=link(label,r.sourceUrl);
     return r.turnoverSourceUrl?[price,link(r.name+'成交额',r.turnoverSourceUrl)]:[price];
    }):[];
