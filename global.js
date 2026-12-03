@@ -23,7 +23,7 @@ function globalPanelRow(panels){
 const crossAssetGroups=[
  ['商品',['xau','xag','wti','brent']],
  ['外汇与利率',['dxy','usdcnh','usdjpy-cfets','ust10y']],
- ['股指与波动率',['a50','vix','vixy']]
+ ['股指与波动率',['vix','a50','vixy']]
 ];
 const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货',xag:'白银现货',
  dxy:'DXY美元指数',usdcnh:'USD/CNH','usdjpy-cfets':'USD/JPY',a50:'富时中国A50期货'};
