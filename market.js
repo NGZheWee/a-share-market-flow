@@ -58,15 +58,12 @@ function ladder(m){
 }
 function turnoverComparison(history,t,indexQuote){
  const benchmarks=[
-  {key:'mean5',name:'前5日均额',value:t.mean5Yi,change:t.above5Pct,color:'#bb5100'},
-  {key:'mean20',name:'前20日均额',value:t.mean20Yi,change:t.above20Pct,color:'#51248c',dash:'6 4'}
+  {name:'前5日均额',value:t.mean5Yi,change:t.above5Pct},
+  {name:'前20日均额',value:t.mean20Yi,change:t.above20Pct}
  ];
- const refs=benchmarks.filter(series=>num(series.value));
- const series=[{key:'amount',name:'日成交额',color:'#92abc9'},...refs];
- const legend='<div class="turnover-legend" role="group" aria-label="成交额图例">'+series.map(s=>
-  '<button type="button" data-turnover-series="'+s.key+'" aria-pressed="true" style="--series-color:'+s.color+'">'+
-  (s.key==='amount'?'<i aria-hidden="true"></i>':'<svg aria-hidden="true" height="10"><line x1="0" x2="100%" y1="5" y2="5" '+referenceStroke(s)+'/></svg>')+s.name+'</button>').join('')+'</div>';
- const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',refs,height:200});
+ const legend='<div class="turnover-legend" role="group" aria-label="成交额图例">'+
+  '<button type="button" data-turnover-series="amount" aria-pressed="true"><i aria-hidden="true"></i>日成交额</button></div>';
+ const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
  const difference=num(t.deltaYi)?'较上日 '+signed(t.deltaYi)+' 亿元':'';
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
   metric('上一交易日',fmt(t.previousYi),'当日较上日 '+colored(t.deltaPct,'%'))+
