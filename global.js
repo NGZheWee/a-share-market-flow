@@ -26,7 +26,7 @@ const crossAssetGroups=[
  ['股指与波动率',['a50','vix','vixy']]
 ];
 const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货',xag:'白银现货',
- dxy:'DXY',usdcnh:'USDCNH','usdjpy-cfets':'USDJPY',a50:'富时中国A50期货'};
+ dxy:'DXY美元指数',usdcnh:'USD/CNH','usdjpy-cfets':'USD/JPY',a50:'富时中国A50期货'};
 function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','韩国','中国台湾','日本'].map((region,index)=>[region,index]));
 
