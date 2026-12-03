@@ -91,10 +91,10 @@ nav a{flex:none}nav a:focus-visible{outline-offset:-3px}
 
 h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:var(--book-ink)}
 .reading-step{margin:0 0 32px;min-width:0}
-.step-title{border-top:1px solid #c7d2dd;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:12px 0 14px}
-.step-number{font:650 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#46688b}
+.step-title{border-top:1px solid #c7d2dd;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px .35em;padding:12px 0 14px;font-size:var(--section-title,22px)}
+.step-number,.module-number{color:#405670;font-family:inherit;font-size:.94em;font-weight:600;line-height:inherit;letter-spacing:-.015em;font-variant-numeric:lining-nums tabular-nums}
 .step-number:empty{display:none}
-.step-title h2{font-size:22px;font-weight:690;letter-spacing:-.04em;color:var(--book-ink);margin:0}
+.step-title h2{font-size:inherit;font-weight:690;letter-spacing:-.04em;color:var(--book-ink);margin:0}
 .step-title h2 a{color:inherit}.step-title h2 a:hover,.step-title h2 a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .reading-step>.panel,.reading-step>.split>.panel{
  padding:0;margin:0 0 17px;border-radius:0;border:none;box-shadow:none;background:transparent
@@ -108,11 +108,10 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 }
 .data-module>.panel-head{flex-wrap:wrap}
 .data-module>.panel-head h3 a{color:var(--book-ink)}
-.module-number,.fund-module .step-number{font:600 13px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#596d82;margin-right:7px}
+.module-number{margin-right:.35em}
 .data-module:target,.data-module:focus-within{border-color:#a4b7ca}
 .data-module h3 a:hover{text-decoration:underline;text-underline-offset:3px}
-.fund-module>.step-title{border:0;padding:0 0 8px;align-items:baseline;gap:4px}
-.fund-module .step-title h2{font-size:17px}
+.fund-module>.step-title{border:0;padding:0 0 8px;font-size:17px}
 .reading-step.fund-module>.panel{margin:0}
 @media(max-width:600px){
  .reading-step .panel.data-module,.reading-step.fund-module{padding:10px 9px;border-radius:7px}
@@ -184,7 +183,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  #section-nav a{font-size:12px;padding:5px 7px;gap:4px}
  #etf-nav{margin-bottom:10px}
  .heading{margin:19px 0 8px;gap:8px;flex-wrap:nowrap}h1{font-size:32px}
- .reading-step{margin:0 0 23px}.step-title{padding:9px 0 10px;gap:9px}.step-title h2{font-size:19px}.step-number{font-size:19px}
+ .reading-step{margin:0 0 23px}.step-title{padding:9px 0 10px;font-size:var(--section-title,19px)}
  .reading-step .panel-head h3{font-size:15px}.reading-step .panel-head{gap:6px}
  .reading-step .split{display:block}.pair{padding:10px}.pair .pct{font-size:24px}
  .tablebox td:first-child,.tablebox th:first-child{position:sticky;left:0;background:white;z-index:1}.tablebox th:first-child{background:#f5f7fa}
@@ -209,16 +208,8 @@ main[data-page="market"] {
   .heading { margin: var(--section-space) 0 16px; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; }
   .reading-step { margin: 0 0 var(--section-space); }
-  .step-title { align-items: baseline; gap: 8px; padding: 12px 0; }
-  .step-title h2 { font-size: var(--section-title); line-height: 1.4; font-weight: 700; }
-  .step-number, .module-number {
-    color: var(--secondary-ink);
-    font-family: inherit;
-    font-weight: 500;
-    letter-spacing: 0;
-  }
-  .step-number { font-size: var(--module-title); }
-  .module-number { margin-right: 8px; font-size: var(--caption); }
+  .step-title { padding: 12px 0; }
+  .step-title h2 { line-height: 1.4; font-weight: 700; }
   .data-module > .panel-head {
     align-items: center;
     gap: 4px 12px;
