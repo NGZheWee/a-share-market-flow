@@ -240,7 +240,6 @@ async function navigate() {
  if (location.hash!==route) history.replaceState(null,'',route);
  content.setAttribute('aria-busy','true');
  data=null;
- document.getElementById('chapter-next').replaceChildren();
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{
   const incoming=await loadPage(state.page,state.view);

@@ -131,7 +131,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .size-and-counts .size-comparison :is(th,td){padding-inline:4px}
 }
 .size-comparison :is(td,th){padding:6px 10px}
-.size-comparison tbody th[scope=row]{position:static;background:transparent;box-shadow:none;text-align:left}
+.size-comparison tbody th[scope=row]{position:static;background:transparent;box-shadow:none;text-align:left;color:var(--book-ink);font-size:inherit}
 .size-comparison .beijing-index>:is(th,td){border-top:1px solid var(--rule)}
 .size-move{display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .size-move .bar-track{width:clamp(42px,9vw,120px);min-width:0;border-inline:0;background:linear-gradient(to right,transparent calc(50% - .5px),#bbc9d7 0 calc(50% + .5px),transparent 0)}
@@ -146,9 +146,6 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .size-move .bar-track i{height:3px}
 }
 .reading-step .global-panels{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.parallel-section,#chapter-next a{display:flex;align-items:baseline;gap:12px;padding:14px 0;margin:-12px 0 26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-weight:650;color:var(--book-accent)}
-.parallel-section span{font-weight:400;font-size:13px;color:var(--quiet)}
-#chapter-next a{justify-content:flex-end;margin:20px 0 0}
 @media(max-width:1050px) and (min-width:801px){.shell{padding-inline:18px}.pair{padding:10px}.reading-step .split{gap:13px}}
 @media(max-width:960px){
  .header-inner{grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding-block:7px 0}
@@ -171,7 +168,6 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .reading-step{margin:0 0 23px}.step-title{padding:9px 0 10px;gap:9px}.step-title h2{font-size:19px}.step-number{font-size:19px}
  .reading-step .panel-head h3{font-size:15px}.reading-step .panel-head{gap:6px}
  .reading-step .split{display:block}.pair{padding:10px}.pair .pct{font-size:24px}
- .parallel-section{gap:6px;flex-wrap:wrap}.parallel-section span{font-size:12px}
  .tablebox td:first-child,.tablebox th:first-child{position:sticky;left:0;background:white;z-index:1}.tablebox th:first-child{background:#f5f7fa}
 }
 @media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.pair-top{display:block}

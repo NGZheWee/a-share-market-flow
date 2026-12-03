@@ -29,9 +29,8 @@ function stepLink(page,id,title, current=false){
 function sectionBlock(id, html, title){
  const step=stepLabel(id);
  if (!step) return html;
- const after=id==='leverage'?'<a class="parallel-section" href="'+esc(sectionLink('etf','subscriptions'))+'"><b>2.2</b> ETF 申赎 <span>查看份额、净申赎与单只产品 →</span></a>':'';
  return '<section class="reading-step" data-step="'+id+'" id="step-'+id+'"><div class="step-title"><span class="step-number">'+esc(step[1])+'</span><h2>'+
-  (id==='external'?esc(title||step[2]):stepLink(state.page,id,title||step[2]))+'</h2></div>'+html+'</section>'+after;
+  (id==='external'?esc(title||step[2]):stepLink(state.page,id,title||step[2]))+'</h2></div>'+html+'</section>';
 }
 
 const chapterNav=document.getElementById('chapter-nav');
@@ -84,9 +83,6 @@ function buildDirectory(){
 
 function renderBook(){
  buildDirectory();
- const nextPage={market:'funds',funds:'industry',industry:'themes',themes:'short',short:'sources',etf:'funds'}[state.page];
- const etfReturn=state.page==='etf';
- document.getElementById('chapter-next').innerHTML=nextPage?'<a href="'+esc(sectionLink(nextPage,etfReturn?'connect':''))+'">'+(etfReturn?'2.3 互联互通':esc(PAGES[nextPage]))+'　→</a>':'';
  for(const section of content.querySelectorAll('.reading-step'))formatModules(section);
  updateWaypoint();
 }
