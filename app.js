@@ -101,7 +101,6 @@ function restoreLayout(layout) {
  window.scrollTo(0,layout.y);
 }
 function updateHeading() {
- document.getElementById('cutoff').textContent='北京时间 · 截至 '+(state.view==='close'?'12/1 18:00':'12/2 08:15');
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();
@@ -240,7 +239,7 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- const nav=e.target.closest('#book-nav a,.source-nav,.brand,footer a');
+ const nav=e.target.closest('#book-nav a,.source-nav,.brand');
  if(nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
   const page=nav.hash.slice(1);

@@ -35,11 +35,11 @@ function globalAmount(a) {
 
 function globalTimestamp(a) {
   if (a.observedAt) return esc(globalClock(a.observedAt));
-  if (a.availableAt) return '<small>报道 </small>' + esc(globalClock(a.availableAt));
+  if (a.availableAt) return '<small>披露 </small>' + esc(globalClock(a.availableAt));
   return num(a.value) ? '—' : '<span class="subtle">同源收盘待核</span>';
 }
 
-function globalEvidence(item, sectionId, sources, checkedAt) {
+function globalEvidence(item, sectionId, sources) {
   if (!item) return '<div id="global-detail-' + esc(sectionId) + '"></div>';
   const a = globalObservation(item);
   const lines = [];
@@ -53,8 +53,7 @@ function globalEvidence(item, sectionId, sources, checkedAt) {
   if (priceSource) lines.push(note((num(a.value) ? '报价来源　' : '查核入口　') + priceSource));
 
   if (a.turnoverScope && !a.turnoverScope.startsWith('同市场')) {
-    const amount = num(a.turnover) ? globalAmount(a) + ' · ' : '';
-    lines.push(note('市场成交　' + amount + esc(a.turnoverScope)));
+    lines.push(note('市场成交范围　' + esc(a.turnoverScope)));
     if (a.turnoverNote) lines.push(note(esc(a.turnoverNote)));
     if (num(a.turnoverRetrospective)) {
       lines.push(note('归档回查金额 ' + fmt(a.turnoverRetrospective, a.turnoverPrecision ?? 2) + ' ' + esc(a.turnoverUnit) +
@@ -75,7 +74,6 @@ function globalEvidence(item, sectionId, sources, checkedAt) {
       height: 145,
     }));
   }
-  if (checkedAt) lines.push(note('本期交易所行情文件回查　' + esc(globalClock(checkedAt)) + '（北京时间）'));
   return '<div class="detail" id="global-detail-' + esc(sectionId) + '"><h3>' +
     esc(item.name) + '</h3>' + lines.join('') + '</div>';
 }
@@ -110,20 +108,8 @@ function renderGlobalPanels(g) {
         colored(a.changePct, '%'), esc(a.date || '—'), equity ? globalAmount(a) : globalTimestamp(a)]);
     }
     const detail = section.rows.find(item => item.id === chosen[section.id]);
-    let body = table(headers, lines) + globalEvidence(detail, section.id, sources, g.checkedAt);
-    if (equity) {
-      const amounts = section.rows.map(item => globalObservation(item))
-        .filter(a => a.turnoverScope && !a.turnoverScope.startsWith('同市场'))
-        .map(a => '<li>' + esc(a.turnoverScope) + (a.turnoverNote ? '。' + esc(a.turnoverNote) : '') +
-          '　' + globalLinks(a.turnoverSourceIds, sources) + '</li>').join('');
-      body += info('各市场成交口径与来源', '<ul class="source-list">' + amounts + '</ul>');
-    }
-    const us = section.rows.find(item => item.region === '美国');
-    const asia = section.rows.find(item => item.region === '中国香港');
-    const dates = equity && us && asia ? '亚洲 ' + globalObservation(asia).date.slice(5) +
-      ' · 美国 ' + globalObservation(us).date.slice(5) : '北京时间 · 点击品种查看来源';
-    const coverage = equity ? section.rows.length+' 个指数' : '期指、波动率与汇率 · '+section.rows.length+' 个品种';
-    return panel(section.title, body, esc(coverage+' · '+dates), 'global-' + section.id);
+    const body = table(headers, lines) + globalEvidence(detail, section.id, sources);
+    return panel(section.title, body, '', 'global-' + section.id);
   }).join('');
 }
 

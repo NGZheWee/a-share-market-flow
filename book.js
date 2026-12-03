@@ -28,7 +28,7 @@ function sectionBlock(id, html){
  if (!step) return html;
  const after=id==='leverage'?'<a class="parallel-section" href="'+esc(sectionLink('etf','subscriptions'))+'"><b>2.2</b> ETF 申赎 <span>查看份额、净申赎与单只产品 →</span></a>':'';
  return '<section class="reading-step" data-step="'+id+'" id="step-'+id+'"><div class="step-title"><span class="step-number">'+esc(step[1])+'</span><h2>'+
-  esc(step[2])+'</h2><a aria-label="链接到'+esc(step[2])+'" class="permalink" data-section="'+id+'" data-section-page="'+state.page+'" href="'+esc(sectionLink(state.page,id,state))+'">#</a></div>'+html+'</section>'+after;
+  stepLink(state.page,id,step[2])+'</h2></div>'+html+'</section>'+after;
 }
 
 function buildDirectory(){
@@ -67,7 +67,7 @@ function chapterLead(){
  if(state.page==='etf'){
   const e=data.etfs;
   if(state.etfMode==='review') return '历史回查覆盖 '+fmt(e.products,0)+' 只产品。其中 '+leadLink('subscriptions',fmt(e.rows.filter(r=>num(r.review?.estimatedFlow)).length,0)+' 只')+'可用同日净值和可比份额估算净申赎。';
-  return '本期收录 '+leadLink('products',fmt(e.products,0)+' 只 ETF')+'。'+(state.view==='close'?'盘后可核的最近份额日期为 11 月 30 日。':'截至 08:15，'+leadLink('published',fmt(e.navCount,0)+' 只产品的同日净值')+'可从申赎清单核对。');
+  return '本期收录 '+leadLink('products',fmt(e.products,0)+' 只 ETF')+'。'+(state.view==='close'?'最近可核的份额日期为 11 月 30 日。':leadLink('published',fmt(e.navCount,0)+' 只产品的同日净值')+'已见于申赎清单。');
  }
  if(state.page==='industry'){
   const rows=data.sectors.rows.filter(r=>r.level===1), a=sorted(rows,'change')[0], b=sorted(rows,'change',false)[0];
@@ -82,7 +82,7 @@ function chapterLead(){
   const first=data.market.ladder.find(r=>r.streak===1);
   return '当日收盘有 '+leadLink('ladder',first.count+' 只首板')+'。前一日 '+c.previousCount+' 只涨停股里，今天有 '+leadLink('follow-through',c.continued+' 只继续涨停')+'。当日触板样本中有 '+leadLink('failed',f.failed+' 只收盘未封住')+'。';
  }
- return '按指标查原表、披露时刻和样本范围。'+leadLink('downloads','下载当前观察时点的完整数据')+'。';
+ return '';
 }
 function renderBook(){
  buildDirectory();
@@ -93,8 +93,13 @@ function renderBook(){
  for (const section of content.querySelectorAll('.reading-step')){
   const heading=section.querySelector('.step-title h2');
   for (const sub of section.querySelectorAll('.panel-head>h2')){
-   const title=document.createElement('h3');title.textContent=sub.textContent;sub.replaceWith(title);
-   if(title.textContent===heading.textContent) title.className='visually-hidden';
+   if(sub.textContent===heading.textContent){
+    const head=sub.parentElement, meta=head.querySelector('.metadata');
+    if(meta?.textContent.trim()) heading.after(meta);
+    head.remove();
+   }else{
+    const title=document.createElement('h3');title.textContent=sub.textContent;sub.replaceWith(title);
+   }
   }
  }
  updateWaypoint();

@@ -9,8 +9,10 @@ function indexDetail(item){
  if(!item)return '';
  const hist=(item.history||[]).filter(r=>num(r.close));
  const source=item.url||item.sourceUrl||(item.source==='国证'?'https://www.cnindex.com.cn/module/index-detail.html?act_menu=1&indexCode='+item.code:'https://www.csindex.com.cn/#/indices/family/detail?indexCode='+item.code);
- const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):note('本期仅列单日收盘。'+link('在原站查看历史走势',source));
- return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div><div class="summary">'+metric('收盘（点）',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('指数源成交额（亿元）',fmt(item.amountYi))+'</div>'+details+note(esc(item.amountScope||'')+'　'+link('原始指数资料',source))+'</div>';
+ const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
+ const original=link(details?'指数原始行情':'在指数原站查看历史走势',source);
+ const quote='<div class="summary">'+metric('收盘（点）',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('指数源成交额（亿元）',fmt(item.amountYi))+'</div>';
+ return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+note(esc(item.amountScope||'')+'　'+original)+'</div>';
 }
 function pairPanels(m){
  const pairs=['上海','深圳','创业板','科创板'];const selected=m.indices.find(i=>i.code===state.selectedIndex);
@@ -19,16 +21,14 @@ function pairPanels(m){
  return '<div class="pair"><div class="pair-top">'+pick(main.name,'index',main.code)+'</div><div class="pct">'+colored(main.changePct,'%')+'</div><small>收盘 '+fmt(main.close)+' 点<br>指数成交 '+fmt(main.amountYi)+' 亿</small><div class="compare">'+pick(other.name,'index',other.code)+colored(other.changePct,'%')+'</div><small>收盘 '+fmt(other.close)+' 点<br>指数成交 '+fmt(other.amountYi)+' 亿</small></div>';
  }).join('')+'</div>';
  if(selected&&pairs.includes(selected.pair))body+=indexDetail(selected);
- body+=info('指数与市场成交口径',table(['指数','收盘（点）','指数源成交额（亿元）','统计范围'],m.indices.filter(i=>pairs.includes(i.pair)).map(i=>row([esc(i.name),fmt(i.close),fmt(i.amountYi),esc(i.amountScope)])).join(''))+
- (m.marketAmounts?.length?table(['市场 / 板块','成交额（亿元）','出处'],m.marketAmounts.map(r=>row([esc((r.exchange?r.exchange+' · ':'')+(r.name||r.category||r.scope)),(r.approximate?'约 '+fmt(r.amountYi,0):fmt(r.amountYi)),link(r.source,r.link)])).join('')):'')+note('交易所的“股票”包含下属板块。创业板指行情日线只反映指数样本，创业板全部 A 股成交见深交所分类。'));
- return panel('同市场指数对照',body,'12 月 1 日收盘');
+ return panel('同市场指数对照',body);
 }
 function ladder(m){
  const tiers=m.indices.filter(r=>r.group==='市值梯队');const max=Math.max(...tiers.map(r=>Math.abs(r.changePct)),1);
  const lines=tiers.map(i=>{const len=Math.abs(i.changePct)/max*48;
  return row([pick(i.name,'index',i.code)+'<span class="code">'+esc(i.pair)+'</span>','<div class="bar-track"><i style="'+(i.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+len+'%"></i></div>',colored(i.changePct,'%'),fmt(i.close),fmt(i.amountYi)]);
  }).join('');
- return panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','成交（亿元）'],lines)+note('北证 50 单列，成分股成交额待核。北交所股票成交约数见上方市场成交口径。')+indexDetail(tiers.find(i=>i.code===state.selectedIndex)),'大盘至微盘 · 北证单列');
+ return panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','成交（亿元）'],lines)+note('北证 50 成分股成交额待核。附录列有<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>。')+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
 }
 function volume(m){
  const t=m.turnover,allShare=m.indices.find(i=>i.code==='000985');
@@ -44,7 +44,7 @@ function breadthLimits(m){
  const prev=b.previous;
  const header='<div class="summary">'+metric('有涨跌股票中上涨占比',fmt(b.directionalUpPct)+'%',fmt(b.up,0)+' / '+fmt(b.directionalTotal,0)+' 只')+metric('较上一交易日',colored(b.changePp,' 个百分点',1),'11/30 上涨占比 '+fmt(prev.directionalUpPct)+'%')+'</div>';
  const distribution=[['up','上涨'],['flat','平盘'],['down','下跌']].map(([k,l])=>row([l,fmt(b[k],0),fmt(prev[k],0),num(b[k])&&num(prev[k])?signed(b[k]-prev[k],0):'—'])).join('');
- const sources=note(esc(b.scope)+'。'+link('12/1 收盘统计',b.url)+' · '+link('11/30 收盘统计',prev.url));
+ const sources=note(esc(b.scope)+' '+link('12/1 收盘统计',b.url)+' · '+link('11/30 收盘统计',prev.url));
  return '<div class="split">'+panel('市场宽度',header+bar+table(['收盘状态','12/1 家数','11/30 家数','家数变化'],distribution)+sources,'','breadth')+
  panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board)+'<span class="code">'+({'主板':'10%','创业板':'20%','科创板':'20%','北交所':'30%'}[r.board]||'')+'</span>',pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')]))+note('沪深同花顺股池，含风险警示股。北交所未计入本表。板块旁标注常规限制。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池')) )+'</div>';
 }
@@ -61,11 +61,11 @@ function closingMembers(m){
  const buttons=['',...m.limits.map(r=>r.board)].map(s=>'<button data-act="limit" data-key="'+s+'|'+state.direction+'" class="'+(state.board===s?'on':'')+'">'+(s||'全部板块')+'</button>').join('');
  const direction=['up','down'].map(d=>'<button class="'+(d===state.direction?'on':'')+'" data-act="limit" data-key="'+esc(state.board)+'|'+d+'">'+(d==='up'?'涨停':'跌停')+'</button>').join('');
  const isUp=state.direction==='up';
- const header=['证券','上市板块','收盘（元）','涨跌幅',...(isUp?['首封时间','连板']:['当日核验'])];
+ const header=['证券','上市板块','收盘（元）','涨跌幅',...(isUp?['首封时间','连板']:[])];
  const memberRows=rows.map(r=>{
   const common=[esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.board),fmt(r.close),colored(r.changePct,'%')];
   if(isUp)return row([...common,esc(r.firstSeal||'—'),tierName(r.streak)]);
-  return row([...common,link('同花顺跌停池',r.sourceUrl)]);
+  return row(common);
  }).join('');
  const tierFilter=selectedTier?note('当前梯队：'+esc(tierName(selectedTier))+'　'+pick('显示全部梯队','streak','')):'';
  const source=marketSource(m,isUp?'当日涨停':'当日跌停','同花顺当日逐股原表');
@@ -78,7 +78,7 @@ function closingLadder(m){
  const tiers=m.ladder.slice().sort((a,b)=>b.streak-a.streak);
  const lines=tiers.map(t=>row([pick(tierName(t.streak),'streak',t.streak),pick(t.count,'streak',t.streak),
   t.members.length<=3?t.members.map(s=>esc(s.name)).join('、'):esc(t.members.slice(0,2).map(s=>s.name).join('、'))+' 等'])).join('');
- return panel('收盘梯队',table(['连板状态','涨停家数','成员'],lines)+note('选连板数或家数查看对应名单。首板与连板按相邻交易日的收盘名单核对。'+marketSource(m,'前日涨停','11/30 原表')+' · '+marketSource(m,'当日涨停','12/1 原表')),'12/1 沪深收盘');
+ return panel('收盘梯队',table(['连板状态','涨停家数','成员'],lines)+note('沪深涨停股按相邻交易日的收盘名单核对。'+marketSource(m,'前日涨停','11/30 原表')+' · '+marketSource(m,'当日涨停','12/1 原表')));
 }
 
 function previousCohort(m){
@@ -108,7 +108,7 @@ function themeMembers(m){
 function failedLimitPanel(m){
  const failed=m.failedLimits;
  if(!failed)return '';
- return panel('触板与炸板','<div class="summary">'+metric('同源触板股',fmt(failed.touched,0)+' 只')+metric('炸板股',fmt(failed.failed,0)+' 只')+metric('炸板率',fmt(failed.failurePct)+'%')+'</div>'+info('查看 '+failed.failed+' 只炸板股',table(['证券','首次封板','开板次数','收盘涨跌'],failed.members.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.firstSeal||'—'),fmt(r.openCount,0),colored(r.changePct,'%')])).join(''),true))+note('触板池含 '+failed.sealed+' 只封板股和 '+failed.failed+' 只炸板股，炸板率按此 '+failed.touched+' 只计算。'+marketSource(m,'当日涨停','收盘涨停池')+' · '+marketSource(m,'当日炸板','炸板池')));
+ return panel('触板与炸板','<div class="summary">'+metric('同源触板股',fmt(failed.touched,0)+' 只')+metric('炸板股',fmt(failed.failed,0)+' 只')+metric('炸板率',fmt(failed.failurePct)+'%')+'</div>'+info('炸板股名单',table(['证券','首次封板','开板次数','收盘涨跌'],failed.members.map(r=>row([esc(r.name)+'<span class="code">'+esc(r.code)+'</span>',esc(r.firstSeal||'—'),fmt(r.openCount,0),colored(r.changePct,'%')])).join(''),true))+note('炸板率按全部触板股计算，分母含 '+failed.sealed+' 只收盘封板股。'+marketSource(m,'当日涨停','收盘涨停池')+' · '+marketSource(m,'当日炸板','炸板池')));
 }
 
 function shortPage(){

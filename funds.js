@@ -15,18 +15,18 @@ function marginPanel(m,h){
   const combined=point?note('12 月 1 日沪深融资余额 '+fmt(point.financing)+' 亿元，融券余额 '+fmt(point.short)+' 亿元。'):'';
   body+=info('12/1 沪深历史回查 · 原表首发时刻未核',combined+marginTable(m.retrospective));
  }
- body+=note('单位为亿元人民币。沪深交易所规定次一交易日开市前披露，12 月 1 日余额的具体公布分钟待核。走势图使用两市均可核的统计日。'+main.filter(r=>r.publicationRule).map(r=>link(r.market+'披露规则',r.publicationRule)).join(' · '));
+ body+=note('沪深交易所于下一交易日开市前披露，12 月 1 日余额的具体发布时间待核。 '+main.filter(r=>r.publicationRule).map(r=>link(r.market+'披露规则',r.publicationRule)).join(' · '));
  const hist=h?.rows||[],last=consistent?main[0].date:'2026-11-30',eligible=hist.filter(r=>r.date<=last);
  const shLast=rows.find(r=>r.market==='沪市')?.date||'2026-11-30';
  const range=eligible.length?'<div class="split">'+panel('沪深融资余额',plot(eligible.map(r=>({date:r.date,value:r.financing})),{label:'融资余额',title:'沪深融资余额',unit:'亿元',height:152}),'亿元 · 至 '+esc(last))+
  panel('沪市融资净买入',plot(hist.filter(r=>r.date<=shLast).map(r=>({date:r.date,value:r.shNet})),{label:'净买入',title:'沪市融资净买入',unit:'亿元',bars:true,signedBars:true,height:152}),'买入减偿还 · 亿元')+'</div>':'';
- return panel('融资与融券',body,'沪深合计 · 北交所单列')+range;
+ return panel('融资融券',body,'金额单位为亿元人民币')+range;
 }
 function connectPanel(c){
  const north=c.rows.filter(r=>r.direction==='北向'),south=c.rows.filter(r=>r.direction==='南向');
  const sum='<div class="summary">'+metric('北向总成交（亿元人民币）',fmt(sumRows(north,'turnover',2)))+metric('南向净买入（亿港元）',colored(sumRows(south,'net',2)))+'</div>';
  const body=table(['通道','币种','总成交','买入','卖出','净买入','ETF 成交'],c.rows.map(r=>row([esc(r.market+' · '+r.direction),esc(r.currency),fmt(r.turnover),fmt(r.buy),fmt(r.sell),colored(r.net),fmt(r.etfTurnover)])).join(''));
- return panel('互联互通',sum+body+note('北向日表披露总成交和 ETF 成交，买卖分项与净额留空。南向净买入按买入减卖出。各项金额均以亿为单位。 '+link('港交所当日原表',c.rows[0]?.source)),esc(c.rows[0]?.date||'')+' · '+shortTime(c.rows[0]?.evidenceTime)+' 已可见');
+ return panel('互联互通',sum+body+note('各项金额以亿计。北向买卖分项及净额未披露。南向净买入为买入减卖出。 '+link('港交所当日原表',c.rows[0]?.source)),shortTime(c.rows[0]?.evidenceTime)+' 原表已可见');
 }
 function eventTable(rows){
  return table(['公司 / 代码','类别','公告','公告列示日期','原件版本时间（北京时间）','执行或生效期间','数量（股）','金额（元）','口径'],rows.map(r=>row([
@@ -40,7 +40,7 @@ function fundsPage(){
  let events=eventRows.length?eventTable(eventRows):empty('截至本视图时点，当前收录范围内没有具备可核发布时间的事项。');
  if(f.events.retrospective?.length)events+=info('披露时刻待核的历史公告（'+f.events.retrospective.length+'）',eventTable(f.events.retrospective));
  return sectionBlock('leverage',marginPanel(f.margin,data.marginHistory))+sectionBlock('connect',connectPanel(f.connect))+
-  sectionBlock('supply',panel('股份供给与回购',events+note('本期按巨潮资讯 PDF 的服务器修改时间重建两个观察窗口，列表单列公告落款与股份实际执行或预计流通期间。原件未给出网页首次发布时间。'),'按文件版本回查 · '+eventRows.length+' 项'));
+  sectionBlock('supply',panel('股份供给与回购',events+note('按巨潮资讯 PDF 的服务器修改时间归入各观察窗口。网页首次发布时间待核。'),eventRows.length+' 项公告'));
 }
 function equityCategory(r){return ['宽基','行业主题','风格策略','主动股票','境内股票','股票其他','股票待核'].includes(r.category);}
 function etfGroup(r){
@@ -71,7 +71,6 @@ function etfDetail(raw){
   row(['11 月 30 日',fmt(r.previousShares,6),review?'相邻交易日期末份额':(r.previousEvidenceTime?'归档于 '+shortTime(r.previousEvidenceTime):'缺少时点证据')]),
   row(['12 月 1 日',fmt(current,6),review?'交易所期末份额，首发分钟待核':(num(current)?'已披露':'截止时点缺少期末份额证据')])
  ];
- const changeBasis=review?'由两日期末份额相减':(num(r.deltaShares)?'两日期末份额均有可核时点':'截止时点缺少变化值');
  let why=r.estimateExclusion;
  if(!why&& !num(r.estimatedFlow)){
   why=review?(r.navVisibility?.[state.view]==='pending'?'匹配到的净值版本晚于本视图截止时间。':'尚缺同日净值或可比份额。'):'本时点缺少可同时核实的精确份额变化与同日净值。';
@@ -86,7 +85,7 @@ function etfDetail(raw){
  return '<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(r.name)+' <span class="code">'+esc(r.code)+'</span></h3>'+closeDetail('etf')+'</div>'+
  note((review?'历史回查':'截至 '+VIEWS[state.view])+' · '+esc(r.category)+(r.fullName&&r.fullName!==r.name?' · '+esc(r.fullName):'')+(r.index?.trim()?' · 跟踪指数 '+esc(r.index):''))+
  table(['统计日','期末份额（亿份）','来源时点'],shareCells.join(''))+
- '<div class="summary">'+metric('12/1 份额变动（亿份）',colored(r.deltaShares,'',review?6:2),changeBasis)+metric('单位净值（元）',fmt(r.nav,4),navState)+metric('本站估算净申赎（亿元）',colored(r.estimatedFlow,'',4))+'</div>'+
+ '<div class="summary">'+metric('12/1 份额变动（亿份）',colored(r.deltaShares,'',review?6:2))+metric('单位净值（元）',fmt(r.nav,4),navState)+metric('本站估算净申赎（亿元）',colored(r.estimatedFlow,'',4))+'</div>'+
  (num(r.estimatedFlow)?note(signed(r.deltaShares,6)+' 亿份 × '+fmt(r.nav,4)+' 元/份 = '+signed(r.estimatedFlow,4)+' 亿元。'):note(esc(why)))+
  (r.status?note(link(r.status+' · '+r.statusSince,r.statusSource)):'')+note(reference.join(' · '))+'</div>';
 }
@@ -122,17 +121,16 @@ function etfPage(){
  const originalNavs=data.etfs.rows.filter(r=>num(r.nav)&&r.evidenceTime&&r.navSource);
  const representativeCodes=['159915','159995','159980','159001'];
  const examples=representativeCodes.map(code=>originalNavs.find(r=>r.code===code)).filter(Boolean);
- const disclosures=state.view==='morning'&&!review&&examples.length?panel('次晨可核的单位净值',table(['基金 / 代码','12/1 单位净值（元）','文件可见时点','管理人原件'],examples.map(r=>row([pick(r.name,'etf',r.code,r.code),fmt(r.nav,4),esc(shortTime(r.evidenceTime)),link('深交所申赎清单',r.navSource)])).join(''))+note('交易所申赎清单同时给出前一交易日日期和单位净值。下表产品库列出全部已核净值，份额变动另按份额原表核验。'),originalNavs.length+' 只净值可核 · 列示 '+examples.length+' 只'): '';
- const help=review?'按期后核对的 12 月 1 日份额与同日净值估算。小计仅含可估算样本，份额首发时间待核。上交所官网清单 08:30 发布，其净值在本视图留空。':
- '本视图只汇总截止前有时间证据的字段。单只估算需要精确的可比份额变动与同日净值。两者未齐时，小计留空。';
+ const disclosures=state.view==='morning'&&!review&&examples.length?panel('已披露净值',table(['基金 / 代码','12/1 单位净值（元）','文件可见时点','管理人原件'],examples.map(r=>row([pick(r.name,'etf',r.code,r.code),fmt(r.nav,4),esc(shortTime(r.evidenceTime)),link('深交所申赎清单',r.navSource)])).join('')),originalNavs.length+' 只已核，以下为样本'): '';
+ const help=review?'用 12 月 1 日期末份额的变动与同日净值估算，份额首发时间待核。上交所官网清单 08:30 发布，晚于次晨截止。':
+ '可比份额变动与同日净值均在截止前可核，才计入估算小计。';
  const scope=data.etfs.inventoryScope||{};
  const moneyNote='货币分类覆盖本期深市份额表中的 3 只。沪市交易型货币基金另有'+link('上交所专表',scope.excludedSource)+'。';
- const sourceNote='产品范围为沪深交易所两张期末份额表中的 '+data.etfs.products.toLocaleString('en-US')+' 条记录。类别依据交易所产品类别、基金名称和跟踪指数，未确认者列待核。货币基金、缺前值或待核折算的产品保留份额，金额不计入小计。';
  const input='<div class="toolbar"><label for="etf-search">全库搜索</label><input id="etf-search" placeholder="代码、名称或跟踪指数" value="'+esc(state.etfQuery)+'">'+(state.etfSubgroup?pick('清除「'+state.etfSubgroup+'」筛选','etfSubgroup',''):'')+'</div>';
- const overview=panel('ETF 份额与估算净申赎',modes+pickers+groups+note(help)+(state.etfCategory==='货币'?note(moneyNote):'')+info('覆盖与估算口径',esc(sourceNote)+' '+moneyNote+(data.etfs.corporateActions?' '+esc(data.etfs.corporateActions.note):'')),(review?'历史回查':'截至 '+VIEWS[state.view])+' · '+rows.length+' 只');
+ const overview=panel('ETF 份额与估算净申赎',modes+pickers+groups+note(help)+(state.etfCategory==='货币'?note(moneyNote):''),rows.length+' 只');
  return sectionBlock('subscriptions',overview)+(disclosures?sectionBlock('published',disclosures):'')+
   nationalSection(data.national)+
-  sectionBlock('products',panel('单只 ETF',input+'<div id="etf-results">'+etfResults()+'</div>','每页 '+ETF_PAGE_SIZE+' 只','etf-products'));
+  sectionBlock('products',panel('单只 ETF',input+'<div id="etf-results">'+etfResults()+'</div>','','etf-products'));
 }
 content.addEventListener('input',e=>{
  if(e.target.id==='etf-search'){
@@ -167,7 +165,7 @@ function industryPage(){
  const summary='<div class="summary">'+metric('领涨 · '+top.name,colored(top.change,'%'))+metric('领跌 · '+last.name,colored(last.change,'%'))+metric('占申万市场成交最高 · '+active.name,fmt(active.share)+'%')+'</div>';
  const tab=table(['申万一级',sortHead('当日涨跌','change','sector'),sortHead('近 5 日涨跌','change5','sector'),sortHead('较中证全指（百分点）','relative5','sector'),sortHead('占申万市场成交','share','sector'),sortHead('换手率','turnoverRate','sector')],sorted(rows,state.industrySort,state.industryDescending).map(r=>row([pick(r.name,'sector',r.code,r.code),colored(r.change,'%'),colored(r.change5,'%'),colored(r.relative5),fmt(r.share)+'%',fmt(r.turnoverRate)+'%'])).join(''),true);
  const context=note('比较区间 '+esc(first.date)+' 至 '+esc(end.date)+'（5 个交易日）。中证全指 '+colored(benchmark,'%')+'，行业相对表现取两者涨跌幅之差。');
- const provenance=note('申万日表中申万 A 指的成交额占比为 100%。'+rows.length+' 个一级、'+children.length+' 个二级行业各自汇总为 '+fmt(rows.reduce((s,r)=>s+r.share,0))+'%。展示 12 月 1 日收盘数据，历史原表缺少首次发布时间。 '+link('申万市场表征日表',d.shareBasis?.source)+' · '+link('申万行业日表',d.sources[0])+' · '+link('中证全指',d.benchmark.source));
- return sectionBlock('industries',panel('申万行业强弱',summary+context+tab+provenance,rows.length+' 个一级行业 · 收盘数据回查'))+
-  sectionBlock('subindustries',panel('行业内部对照',detail,chosen?'已选 '+esc(selected.name):'默认展示当日领涨行业'));
+ const provenance=note('申万日表中申万 A 指的成交额占比为 100%。'+rows.length+' 个一级、'+children.length+' 个二级行业各自汇总为 '+fmt(rows.reduce((s,r)=>s+r.share,0))+'%。原表首次发布时间待核。 '+link('申万市场表征日表',d.shareBasis?.source)+' · '+link('申万行业日表',d.sources[0])+' · '+link('中证全指',d.benchmark.source));
+ return sectionBlock('industries',panel('申万行业强弱',summary+context+tab+provenance))+
+  sectionBlock('subindustries',panel('行业内部分化',detail,chosen?'':'默认展示当日领涨行业'));
 }
