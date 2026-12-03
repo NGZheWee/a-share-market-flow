@@ -166,12 +166,7 @@ function dailyIndexPanel(s){
  const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
  let outputs=panel(marketTitles['market-indices'],body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
-  const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
-  const bars=tier.map(r=>{
-   const bar='<div class="bar-track"><i style="'+(r.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+Math.abs(Number(r.changePct)||0)/span*48+'%"></i></div>';
-   return row([pick(r.name,'index',r.code),bar,colored(r.changePct,'%'),fmt(r.close),fmt(r.amountYi)]);
-  }).join('');
-  outputs+=panel(marketTitles.size,table(['指数','涨跌对比','涨跌幅','收盘（点）','成交额（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
+  outputs+=panel(marketTitles.size,sizeComparison(tier)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
  }
  return outputs;
 }
@@ -352,7 +347,7 @@ function dailySection(s){
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
  }
- return panel(title,body,dailyStatus(s),['market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
+ return panel(title,body,dailyStatus(s),['market-breadth','market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
 }
 
 function beijingTimestamp(stamp){
@@ -392,11 +387,18 @@ function dailySources(){
 function dailyPage(){
  if(state.page==='sources')return dailySources();
  const sections=data.sections.filter(s=>s.page===state.page&&s.id!=='market-exchanges');
+ if(state.page==='market'){
+  // Archived snapshots use the former section grouping. Arrange them by stable dataset ID.
+  const renderGroup=ids=>ids.map(id=>sections.find(s=>s.id===id)).filter(Boolean).map(dailySection);
+  const missing=()=>panel('本期数据',empty('本期尚未取得该项数据。'));
+  return sectionBlock('external',globalPanelRow(renderGroup(['global-equity','global-cross']))||missing())+
+   sectionBlock('indices',renderGroup(['market-indices','market-breadth','market-limits']).join('')||missing())+
+   sectionBlock('activity',renderGroup(['market-turnover']).join('')||missing());
+ }
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
  return steps.map(([id])=>{
   const items=sections.filter(s=>s.step===id);
-  const outside=items.filter(s=>s.id==='global-equity'||s.id==='global-cross');
-  const body=items.filter(s=>!outside.includes(s)).map(dailySection).join('')+globalPanelRow(outside.map(dailySection));
+  const body=items.map(dailySection).join('');
   return sectionBlock(id,body||panel('本期数据',empty('本期尚未取得该项数据。')));
  }).join('');
 }

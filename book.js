@@ -2,7 +2,7 @@
 
 const book = [
  {page:'market', title:'市场全貌', steps:[
-  ['indices','1.1','主要行情'], ['activity','1.2','市场成交'], ['participation','1.3','个股涨跌']]},
+  ['external','1.1','外围'], ['indices','1.2','市场高度与宽度'], ['activity','1.3','成交额']]},
  {page:'funds', title:'资金供求', steps:[
   ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 申赎','etf'], ['connect','2.3','互联互通'], ['supply','2.4','股份供给与回购']]},
  {page:'industry', title:'行业与风格', steps:[
@@ -92,8 +92,8 @@ function renderBook(){
 }
 // Published modules keep their positions when a source or disclosure is missing.
 const fixedSlots={
- 'global-global-equity':3,'global-cross-market':4,'global-equity':3,'global-cross':4,
- 'market-limits':2,'short-members':2,'short-failed-summary':1
+ 'global-global-equity':1,'global-cross-market':2,'global-equity':1,'global-cross':2,
+ 'market-breadth':3,'breadth':3,'market-limits':4,'short-members':2,'short-failed-summary':1
 };
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
