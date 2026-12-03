@@ -1,30 +1,145 @@
 'use strict';
 
-function sourcesPage(){
- const groups=[
- ['境内指数、成交与宽度',[...data.market.sources,
- {name:'上交所交易规则',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml',scope:'沪市主板与科创板常规涨跌幅限制。'},
- {name:'深交所交易规则',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html',scope:'深市主板与创业板常规涨跌幅限制。'},
- {name:'北交所交易规则',url:'https://www.bse.cn/jygl_list/200028217.html',scope:'北交所股票常规涨跌幅限制。'}]],
- ['境外指数与跨市场报价',data.global.sources],
- ['资金供求',[
-  {name:'沪市两融汇总',url:'https://www.sse.com.cn/market/othersdata/margin/detail/index.shtml',scope:'融资余额与融券余量金额、买入与偿还。统一折算为亿元。'},
-  {name:'深市融资融券交易',url:'https://www.szse.cn/disclosure/margin/margin/index.html',scope:'逐日汇总。偿还未列时保留缺数。'},
-  {name:'北交所融资融券交易概况',url:'https://www.bse.cn/disclosure/rzrq_trans_list.html',scope:'单列北交所，取原件创建或修订时间核对可见时点。'},
-  {name:'港交所互联互通日表 · 12 月 1 日',url:'https://www.hkex.com.hk/eng/csm/DailyStat/data_tab_daily_20261201e.js',scope:'北向为人民币成交总额，南向为港元买入减卖出。ETF 成交是通道总成交的一部分。'},
-  {name:'巨潮资讯公告',url:'https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',scope:'事件为本期核查的公告样本。各行可直接打开相应公告。'}]],
- ['ETF 份额、类别与单位净值',[
-  {name:'上海证券交易所 ETF 产品目录',url:'https://www.sse.com.cn/assortment/fund/etf/list/',scope:'产品、分类、份额及产品档案。分类以实际覆盖为准。'},
-  {name:'深圳证券交易所 ETF 基金规模',url:'https://www.szse.cn/market/fund/volume/etf/index.html',scope:'按实际文件单位换算为亿份，与相邻交易日份额比较。'},
-  {name:'天天基金场内净值表',url:'https://fund.eastmoney.com/fund.html',scope:'12 月 3 日页面仅用于私有历史对照，晚发净值在两个公开时点留空。'},
-  {name:'创业板 ETF 159915 申购赎回清单',url:'https://reportdocs.static.szse.cn/files/text/ETFDown/pcf_159915_20261202.xml',scope:'12 月 2 日文件 PreTradingDay 对应 12 月 1 日。NAV 是每份净值。每只 ETF 优先链接自己的清单。'}]],
- ['行业与风格',[
-  {name:'申万宏源研究 · 指数分析',url:'https://www.swsresearch.com/institute_sw/allIndex/analysisIndex',scope:'日涨跌、收盘、成交额占比和换手率。相对中证全指数值以百分点展示。'},
-  {name:'申万行业分类',url:'https://tushare.pro/document/2?doc_id=181',scope:'行业归属按分类表对应的一级和二级代码核对。'}]]
- ];
- const download='<div class="footlinks"><a href="data/2026-12-01/'+state.view+'.json" download>下载本视图 JSON</a><a href="data/manifest.json">查看数据清单</a></div>';
- const clock=panel('观察时点',table(['视图','北京时间截止','纳入的数据'],row(['12/1 盘后','12/1 18:00','当日境内收盘及已披露资料，境外取最近完成的当地交易日。'])+row(['12/2 盘前补齐','12/2 08:15','增加隔夜收盘及截止前可核的清算、份额及公告资料。']))+note('取价时刻、来源披露时刻、实际回查时刻分别记录。档案可重建收盘数值但缺首次发布时间时标记“历史回查”。未披露、未核得的字段为空值；表格显示“—”。')+download);
- const sections=groups.map(([label,items])=>panel(label,'<ul class="source-list">'+items.map(s=>'<li>'+link(s.name||s.title||s.id,s.url)+(s.scope||s.note?' <span class="subtle">'+esc(s.scope||s.note)+'</span>':'')+'</li>').join('')+'</ul>')).join('');
- return clock+sections;
+function catalogLinks(items) {
+  const known = new Set();
+  const links = [];
+  for (const [name, url] of items) {
+    if (!url || known.has(url) || !safeUrl(url)) continue;
+    known.add(url);
+    links.push(link(name, url));
+  }
+  return links.length ? '<div class="catalog-links">' + links.join(' · ') + '</div>' : '';
 }
 
+function catalogItem(name, description, links) {
+  return '<li><strong>' + esc(name) + '</strong> <span class="subtle">' + esc(description) +
+    '</span>' + catalogLinks(links) + '</li>';
+}
+
+function catalogGroup(title, status, items) {
+  return '<details class="catalog-group"><summary><span>' + esc(title) + '</span> <small class="metadata">' +
+    esc(status) + '</small></summary><ul class="source-list">' + items.join('') + '</ul></details>';
+}
+
+function catalogMarkets(m) {
+  const counts = m.counts || {};
+  const sources = new Map(m.sources.map(s => [s.id, [s.name, s.url]]));
+  const refs = (...ids) => ids.map(id => sources.get(id)).filter(Boolean);
+  const n = counts.indices ?? m.indices?.length;
+  const breadth = counts.breadth ?? m.breadth?.directionalTotal;
+  const market = catalogGroup('境内市场', n + ' 个指数' + (num(breadth) ? ' · 沪深上涨或下跌 ' + fmt(breadth,0) + ' 只' : ' · 沪深涨跌家数'), [
+    catalogItem('指数与成交额', '中证与国证按指数代码查询同日行情。中证全指用于全市场成交的历史比较，指数成份间存在重叠。', refs('中证', '国证')),
+    catalogItem('分市场成交', '上、深两市使用交易所的股票市场日表。北交所成交额取同花顺金融研究中心的当日收盘约数。', refs('上交所', '深交所', '市场宽度')),
+    catalogItem('上涨与下跌家数', '同花顺金融研究中心沪深收盘统计。占比以当日上涨和下跌家数之和为分母，平盘家数未披露。前日沿用同源口径。', refs('市场宽度','前日宽度')),
+  ]);
+  const previous = counts.previousCount ?? m.cohort?.previousCount;
+  const themes = counts.themes ?? m.themes?.length;
+  const short = catalogGroup('题材与短线', previous + ' 只前日涨停 · ' + themes + ' 组题材', [
+    catalogItem('收盘涨跌停', '同花顺沪深证券池按板块分组，包含风险警示股票。本期收盘涨停 71 只，跌停 18 只。', refs('当日涨停', '当日跌停')),
+    catalogItem('各板块涨跌幅限制', '交易所规则用于核对主板、科创板、创业板与北交所的常规限制和例外。',
+      [['上交所交易规则', 'https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml'],
+       ['深交所交易规则', 'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'],
+       ['北交所交易规则', 'https://www.bse.cn/jygl_list/200028217.html']]),
+    catalogItem('封板、炸板与昨涨停去向', '同花顺收盘涨停与炸板池共 111 只触板股票，其中 40 只炸板。前一日涨停名单固定后对比本日收盘与未复权日线。', refs('当日涨停', '当日炸板', '前日涨停', '逐股日线')),
+    catalogItem('题材成员', '取同花顺涨停池逐股的 reason_type 字段，以其中给出的原因归组。一只股票可以进入多个题材。', refs('当日涨停')),
+  ]);
+  return {market, short};
+}
+
+function catalogGlobal(g) {
+  const sources = new Map(g.sources.map(s => [s.id, [s.name, s.url]]));
+  const rows = g.sections.flatMap(s => s.rows);
+  const items = rows.map(r => {
+    const a = globalObservation(r);
+    const status = !num(a.value) ? '未取得同源收盘。' : a.availableAt ?
+      '公开记录 ' + globalClock(a.availableAt) + '（北京时间）。' : '收盘历史回查，首次披露时刻待核。';
+    const turnover = a.turnoverScope && !a.turnoverScope.startsWith('同市场') ?
+      '成交范围为' + a.turnoverScope + '。' : '';
+    return catalogItem(r.name, a.date + ' · ' + status + turnover,
+      [...(a.sourceIds || []), ...(a.turnoverSourceIds || [])].map(id => sources.get(id)).filter(Boolean));
+  });
+  return catalogGroup('境外指数与跨市场报价', rows.filter(r => num(globalObservation(r).value)).length +
+    ' / ' + rows.length + ' 项取得收盘报价', items);
+}
+
+function catalogFunds(f) {
+  const items = [];
+  for (const r of f.margin.rows) {
+    const archive = (f.margin.retrospective || []).find(other => other.market === r.market);
+    const available = r.evidenceTime ? '原件时间 ' + globalClock(r.evidenceTime) : '最近可核统计日';
+    items.push(catalogItem(r.market + '融资融券', r.date + ' · ' + available +
+      (archive ? '。另有 ' + archive.date + ' 历史回查，首次披露时刻待核。' : '。'),
+      [['交易所查询', r.source], [r.date + ' 统计原表', r.rawSource],
+       [archive?.date + ' 回查原表', archive?.rawSource]]));
+  }
+  const channel = f.connect.rows[0];
+  if (channel) {
+    items.push(catalogItem('互联互通', '北向按人民币汇总成交，南向按港元计算买入减卖出。原表时间 ' +
+      globalClock(channel.evidenceTime) + '（北京时间）。', [['港交所 ' + channel.date + ' 四通道日表', channel.source]]));
+  }
+  const notices = f.events.rows;
+  items.push(catalogItem('股份供给与回购', '按原件披露时刻收录的代表性公告。各公告区分披露日、实际执行期及解禁上市日。',
+    notices.map(r => [r.name + ' · ' + (r.type || r.title), r.url])));
+  return catalogGroup('资金供求', f.margin.rows.length + ' 个两融市场 · ' + notices.length + ' 份可核公告', items);
+}
+
+function catalogEtfs(e, national) {
+  const many = key => (e.rows || []).filter(r => num(r[key])).length;
+  const estimated = e.estimatedCount ?? many('estimatedFlow');
+  const nav = e.navCount ?? many('nav');
+  const names = ['上交所基金目录', '深交所 ETF 规模', '上交所申赎清单', '深交所申赎清单'];
+  const refs = (e.sources || []).map((s,i) => typeof s === 'string' ? [names[i] || '原件', s] : [s.name, s.url]);
+  const items = [
+    catalogItem('上市份额', '使用相邻交易日期末份额，单位为亿份。可核时点样本保留统计日和证据时间。',
+      [...refs.slice(0,2), ['11 月 30 日交易所份额 · 固定归档时间见证',
+        'https://github.com/NGZheWee/national-team-tracker/commit/a079f6593d89561c7fe1b6d75676d6be05303d32']]),
+    catalogItem('单位净值与估算净申赎', '份额变动 × 当日每份净值，金额单位为亿元。本视图有 ' + fmt(nav,0) +
+      ' 只列出净值、' + fmt(estimated,0) + ' 只可估算。' +
+      (Number(e.reviewEstimatedCount)>0 ? '历史回查可复算 ' + fmt(e.reviewEstimatedCount,0) + ' 只。' : '') +
+      '沪市官网申赎清单统一 08:30 披露，晚于次晨 08:15 截止。',
+      [...refs.slice(2,4), ['上交所 · 申赎清单披露时间通知', 'https://www.sse.com.cn/assortment/fund/etf/rules/c/c_20150911_3985184.shtml'], ['159915 · 12 月 2 日申赎清单（核前一交易日净值）', state.view==='morning' ?
+        'https://reportdocs.static.szse.cn/files/text/ETFDown/pcf_159915_20261202.xml' : null]]),
+  ];
+  if (e.corporateActions) {
+    const a = e.corporateActions;
+    items.push(catalogItem('首日上市与份额变动筛查', a.note, [...(a.sources || []).map(s => [s.name,s.url]), ...refs.slice(5)]));
+  }
+  if (national?.length) {
+    items.push(catalogItem('国家队 ETF 观察组合', '组合、逐只申赎和年报持仓来自国家队资金动向项目。份额时点按固定历史提交核对，两市日行情分别查交易所原表。',
+      national.map(s => [s.name,s.url])));
+  }
+  const review = Number(e.reviewEstimatedCount) > 0 ? ' · 回查估算 ' + fmt(e.reviewEstimatedCount,0) + ' 只' : '';
+  return catalogGroup('ETF 份额与净申赎', fmt(e.products,0) + ' 只产品 · 截点可估算 ' +
+    fmt(estimated,0) + ' 只' + review, items);
+}
+
+function catalogSectors(s, styles) {
+  const primary = s.primaryCount ?? s.rows?.filter(r => r.level===1).length;
+  const secondary = s.secondaryCount ?? s.rows?.filter(r => r.level===2).length;
+  return catalogGroup('行业与风格', primary + ' 个一级行业 · ' + secondary + ' 个二级行业有行情', [
+    catalogItem('申万行业行情', '收盘、涨跌、换手率和成交额占比取申万日表。原表中申万 A 指（801003）的成交额占比为 100%。历史日表首发分钟待核。',
+      [['申万研究 · 指数分析', s.sources[0]], ['12 月 1 日 · 成交额占比分母原表', s.shareBasis?.source]]),
+    catalogItem('行业相对强弱', '以五个交易日前收盘为起点，行业五日涨跌幅减中证全指同期涨跌幅，单位为百分点。',
+      [['中证全指 000985 · 官方行情', s.benchmark?.source || s.sources[1]]]),
+    catalogItem('一级与二级归属', '申万 2021 版分类表给出行业分类码和层级，与申万日表按名称匹配，再使用日表中的指数代码。',
+      [['申万研究 · 分类代码表（XLS）', 'https://www.swsresearch.com/swindex/pdf/SwClass2021/SwClassCode_2021.xls'],
+       ['申万研究 · 行业分类下载中心', 'https://www.swsresearch.com/institute_sw/allIndex/downloadCenter/industryType']]),
+    catalogItem('价值与成长风格', '在沪深 300 和中证 500 各自母指数内比较成长、价值指数。取 11 月 24 日至 12 月 1 日六个收盘点计算五交易日变化。',
+      [[styles?.name || '中证指数 · 风格指数日行情及编制方案',
+        styles?.url || 'https://www.csindex.com.cn/#/indices/family/detail?indexCode=000918']]),
+  ]);
+}
+
+function sourcesPage() {
+  const c = data.catalog || data;
+  const markets = catalogMarkets(c.market);
+  const cutoff = state.view === 'close' ? '12 月 1 日 18:00' : '12 月 2 日 08:15';
+  const release = state.view === 'close' ? '本日亚洲收盘及 11 月 30 日美股收盘' : '本日亚洲收盘及 12 月 1 日美股收盘';
+  const groups = [markets.market, catalogGlobal(c.global), catalogFunds(c.flows), catalogEtfs(c.etfs, c.national?.sources || c.national),
+    catalogSectors(c.sectors, c.styles?.source || c.styles), markets.short];
+  const issue = 'data/2026-12-01/' + state.view + '.json';
+  return sectionBlock('catalog', panel('指标来源', groups.join(''), esc(cutoff + ' 北京时间'))) +
+    sectionBlock('downloads', panel('快照与下载', note(esc(release) + '。取价和披露时刻分列，注明“历史回查”的记录仅能确认归档数值。') +
+      '<div class="footlinks"><a href="' + issue + '" download>下载本视图 JSON</a>' +
+      '<a href="data/manifest.json">查看数据清单</a></div>', 'A 股交易日 2026-12-01'));
+}

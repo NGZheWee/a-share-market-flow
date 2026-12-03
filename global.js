@@ -6,7 +6,10 @@ function globalPricePrecision(id) {
 }
 
 function globalClock(iso) {
-  return iso ? String(iso).slice(5, 16).replace('T', ' ') : '';
+  if (!iso) return '';
+  const stamp = String(iso);
+  const precision = stamp.slice(17,19) === '00' ? 16 : 19;
+  return stamp.slice(5,precision).replace('T',' ');
 }
 
 function globalObservation(item) {
@@ -20,12 +23,14 @@ function globalLinks(sourceIds, sources) {
 
 function globalAmount(a) {
   if (num(a.turnover)) {
-    return fmt(a.turnover, 2) + ' <small>' + esc(a.turnoverUnit) + '</small>';
+    return (a.turnoverApprox ? '约 ' : '') + fmt(a.turnover, a.turnoverPrecision ?? 2) +
+      ' <small>' + esc(a.turnoverUnit) + '</small>' +
+      (!a.turnoverEvidenceAt ? '<span class="code">历史回查</span>' : '');
   }
   if (a.turnoverScope?.startsWith('同市场')) {
     return '<span class="subtle">' + esc(a.turnoverScope) + '</span>';
   }
-  return a.turnoverNote ? '<span class="subtle">截点待核</span>' : '—';
+  return num(a.turnoverRetrospective) ? '<span class="subtle">披露时刻待核</span>' : '—';
 }
 
 function globalTimestamp(a) {
@@ -40,17 +45,21 @@ function globalEvidence(item, sectionId, sources, checkedAt) {
   const lines = [];
   if (a.note) lines.push(note(esc(a.note)));
   if (a.observedAt || num(a.value)) {
-    const clock = a.observedAt ? '取价 ' + globalClock(a.observedAt) : '夜盘收盘分钟待核';
-    const publication = a.availableAt ? '已核披露 ' + globalClock(a.availableAt) : '披露时刻待核';
+    const clock = a.observedAt ? '取价 ' + globalClock(a.observedAt) : '收盘分钟待核';
+    const publication = a.availableAt ? '可核原件时间 ' + globalClock(a.availableAt) : '收盘数值来自历史回查，原件首次披露时刻待核';
     lines.push(note(esc(clock + '　·　' + publication + '（北京时间）')));
   }
   const priceSource = globalLinks(a.sourceIds, sources);
-  if (priceSource) lines.push(note('报价来源　' + priceSource));
+  if (priceSource) lines.push(note((num(a.value) ? '报价来源　' : '查核入口　') + priceSource));
 
   if (a.turnoverScope && !a.turnoverScope.startsWith('同市场')) {
-    const amount = num(a.turnover) ? fmt(a.turnover, 2) + ' ' + esc(a.turnoverUnit) + ' · ' : '';
+    const amount = num(a.turnover) ? globalAmount(a) + ' · ' : '';
     lines.push(note('市场成交　' + amount + esc(a.turnoverScope)));
     if (a.turnoverNote) lines.push(note(esc(a.turnoverNote)));
+    if (num(a.turnoverRetrospective)) {
+      lines.push(note('归档回查金额 ' + fmt(a.turnoverRetrospective, a.turnoverPrecision ?? 2) + ' ' + esc(a.turnoverUnit) +
+        '。当时的首发时刻待核。'));
+    }
     const turnoverSource = globalLinks(a.turnoverSourceIds, sources);
     if (turnoverSource) lines.push(note('成交来源　' + turnoverSource));
   }
@@ -66,7 +75,7 @@ function globalEvidence(item, sectionId, sources, checkedAt) {
       height: 145,
     }));
   }
-  if (checkedAt) lines.push(note('历史回查　' + esc(globalClock(checkedAt)) + '（北京时间）'));
+  if (checkedAt) lines.push(note('本期交易所行情文件回查　' + esc(globalClock(checkedAt)) + '（北京时间）'));
   return '<div class="detail" id="global-detail-' + esc(sectionId) + '"><h3>' +
     esc(item.name) + '</h3>' + lines.join('') + '</div>';
 }
@@ -96,7 +105,8 @@ function renderGlobalPanels(g) {
         '" aria-controls="global-detail-' + esc(section.id) + '">' + esc(item.name) + '</button>';
       const region = equity && item.region !== '美国' ? '<span class="code">' + esc(item.region) + '</span>' : '';
       const unit = !equity && num(a.value) ? ' <small>' + esc(item.unit) + '</small>' : '';
-      lines += row([identity + region, fmt(a.value, globalPricePrecision(item.id)) + unit,
+      const timing = num(a.value) && !a.availableAt ? '<span class="code">历史回查</span>' : '';
+      lines += row([identity + region, fmt(a.value, globalPricePrecision(item.id)) + unit + timing,
         colored(a.changePct, '%'), esc(a.date || '—'), equity ? globalAmount(a) : globalTimestamp(a)]);
     }
     const detail = section.rows.find(item => item.id === chosen[section.id]);
@@ -110,8 +120,8 @@ function renderGlobalPanels(g) {
     }
     const us = section.rows.find(item => item.region === '美国');
     const asia = section.rows.find(item => item.region === '中国香港');
-    const dates = equity && us && asia ? '美国 ' + globalObservation(us).date +
-      ' · 亚洲 ' + globalObservation(asia).date : '取价与报道均按北京时间';
+    const dates = equity && us && asia ? '亚洲 ' + globalObservation(asia).date.slice(5) +
+      ' · 美国 ' + globalObservation(us).date.slice(5) : '北京时间 · 点击品种查看来源';
     return panel(section.title, body, esc(dates), 'global-' + section.id);
   }).join('');
 }
@@ -122,9 +132,13 @@ content.addEventListener('click', event => {
   const {globalRow: id, globalSection: section} = button.dataset;
   const selected = state.globalSelected || (state.globalSelected = {});
   selected[section] = selected[section] === id ? null : id;
+  state[section==='global-equity'?'globalEquity':'globalCross']=selected[section]||'';
+  syncRoute();
   const tableBox = button.closest('.tablebox');
   const scrollLeft = tableBox?.scrollLeft || 0;
+  const layout = captureLayout();
   render();
+  restoreLayout(layout);
   const panelElement = document.getElementById('global-' + section);
   const replacement = Array.from(panelElement.querySelectorAll('button[data-global-row]'))
     .find(item => item.dataset.globalRow === id);
