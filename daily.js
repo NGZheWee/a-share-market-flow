@@ -116,6 +116,7 @@ function sectionOrigins(s){
 function dailyHelp(s){
  const lines=(s.note||'').split(/(?<=[。；])\s*/).map(line=>line.trim()).filter(Boolean);
  const remarks=lines.length>1?'<ul>'+lines.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':(lines.length?note(esc(lines[0])):'');
+ if(s.page==='market'&&state.page==='market')return remarks;
  const byMarket=s.id==='global-equity'||s.id==='global-cross';
  const source=byMarket?'<a href="'+esc(sectionLink('sources','evidence-'+s.id))+'">各品种报价与成交原件</a>':sectionOrigins(s);
  const amounts=s.id==='market-indices'&&data.sections.some(item=>item.id==='market-exchanges')
@@ -166,8 +167,7 @@ function dailyMarketHeight(sections){
   if(!r)return '';
   const history=(r.history||[]).filter(p=>p.date<=data.tradeDate&&num(p.close));
   return '<div class="detail" id="focus-detail"><div class="panel-head"><h3>'+esc(r.name)+'</h3>'+closeDetail('clearIndex')+'</div>'+
-   indexReadout(r)+(history.length>1?plot(history.map(p=>({date:p.date,value:p.close})),{title:r.name+'收盘走势',label:'收盘',unit:'点',height:140}):'')+
-   note(link('指数原始行情',r.sourceUrl||s.sourceUrl))+'</div>';
+   indexReadout(r)+(history.length>1?plot(history.map(p=>({date:p.date,value:p.close})),{title:r.name+'收盘走势',label:'收盘',unit:'点',height:140}):'')+'</div>';
  }
  const tier=sizeRows(indices);
  const noRecords=empty('本期未取得数据。');
@@ -357,7 +357,7 @@ function dailySources(){
    const byRow=['global-equity','global-cross','market-indices'].includes(s.id);
    const origins=byRow?s.rows.filter(r=>r.sourceUrl).flatMap(r=>{
     const name=s.id.startsWith('global-')?[...new Set([globalQuoteName(r),r.name])].join(' · '):r.name;
-    const label=s.id==='global-cross'?[name,r.sourceName,r.date].filter(Boolean).join(' · '):name;
+    const label=[name,r.sourceName,s.id.startsWith('global-')?r.date:null].filter(Boolean).join(' · ');
     const price=link(label,r.sourceUrl);
     return r.turnoverSourceUrl?[price,link(r.name+'成交额',r.turnoverSourceUrl)]:[price];
    }):[];

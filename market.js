@@ -8,11 +8,9 @@ function marketSource(m,id,label){
 function indexDetail(item){
  if(!item)return '';
  const hist=(item.history||[]).filter(r=>num(r.close));
- const source=item.url||item.sourceUrl||(item.source==='国证'?'https://www.cnindex.com.cn/module/index-detail.html?act_menu=1&indexCode='+item.code:'https://www.csindex.com.cn/#/indices/family/detail?indexCode='+item.code);
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
- const original=link(details?'指数原始行情':'在指数原站查看历史走势',source);
  const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
- return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+note(original)+'</div>';
+ return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const marketTitles={
  'market-indices':'主要指数', size:'大小盘对照',
@@ -57,8 +55,7 @@ function sizeComparison(tiers){
 }
 function ladder(m){
  const tiers=sizeRows(m.indices);
- const markets='<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>';
- return panel(marketTitles.size,sizeComparison(tiers)+note('北证 50 成分股成交额待核。　'+markets)+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
+ return panel(marketTitles.size,sizeComparison(tiers)+(tiers.some(r=>r.code==='899050'&&!num(r.amountYi))?note('北证50成交额待核。'):'')+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));
 }
 function turnoverComparison(history,t){
  const benchmarks=[
@@ -84,8 +81,8 @@ content.addEventListener('click',event=>{
  button.closest('.turnover-chart').classList.toggle('hide-'+button.dataset.turnoverSeries,hide);
 });
 function volume(m){
- const t=m.turnover,allShare=m.indices.find(i=>i.code==='000985');
- const help=note('成交额取指数日线。前 5 日和前 20 日均额均剔除 12/1。　'+link('中证指数原始行情',allShare.sourceUrl));
+ const t=m.turnover;
+ const help=note('前 5 日和前 20 日均额均不含当日。');
  return panel(marketTitles['market-turnover'],turnoverComparison(t.history,t),'','volume',help);
 }
 function sizeAndCounts(size,counts){
