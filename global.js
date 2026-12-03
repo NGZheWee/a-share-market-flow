@@ -23,7 +23,7 @@ function globalPanelRow(panels){
 const crossAssetGroups=[
  ['商品',['xau','xag','wti','brent']],
  ['外汇与利率',['dxy','usdcnh','usdjpy-cfets','ust10y']],
- ['股指与波动率',['vix','a50','vixy']]
+ ['股指与波动率',['a50','vixy']]
 ];
 const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货',xag:'白银现货',
  dxy:'DXY美元指数',usdcnh:'USD/CNH','usdjpy-cfets':'USD/JPY',a50:'富时中国A50期货'};
@@ -56,6 +56,23 @@ function globalQuotePanel(equity,items,status=''){
  return panel(marketTitles[id],body,status,'global-'+(equity?'global-equity':'cross-market'));
 }
 
-function renderGlobalPanels(g){
- return globalPanelRow((g?.sections||[]).map(s=>globalQuotePanel(s.id==='global-equity',s.rows)));
+function renderGlobalPanels(sections){
+ const equity=sections.find(s=>s.id==='global-equity');
+ const cross=sections.find(s=>s.id==='global-cross'||s.id==='cross-market');
+ const vix=equity?.rows.find(r=>r.id==='vix')||cross?.rows.find(r=>r.id==='vix');
+ const equities=(equity?.rows||[]).filter(r=>r.id!=='vix');
+ if(vix)equities.unshift({...vix,region:'美国'});
+ const panels=[];
+ function add(isEquity,rows,source){
+  let status='';
+  if(dailyEdition){
+   const quoted=rows.filter(r=>num(r.value)).length;
+   if(quoted<rows.length)status='<span class="daily-status">'+quoted+' / '+rows.length+' 项有报价</span>';
+   else if(!rows.length&&source)status=dailyStatus(source);
+  }
+  panels.push(globalQuotePanel(isEquity,rows,status));
+ }
+ if(equity||vix)add(true,equities,equity);
+ if(cross)add(false,cross.rows.filter(r=>r.id!=='vix'),cross);
+ return globalPanelRow(panels);
 }

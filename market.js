@@ -119,7 +119,7 @@ function breadthLimits(m){
 }
 function marketPage(){
  const m=data.market;
- return sectionBlock('external',renderGlobalPanels(data.global))+
+ return sectionBlock('external',renderGlobalPanels(data.global?.sections||[]))+
   sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),breadthLimits(m)))+
   sectionBlock('activity',volume(m));
 }

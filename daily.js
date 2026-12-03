@@ -272,9 +272,6 @@ function dailyStatus(s){
   }else if(s.id==='etf-pcf'){
    const total=data.sections.find(t=>t.id==='etf-products')?.rows.length;
    if(total)text='已核净值 '+fmt(s.rows.length,0)+' / '+fmt(total,0)+' 只';
-  }else if(s.id==='global-equity'||s.id==='global-cross'){
-   const count=s.rows.filter(r=>num(r.value)).length;
-   if(count<s.rows.length)text=count+' / '+s.rows.length+' 项有报价';
   }
  }
  return [date,'<span class="daily-status">'+esc(text)+'</span>'].filter(Boolean).join(' · ');
@@ -314,7 +311,6 @@ content.addEventListener('click',event=>{
 });
 function dailySection(s){
  const title=marketTitles[s.id]||s.title;
- if(s.id==='global-equity'||s.id==='global-cross')return globalQuotePanel(s.id==='global-equity',s.rows,dailyStatus(s));
  if(!s.rows.length)return panel(title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
  let body;
  switch(s.id){
@@ -385,7 +381,7 @@ function dailyPage(){
   // Archived snapshots use the former section grouping. Arrange them by stable dataset ID.
   const renderGroup=ids=>ids.map(id=>sections.find(s=>s.id===id)).filter(Boolean).map(dailySection);
   const missing=()=>panel('本期数据',empty('本期尚未取得该项数据。'));
-  return sectionBlock('external',globalPanelRow(renderGroup(['global-equity','global-cross']))||missing())+
+  return sectionBlock('external',renderGlobalPanels(sections)||missing())+
    sectionBlock('indices',dailyMarketHeight(sections))+
    sectionBlock('activity',renderGroup(['market-turnover']).join('')||missing());
  }
