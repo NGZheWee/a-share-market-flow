@@ -341,7 +341,7 @@ function snapshotTime(label,stamp){
 }
 function dailyDownloads(){
  const entry=issueViews[state.view];
- const current=snapshotTime('本期采集',entry.observedAt)+'<div class="filters"><a href="'+esc(dailyFile(state.view,entry))+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
+ const current=snapshotTime('本期采集',entry.observedAt)+'<div class="filters">'+(reviewDownload()?reviewDownload()+' · ':'')+'<a href="'+esc(dailyFile(state.view,entry))+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
  const prior=entry.previousObservations||[];
  if(!prior.length)return current;
  const links=prior.slice().sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt)).map(previous=>{

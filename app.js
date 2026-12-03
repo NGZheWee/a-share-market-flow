@@ -245,6 +245,7 @@ async function navigate() {
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{
   let incoming=await loadPage(state.page,state.view);
+  if(['market','sources'].includes(state.page))incoming=await withMarketReview(incoming);
   if(state.page==='market')incoming={...incoming,distribution:await loadDistribution(incoming)};
   if (step!==navigationId) return;
   data=incoming; render();

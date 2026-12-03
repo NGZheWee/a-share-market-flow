@@ -152,11 +152,13 @@ function sourcesPage() {
   const c = data.catalog || data;
   const markets = catalogMarkets(c.market);
   const release = state.view === 'close' ? '本日亚洲收盘及 11 月 30 日美股收盘' : '本日亚洲收盘及 12 月 1 日美股收盘';
-  const groups = [markets.market, catalogGlobal(c.global), catalogFunds(c.flows), catalogEtfs(c.etfs, c.national?.sources || c.national),
+  const global=data.marketReview?catalogGroup('外围市场','复核行情',data.sections.filter(s=>s.id.startsWith('global-')).flatMap(s=>
+   s.rows.map(r=>catalogItem(globalQuoteName(r),r.date+' · '+r.detail,[[r.sourceName,r.sourceUrl]])))):catalogGlobal(c.global);
+  const groups = [markets.market, global, catalogFunds(c.flows), catalogEtfs(c.etfs, c.national?.sources || c.national),
     catalogSectors(c.sectors, c.styles?.source || c.styles), markets.short];
   const issue = 'data/2026-12-01/' + state.view + '.json';
   return sectionBlock('catalog', panel('指标来源', groups.join(''))) +
-    sectionBlock('downloads', panel('快照与下载', snapshotTime('观察截止',data.cutoff)+note(esc(release) + '。取价和披露时刻分列，注明“历史回查”的记录仅能确认归档数值。') +
-      '<div class="footlinks"><a href="' + issue + '" download>下载本视图 JSON</a>' +
+    sectionBlock('downloads', panel('快照与下载', snapshotTime('观察截止',data.cutoff)+note((data.marketReview?'市场全貌按交易日复核':esc(release)) + '。取价和披露时刻分列，注明“历史回查”的记录仅能确认归档数值。') +
+      '<div class="footlinks">'+reviewDownload()+'<a href="' + issue + '" download>下载本视图 JSON</a>' +
       '<a href="data/manifest.json">查看数据清单</a></div>'));
 }

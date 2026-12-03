@@ -91,6 +91,23 @@ function volume(m){
 function sizeAndCounts(size,counts){
  return '<div class="split size-and-counts">'+size+counts+'</div>';
 }
+let reviewIndex;
+async function withMarketReview(snapshot){
+ const url=document.querySelector('meta[name="market-reviews"]').content;
+ reviewIndex??=fetchJSON(url).catch(error=>{reviewIndex=null;throw error;});
+ const digest=(await reviewIndex)[snapshot.tradeDate];
+ if(!digest)return snapshot;
+ const file='data/market-reviews/'+snapshot.tradeDate+'.json?v='+digest;
+ if(!snapshots.has(file))snapshots.set(file,fetchJSON(file).catch(error=>{snapshots.delete(file);throw error;}));
+ const review=await snapshots.get(file);
+ if(review.tradeDate!==snapshot.tradeDate)throw Error('市场复核交易日不符');
+ const reviewed=new Map(review.sections.map(s=>[s.id,s]));
+ const remaining=(snapshot.sections||[]).filter(s=>!reviewed.has(s.id));
+ return {...snapshot,marketReview:{file,at:review.reviewedAt},sections:[...review.sections,...remaining]};
+}
+function reviewDownload(){
+ return data.marketReview?'<a href="'+esc(data.marketReview.file)+'" download>市场全貌复核数据 JSON</a>':'';
+}
 let distributionHistory;
 async function loadDistribution(snapshot){
  const section=snapshot.sections?.find(s=>s.id==='market-distribution'&&s.date===snapshot.tradeDate);
@@ -154,6 +171,9 @@ function distributionPanel(section,fallback){
 }
 function marketPage(){
  const m=data.market;
+ if(data.marketReview)return sectionBlock('external',renderGlobalPanels(data.sections))+
+  sectionBlock('indices',dailyMarketHeight(data.sections))+
+  sectionBlock('activity',volume(m));
  return sectionBlock('external',renderGlobalPanels(data.global?.sections||[]))+
   sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth)))+
   sectionBlock('activity',volume(m));
@@ -221,6 +241,9 @@ function failedLimitPanel(m){
 
 function shortPage(){
  const m=data.market;
+ if(data.marketReview)return sectionBlock('external',renderGlobalPanels(data.sections))+
+  sectionBlock('indices',dailyMarketHeight(data.sections))+
+  sectionBlock('activity',volume(m));
  return sectionBlock('ladder',closingLadder(m)+closingMembers(m))+
   sectionBlock('follow-through',previousCohort(m))+sectionBlock('failed',failedLimitPanel(m));
 }

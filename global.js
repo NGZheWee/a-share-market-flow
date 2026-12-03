@@ -57,7 +57,7 @@ function globalTimingHelp(equity,items){
   const a=item.observation||item;
   const timing=[a.date,a.detail||a.note].filter(Boolean).join(' · ');
   const description=num(a.value)?timing||'快照未记录取价时点':['本期缺报价',a.detail||a.note].filter(Boolean).join(' · ');
-  return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+'</dd>';
+  return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+(a.sourceUrl?' · '+link(a.sourceName||'原件',a.sourceUrl):'')+'</dd>';
  }).join('');
  const summary=equity?'亚洲取当日收盘，美股取隔夜收盘。':'金银、汇率、DXY 取隔夜收盘，原油取结算价，美债取最新公布值，A50 取当日日盘。';
  return '<div class="global-timing"><p>'+summary+'</p><details><summary>明细</summary><table><caption>12/3 复盘示例 · 北京时间（冬令时）</caption>'+
