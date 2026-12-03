@@ -52,8 +52,7 @@ function sizeComparison(tiers){
   const width=max&&num(pct)?Math.abs(pct)/max*50:0;
   const bar='<span class="bar-track" aria-hidden="true"><i class="'+(pct<0?'loss':'gain')+'" style="width:'+width+'%"></i></span>';
   const benchmark=r.code==='000985';
-  const rowClass=benchmark?'market-benchmark':r.code==='899050'?'beijing-index':'';
-  return '<tr class="'+rowClass+'"><th scope="row">'+esc(r.name)+(benchmark?' <small>基准</small>':'')+'</th>'+
+  return '<tr'+(benchmark?' class="market-benchmark"':'')+'><th scope="row">'+esc(r.name)+'</th>'+
    '<td><div class="size-move">'+bar+colored(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
  }).join('');
  return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘点位','成交额（亿元）'],rows)+'</div>';
