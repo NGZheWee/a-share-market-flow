@@ -23,14 +23,11 @@ function stepLabel(id) {return pageSteps().find(s=>s[0]===id);}
 function sectionLink(page,id, values = defaults){
  return routeHash(page,state.view,{...values,section:id});
 }
-function stepLink(page,id,title, current=false){
- return '<a href="'+esc(sectionLink(page,id,page===state.page?state:defaults))+'" data-section="'+esc(id)+'" data-section-page="'+page+'"'+(current?' aria-current="location"':'')+'>'+esc(title)+'</a>';
-}
 function sectionBlock(id, html, title){
  const step=stepLabel(id);
  if (!step) return html;
  return '<section class="reading-step" data-step="'+id+'" id="step-'+id+'"><div class="step-title"><span class="step-number">'+esc(step[1])+'</span><h2>'+
-  (id==='external'?esc(title||step[2]):stepLink(state.page,id,title||step[2]))+'</h2></div>'+html+'</section>';
+  esc(title||step[2])+'</h2></div>'+html+'</section>';
 }
 
 const chapterNav=document.getElementById('chapter-nav');
@@ -124,12 +121,9 @@ function formatModules(section){
   const label=sub.textContent===step[2]?(specificTitles[step[0]]||sub.textContent):sub.textContent;
   const heading=document.createElement('h3');
   heading.id='step-'+anchor;
-  const external=step[0]==='external';
-  if(external)heading.textContent=label;
-  else heading.innerHTML=stepLink(state.page,anchor,label);
   const n=document.createElement('span');
   n.className='module-number';n.textContent=number+' ';
-  (external?heading:heading.firstElementChild).prepend(n);
+  heading.append(n,label);
   sub.replaceWith(heading);
   panel.classList.add('data-module');
   panel.setAttribute('aria-labelledby',heading.id);

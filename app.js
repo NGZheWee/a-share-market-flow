@@ -317,7 +317,7 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- const nav=e.target.closest('#chapter-nav a,.brand');
+ const nav=e.target.closest('#chapter-nav a');
  if(nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
   const page=nav.dataset.page||'market';
