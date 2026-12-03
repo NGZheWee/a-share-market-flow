@@ -175,6 +175,7 @@ function restoreLayout(layout) {
  window.scrollTo(0,layout.y);
 }
 function updateHeading() {
+ document.getElementById('main').dataset.page=state.page;
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();

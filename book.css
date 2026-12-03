@@ -129,7 +129,6 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 .quote-change{grid-area:change;font-weight:600;font-size:15px;white-space:nowrap}
 .quote-turnover{grid-area:amount;color:#576b81;font-size:14px}
 .index-quote small{margin-left:4px;font-size:11px;font-weight:400;letter-spacing:0}
-.index-quote+.index-quote .quote-close{font-size:clamp(22px,1.8vw,28px)}
 .quote-sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 @container (max-width:205px){
  .index-quote{grid-template-columns:1fr auto;grid-template-areas:"name change" "close close" "amount amount";column-gap:3px}
@@ -192,3 +191,107 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 }
 @media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.pair-top{display:block}
  .issue-picker label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+
+/* 市场全貌：页面、分区、模块；同一读数角色在六个模块内共用一套样式。 */
+main[data-page="market"] {
+  --section-title: 22px;
+  --module-title: 17px;
+  --key-figure: 30px;
+  --data-text: 14px;
+  --caption: 12px;
+  --secondary-ink: #53667b;
+  --section-space: 32px;
+  --module-space: 16px;
+  --module-inset: 16px;
+  color: var(--book-ink);
+  font-variant-numeric: lining-nums tabular-nums;
+
+  .heading { margin: var(--section-space) 0 16px; }
+  h1 { margin: 0; font-size: 32px; font-weight: 700; }
+  .reading-step { margin: 0 0 var(--section-space); }
+  .step-title { align-items: baseline; gap: 8px; padding: 12px 0; }
+  .step-title h2 { font-size: var(--section-title); line-height: 1.4; font-weight: 700; }
+  .step-number, .module-number {
+    color: var(--secondary-ink);
+    font-family: inherit;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .step-number { font-size: var(--module-title); }
+  .module-number { margin-right: 8px; font-size: var(--caption); }
+  .data-module > .panel-head {
+    align-items: center;
+    gap: 4px 12px;
+    margin-bottom: 12px;
+  }
+  .data-module > .panel-head h3 {
+    color: var(--book-ink);
+    font-size: var(--module-title);
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .reading-step .panel.data-module { padding: var(--module-inset); margin: 0; }
+  .split { gap: var(--module-space); }
+  .reading-step > .data-module + .split { margin-top: var(--module-space); }
+
+  .quote-close, .breadth-tiles strong, .metric b {
+    font-size: var(--key-figure);
+    line-height: 1.25;
+    font-weight: 650;
+    letter-spacing: -.025em;
+  }
+  .quote-name, .quote-change, .limit-count b {
+    font-size: var(--data-text);
+    font-weight: 600;
+  }
+  .index-quote { row-gap: 4px; }
+  .index-quote + .index-quote { padding-top: 12px; }
+  .breadth-tiles { margin: 0 0 12px; }
+  .breadth-flat { --tone: var(--secondary-ink); }
+  .breadth-label, .metric small {
+    margin: 0 0 4px;
+    color: var(--secondary-ink);
+    font-size: var(--data-text);
+    font-weight: 500;
+  }
+  .summary { gap: 12px; margin-bottom: 16px; }
+  .metric em, .limit-count { display: block; margin-top: 4px; }
+  .quote-turnover, .quote-turnover small, td small, .metadata, .daily-status,
+  .limit-count, .metric em, .breadth-base, .note, .code, .chart-note, .turnover-legend button {
+    font-size: var(--caption);
+  }
+  .quote-turnover, .quote-turnover small, td small, .metadata, .metric em,
+  .breadth-base, .note, .code, .chart-note, .turnover-legend button, .un {
+    color: var(--secondary-ink);
+  }
+  .chart text { font-family: inherit; font-size: var(--caption); fill: var(--secondary-ink); }
+  .tablebox td, .tablebox th[scope="row"] {
+    font-size: var(--data-text);
+    line-height: 1.5;
+    font-weight: 400;
+  }
+  .tablebox thead th, .tablebox .group th {
+    color: var(--secondary-ink);
+    font-size: var(--caption);
+    font-weight: 600;
+  }
+}
+@media (max-width: 800px) {
+  main[data-page="market"] {
+    --section-title: 20px;
+    --module-title: 16px;
+    --key-figure: 24px;
+    --section-space: 24px;
+    --module-space: 12px;
+    --module-inset: 12px;
+
+    h1 { font-size: 28px; }
+    .split > .data-module + .data-module { margin-top: var(--module-space); }
+  }
+}
+@container (max-width: 145px) {
+  main[data-page="market"] .index-quote {
+    grid-template-columns: 1fr;
+    grid-template-areas: "name" "close" "change" "amount";
+  }
+}
