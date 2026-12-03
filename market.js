@@ -12,7 +12,7 @@ function indexDetail(item){
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
  const original=link(details?'指数原始行情':'在指数原站查看历史走势',source);
  const help=infoTip(item.name+'成交范围与原始行情',note(esc(item.amountScope||'')+'　'+original));
- const quote='<div class="summary">'+metric('收盘（点）',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
+ const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
  return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+help+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const marketTitles={
@@ -49,7 +49,7 @@ function sizeComparison(tiers){
   return '<tr'+(r.code==='899050'?' class="beijing-index"':'')+'><th scope="row">'+esc(r.name)+'</th>'+
    '<td><div class="size-move">'+bar+colored(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
  }).join('');
- return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘（点）','成交额（亿元）'],rows)+'</div>';
+ return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘点位','成交额（亿元）'],rows)+'</div>';
 }
 function ladder(m){
  const tiers=m.indices.filter(r=>r.group==='市值梯队');

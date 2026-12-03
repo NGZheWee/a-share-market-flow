@@ -168,7 +168,7 @@ function industryPage(){
   const withinHelp=infoTip('二级行业占上级行业成交的算法',note('用二级行业的申万市场成交占比除以上级行业的相同指标。两个原值均保留两位小数。'));
   const tab=table(['二级行业 / 逐日点位','当日涨跌','近 5 日','较中证全指（百分点）','占申万市场成交','占上级行业成交（约）'+withinHelp,'换手率'],subs.map(r=>{
    const history=r.history||[];
-   const series=table(['统计日','收盘（点）'],history.slice().reverse().map(p=>row([esc(p.date),fmt(p.close)])).join(''),true);
+   const series=table(['统计日','收盘点位'],history.slice().reverse().map(p=>row([esc(p.date),fmt(p.close)])).join(''),true);
    const name='<details name="secondary-history"><summary>'+esc(r.name)+' <span class="code">'+esc(r.code)+'</span></summary>'+series+'</details>';
    const within=num(selected.share)&&selected.share>0?fmt(r.share/selected.share*100,1)+'%':'—';
    return row([name,colored(r.change,'%'),colored(r.change5,'%'),colored(r.relative5),fmt(r.share)+'%',within,fmt(r.turnoverRate)+'%']);

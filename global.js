@@ -31,7 +31,7 @@ function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本'].map((region,index)=>[region,index]));
 
 function globalQuotePanel(equity,items,status=''){
- const headings=equity?['指数','收盘（点）','涨跌幅']:['品种','报价','涨跌'];
+ const headings=equity?['指数','收盘点位','涨跌幅']:['品种','报价','涨跌'];
  const groups=equity
   ?[['亚洲',items.filter(item=>item.region!=='美国').sort((a,b)=>
     (asianMarketOrder.get(a.region)??asianMarketOrder.size)-(asianMarketOrder.get(b.region)??asianMarketOrder.size))],

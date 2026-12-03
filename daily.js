@@ -143,7 +143,12 @@ function dailyCell(record,column){
 function dailyTable(section,rows=section.rows,customCell){
  const name=section.columns.find(c=>c.key==='name'), code=section.columns.find(c=>c.key==='code');
  const cols=name&&code?[name,...section.columns.filter(c=>c!==name&&c!==code)]:section.columns;
- return table(cols.map(c=>esc(c.label)+(code&&c===name?' / 代码':'')),rows.map(r=>row(cols.map((c,i)=>{
+ // Older snapshots retain their original index column labels.
+ const headers=cols.map(c=>{
+  const label=c.key==='close'&&['收盘（点）','收盘点数'].includes(c.label)?'收盘点位':c.label;
+  return esc(label)+(code&&c===name?' / 代码':'');
+ });
+ return table(headers,rows.map(r=>row(cols.map((c,i)=>{
   const special=customCell?.(r,c);
   let result=special??dailyCell(r,c);
   if(special==null&&(c===name||(i===0&&!name))&&r.sourceUrl&&r[c.key]!=null)result=link(r[c.key],r.sourceUrl);
@@ -184,7 +189,7 @@ function dailyTurnover(s){
  const last=history.at(-1);
  const reference=data.sections.find(item=>item.id==='market-indices')?.rows.find(r=>r.code==='000985');
  const metrics='<div class="summary">'+metric('成交额（亿元）',fmt(last.amountYi),esc(last.date))+metric('较上一交易日',colored(last.deltaPct,'%'),num(last.deltaYi)?signed(last.deltaYi)+' 亿元':'')+
-  (reference?metric('中证全指收盘（点）',fmt(reference.close),colored(reference.changePct,'%')):'')+'</div>';
+  (reference?metric('中证全指收盘点位',fmt(reference.close),colored(reference.changePct,'%')):'')+'</div>';
  return metrics+turnoverComparison(history,last);
 }
 
