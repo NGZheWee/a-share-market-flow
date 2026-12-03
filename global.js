@@ -20,24 +20,34 @@ function globalPanelRow(panels){
  return panels.length>1?'<div class="split global-panels">'+panels.join('')+'</div>':panels.join('');
 }
 
+const crossAssetGroups=[
+ ['商品',['xau','xag','wti','brent']],
+ ['外汇与利率',['dxy','usdcnh','usdjpy-cfets','ust10y']],
+ ['股指与波动率',['a50','vixy']]
+];
+
 function globalQuotePanel(equity,items,status=''){
  const headings=equity?['指数','收盘（点）','涨跌幅']:['品种','报价','涨跌'];
- let previousGroup='',lines='';
- for(const item of items){
+ const groups=equity
+  ?[['亚洲',items.filter(item=>item.region!=='美国')],['美国',items.filter(item=>item.region==='美国')]]
+  :crossAssetGroups.map(([label,ids])=>[label,ids.map(id=>items.find(item=>item.id===id)).filter(Boolean)]);
+ if(!equity){
+  const known=new Set(crossAssetGroups.flatMap(([,ids])=>ids));
+  groups.push(['其他',items.filter(item=>!known.has(item.id))]);
+ }
+ function quoteRow(item){
   const a=item.observation||item;
-  const group=item.region==='美国'?'美国':'亚洲';
-  if(equity&&group!==previousGroup){
-   lines+='<tr class="group"><th scope="rowgroup" colspan="3">'+group+'</th></tr>';
-   previousGroup=group;
-  }
-  const region=equity&&group!=='美国'?'<span class="code">'+esc(item.region)+'</span>':'';
   const unit=!equity&&num(a.value)?' <small>'+esc(item.unit)+'</small>':'';
   const change=item.id==='ust10y'?colored(a.changeBp,' bp',1):colored(a.changePct,'%');
   const timing=item.observation&&num(a.value)&&!a.availableAt?'<span class="code">历史回查</span>':'';
-  lines+=row([esc(item.name)+region,fmt(a.value,globalPricePrecision(item.id))+unit+timing,change]);
+  return row([esc(item.name),fmt(a.value,globalPricePrecision(item.id))+unit+timing,change]);
  }
+ const bodies=groups.filter(([,rows])=>rows.length).map(([label,rows])=>
+  '<tbody><tr class="group"><th scope="rowgroup" colspan="3">'+esc(label)+'</th></tr>'+rows.map(quoteRow).join('')+'</tbody>').join('');
+ const body=bodies?'<div class="tablebox" tabindex="0" aria-label="可滚动的数据表"><table><thead><tr>'+
+  headings.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead>'+bodies+'</table></div>':empty('本期未取得报价。');
  const id=equity?'global-equity':'global-cross';
- return panel(marketTitles[id],lines?table(headings,lines):empty('本期未取得报价。'),status,'global-'+(equity?'global-equity':'cross-market'));
+ return panel(marketTitles[id],body,status,'global-'+(equity?'global-equity':'cross-market'));
 }
 
 function renderGlobalPanels(g){
