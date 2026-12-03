@@ -18,7 +18,7 @@ function indexDetail(item){
 const pairedMarkets=['上海','深圳','创业板','科创板'];
 function indexQuoteCard(r){
  return '<div class="index-quote"><div class="quote-name">'+pick(r.name,'index',r.code)+'</div>'+
-  '<div class="quote-close"><span class="quote-sr">收盘</span>'+fmt(r.close)+'<small>点</small></div>'+
+  '<div class="quote-close"><span class="quote-sr">收盘</span>'+fmt(r.close)+'</div>'+
   '<div class="quote-change"><span class="quote-sr">涨跌幅</span>'+colored(r.changePct,'%')+'</div>'+
   '<div class="quote-turnover"><span class="quote-sr">指数成交额</span>'+fmt(r.amountYi)+'<small>亿元</small></div></div>';
 }
