@@ -101,7 +101,7 @@ function renderGlobalPanels(g) {
     const help=equity
       ? '行情快照记录当地交易日，市场成交额以当地货币计量。历史回查表示该日行情已核，首次披露时刻待核。'
       : '夜盘期货、ETF 和外汇按各自交易时段取价。报价时间统一换算为北京时间。';
-    return panel(section.title, body, '', 'global-' + section.id, help);
+    return panel(marketTitles[equity?'global-equity':'global-cross'], body, '', 'global-' + section.id, help);
   }));
 }
 

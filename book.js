@@ -2,7 +2,7 @@
 
 const book = [
  {page:'market', title:'市场全貌', steps:[
-  ['indices','1.1','指数行情'], ['activity','1.2','市场成交'], ['participation','1.3','市场宽度与涨跌停']]},
+  ['indices','1.1','主要行情'], ['activity','1.2','市场成交'], ['participation','1.3','个股涨跌']]},
  {page:'funds', title:'资金供求', steps:[
   ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 申赎','etf'], ['connect','2.3','互联互通'], ['supply','2.4','股份供给与回购']]},
  {page:'industry', title:'行业与风格', steps:[

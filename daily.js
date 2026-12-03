@@ -164,14 +164,14 @@ function dailyIndexPanel(s){
  }
  const tier=s.rows.filter(r=>r.group==='市值梯队');
  const body=indexPairGrid(s.rows)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null);
- let outputs=panel('同市场指数对照',body,dailyStatus(s),'',dailyHelp(s));
+ let outputs=panel(marketTitles['market-indices'],body,dailyStatus(s),'',dailyHelp(s));
  if(tier.length){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
   const bars=tier.map(r=>{
    const bar='<div class="bar-track"><i style="'+(r.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+Math.abs(Number(r.changePct)||0)/span*48+'%"></i></div>';
    return row([pick(r.name,'index',r.code),bar,colored(r.changePct,'%'),fmt(r.close),fmt(r.amountYi)]);
   }).join('');
-  outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
+  outputs+=panel(marketTitles.size,table(['指数','涨跌对比','涨跌幅','收盘（点）','成交额（亿元）'],bars)+detail(selected&&!pairedMarkets.includes(selected.pair)?selected:null));
  }
  return outputs;
 }
@@ -184,7 +184,7 @@ function dailyTurnover(s){
  const metrics='<div class="summary">'+metric('成交额（亿元）',fmt(last.amountYi),esc(last.date))+metric('较上一交易日',colored(last.deltaPct,'%'),num(last.deltaYi)?signed(last.deltaYi)+' 亿元':'')+
   (reference?metric('中证全指收盘（点）',fmt(reference.close),colored(reference.changePct,'%')):'')+'</div>';
  const chart=plot(history.map(r=>({date:r.date,value:r.amountYi})),{title:'中证全指成交额',label:'成交额',unit:'亿元',bars:true,refs:[{value:last.mean5Yi,color:'#926d32'},{value:last.mean20Yi,color:'#46698d'}],height:162});
- return metrics+chart+table(['比较基准','成交额（亿元）','当日相对'],[['上一交易日',last.previousYi,last.deltaPct],['前 5 个交易日均额',last.mean5Yi,last.above5Pct],['前 20 个交易日均额',last.mean20Yi,last.above20Pct]].map(([a,b,c])=>row([a,fmt(b),colored(c,'%')])).join(''));
+ return metrics+chart+table(['比较基准','成交额（亿元）','较基准增减'],[['上一交易日',last.previousYi,last.deltaPct],['前 5 个交易日均额',last.mean5Yi,last.above5Pct],['前 20 个交易日均额',last.mean20Yi,last.above20Pct]].map(([a,b,c])=>row([a,fmt(b),colored(c,'%')])).join(''));
 }
 
 function dailyGlobal(s){
@@ -204,7 +204,7 @@ function dailyGlobal(s){
  }
  const amountEvidence=item?.turnoverSourceUrl?note([item.turnoverDate&&esc(item.turnoverDate),item.turnoverScope&&esc(item.turnoverScope),link('市场成交原件',item.turnoverSourceUrl)].filter(Boolean).join(' · ')):'';
  const detail=item?'<div class="detail" id="'+detailId+'"><h3>'+esc(item.name)+'</h3>'+(item.detail?note(esc(item.detail)):'')+note(link(item.sourceName||'报价来源',item.sourceUrl||s.sourceUrl))+amountEvidence+'</div>':'';
- return panel(equities?'境外主要股指':'跨市场观察',table(headings,rows)+detail,dailyStatus(s),'global-'+gid,dailyHelp(s));
+ return panel(marketTitles[s.id],table(headings,rows)+detail,dailyStatus(s),'global-'+gid,dailyHelp(s));
 }
 
 const productsPerPage=40;
@@ -327,7 +327,8 @@ content.addEventListener('click',event=>{
  if(button)setRosterExpanded(button,button.getAttribute('aria-expanded')!=='true');
 });
 function dailySection(s){
- if(!s.rows.length)return panel(s.title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
+ const title=marketTitles[s.id]||s.title;
+ if(!s.rows.length)return panel(title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
  if(s.id==='market-indices')return dailyIndexPanel(s);
  if(s.id==='global-equity'||s.id==='global-cross')return dailyGlobal(s);
  let body;
@@ -351,7 +352,7 @@ function dailySection(s){
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
  }
- return panel(s.title,body,dailyStatus(s),['market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
+ return panel(title,body,dailyStatus(s),['market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
 }
 
 function beijingTimestamp(stamp){
