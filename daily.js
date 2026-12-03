@@ -5,6 +5,8 @@ const dailyManifestUrl='data/daily/manifest.json';
 const observationLabels={close:'盘后',morning:'次晨',disclosed:'披露补齐'};
 const datePattern=/^\d{4}-\d{2}-\d{2}$/;
 const issueSelect=document.getElementById('issue-select');
+const viewSelect=document.getElementById('view-select');
+viewSelect.addEventListener('change',()=>{location.hash=routeHash(state.page,viewSelect.value,state);});
 let dailyEdition=null, issueViews={}, issueReady;
 
 function issueUrl(value){
@@ -47,6 +49,9 @@ async function chooseIssue(){
   if(!dailyEdition)throw Error('没有发布所选交易日');
   issueViews=dailyEdition.views;
  }
+ const views=Object.keys(observationLabels).filter(hasView);
+ viewSelect.replaceChildren(...views.map(view=>new Option(observationLabels[view],view)));
+ viewSelect.hidden=views.length<2;
  issueSelect.value=!requested&&items.length?'':chosen;
 }
 
@@ -62,21 +67,6 @@ function beijingParts(stamp){
  if(Number.isNaN(d.getTime()))return null;
  const fields=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d);
  return Object.fromEntries(fields.map(p=>[p.type,p.value]));
-}
-
-function displayObservationTimes(){
- for(const b of document.querySelectorAll('[data-view]')){
-  const view=b.dataset.view, entry=issueViews[view];
-  b.hidden=!entry;
-  b.setAttribute('aria-pressed',String(view===state.view));
-  if(!entry)continue;
-  const stamp=dailyEdition?entry.observedAt:entry.cutoff, clock=beijingParts(stamp);
-  const label=observationLabels[view];
-  const seconds=clock&&entry.previousObservations?.length?':'+clock.second:'';
-  b.innerHTML=(clock?Number(clock.month)+'/'+Number(clock.day)+' ':'')+label+
-   (clock?' <time datetime="'+esc(stamp)+'">'+clock.hour+':'+clock.minute+seconds+'</time>':'');
- }
- document.getElementById('cutoff-label').textContent=dailyEdition?'采集时间（北京时间）':'观察截止（北京时间）';
 }
 
 function preferredView(){
@@ -364,15 +354,20 @@ function dailySection(s){
  return panel(s.title,body,dailyStatus(s),['market-limits','short-members','short-failed','short-failed-summary'].includes(s.id)?s.id:'',dailyHelp(s));
 }
 
+function beijingTimestamp(stamp){
+ const t=beijingParts(stamp);
+ return t?t.year+'-'+t.month+'-'+t.day+' '+t.hour+':'+t.minute+':'+t.second:stamp;
+}
+function snapshotTime(label,stamp){
+ return stamp?'<p class="metadata">'+esc(label)+'（北京时间）　<time id="snapshot-time" datetime="'+esc(stamp)+'">'+esc(beijingTimestamp(stamp))+'</time></p>':'';
+}
 function dailyDownloads(){
  const entry=issueViews[state.view];
- const current='<div class="filters"><a href="'+esc(dailyFile(state.view,entry))+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
+ const current=snapshotTime('本期采集',entry.observedAt)+'<div class="filters"><a href="'+esc(dailyFile(state.view,entry))+'" download>下载本期数据 JSON</a> · <a href="'+dailyManifestUrl+'">查看每日数据清单</a></div>';
  const prior=entry.previousObservations||[];
  if(!prior.length)return current;
  const links=prior.slice().sort((a,b)=>Date.parse(b.observedAt)-Date.parse(a.observedAt)).map(previous=>{
-  const t=beijingParts(previous.observedAt);
-  const stamp=t?t.year+'-'+t.month+'-'+t.day+' '+t.hour+':'+t.minute+':'+t.second:previous.observedAt;
-  return '<li><a download href="'+esc(dailyFile(state.view,previous))+'"><time datetime="'+esc(previous.observedAt)+'">'+esc(stamp)+'</time> · 下载 JSON</a></li>';
+  return '<li><a download href="'+esc(dailyFile(state.view,previous))+'"><time datetime="'+esc(previous.observedAt)+'">'+esc(beijingTimestamp(previous.observedAt))+'</time> · 下载 JSON</a></li>';
  });
  return current+'<div class="catalog-group"><h3>早期快照（北京时间）</h3><ul class="source-list">'+links.join('')+'</ul></div>';
 }

@@ -7,9 +7,9 @@ body{background:var(--paper)}
 .header-inner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;min-height:58px;gap:clamp(16px,2.5vw,40px)}
 .brand{font-size:18px;letter-spacing:.025em}
 .issue-picker{display:flex;align-items:center;justify-self:end;gap:6px;color:var(--quiet);font-size:12px;min-width:0}
-.issue-picker[hidden],.switch button[hidden]{display:none}
+.issue-picker[hidden],#view-select[hidden]{display:none}
 .issue-picker select{max-width:100%;min-width:0;border:1px solid var(--rule);border-radius:4px;background:white;padding:3px 6px;color:var(--book-ink)}
-.asof-control .switch{display:inline-flex}
+#view-select{flex:none}
 .product-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px 16px;margin:10px 0}
 .product-facts dt{color:var(--quiet);font-size:12px}
 .product-facts dd{margin:2px 0 0;font-variant-numeric:tabular-nums}
@@ -149,13 +149,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .reading-step .panel-head h3{font-size:15px}.reading-step .panel-head{gap:6px}
  .reading-step .split{display:block}.pair{padding:10px}.pair .pct{font-size:24px}
  .parallel-section{gap:6px;flex-wrap:wrap}.parallel-section span{font-size:12px}
- .asof-control{text-align:right}.asof-control .cutoff{font-size:10px}.switch button{font-size:11px;padding:4px 5px}
- .switch time{display:block;font-variant-numeric:tabular-nums}
  .tablebox td:first-child,.tablebox th:first-child{position:sticky;left:0;background:white;z-index:1}.tablebox th:first-child{background:#f5f7fa}
 }
 @media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.pair-top{display:block}
  .issue-picker label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
-@media(max-width:450px){
- .heading:has(.switch button:not([hidden]) + button:not([hidden]) + button:not([hidden])){flex-direction:column;align-items:flex-start}
- .heading:has(.switch button:not([hidden]) + button:not([hidden]) + button:not([hidden])) .asof-control{text-align:left}
-}

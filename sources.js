@@ -156,7 +156,7 @@ function sourcesPage() {
     catalogSectors(c.sectors, c.styles?.source || c.styles), markets.short];
   const issue = 'data/2026-12-01/' + state.view + '.json';
   return sectionBlock('catalog', panel('指标来源', groups.join(''))) +
-    sectionBlock('downloads', panel('快照与下载', note(esc(release) + '。取价和披露时刻分列，注明“历史回查”的记录仅能确认归档数值。') +
+    sectionBlock('downloads', panel('快照与下载', snapshotTime('观察截止',data.cutoff)+note(esc(release) + '。取价和披露时刻分列，注明“历史回查”的记录仅能确认归档数值。') +
       '<div class="footlinks"><a href="' + issue + '" download>下载本视图 JSON</a>' +
       '<a href="data/manifest.json">查看数据清单</a></div>'));
 }

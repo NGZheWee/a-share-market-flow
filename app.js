@@ -177,7 +177,7 @@ function updateHeading() {
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();
- displayObservationTimes();
+ viewSelect.value=state.view;
 }
 function render() {
  closeInfo();
@@ -309,11 +309,6 @@ function handleAction(action,key,node) {
 document.addEventListener('click',e=>{
  const jump=e.target.closest('[data-jump]');
  if(jump){e.preventDefault();focusObject(jump.dataset.jump,true,'start');return;}
- const view=e.target.closest('[data-view]');
- if(view){
-  if(view.dataset.view!==state.view) location.hash=routeHash(state.page,view.dataset.view,state);
-  return;
- }
  const anchor=e.target.closest('[data-section]');
  if(anchor && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   if(anchor.dataset.sectionPage===state.page && location.hash===anchor.hash){
