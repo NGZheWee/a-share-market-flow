@@ -188,9 +188,8 @@ function dailyTurnover(s){
  if(!history.length)return '';
  const last=history.at(-1);
  const reference=data.sections.find(item=>item.id==='market-indices')?.rows.find(r=>r.code==='000985');
- const metrics='<div class="summary">'+metric('成交额（亿元）',fmt(last.amountYi),esc(last.date))+metric('较上一交易日',colored(last.deltaPct,'%'),num(last.deltaYi)?signed(last.deltaYi)+' 亿元':'')+
-  (reference?metric('中证全指收盘点位',fmt(reference.close),colored(reference.changePct,'%')):'')+'</div>';
- return metrics+turnoverComparison(history,last);
+ const indexQuote=reference?'中证全指收盘点位 '+fmt(reference.close)+'　'+colored(reference.changePct,'%'):'';
+ return turnoverComparison(history,last,indexQuote);
 }
 
 const productsPerPage=40;

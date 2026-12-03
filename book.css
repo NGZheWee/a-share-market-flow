@@ -257,6 +257,15 @@ main[data-page="market"] {
     font-weight: 500;
   }
   .summary { gap: 12px; margin-bottom: 16px; }
+  .turnover-amounts {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 0;
+  }
+  .turnover-amounts .metric + .metric {
+    border-inline-start: 1px solid var(--rule);
+    padding-inline-start: var(--module-inset);
+  }
   .metric em, .limit-count { display: block; margin-top: 4px; }
   .quote-turnover, .quote-turnover small, td small, .metadata, .daily-status,
   .limit-count, .metric em, .breadth-base, .note, .code, .chart-note, .turnover-legend button {
@@ -293,6 +302,8 @@ main[data-page="market"] {
     --module-inset: 12px;
 
     h1 { font-size: 28px; }
+    .turnover-amounts { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 16px; }
+    .turnover-amounts .metric:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
     .split > .data-module + .data-module { margin-top: var(--module-space); }
   }
 }
