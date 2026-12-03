@@ -172,8 +172,9 @@ function dailyMarketHeight(sections){
  const breadth=sections.find(item=>item.id==='market-breadth'&&item.date===data.tradeDate);
  const limits=sections.find(item=>item.id==='market-limits'&&item.date===data.tradeDate);
  const total=breadth?.rows.find(row=>!row.code&&row.date===data.tradeDate&&num(row.total));
- const help=[breadth,limits].filter(Boolean).map(source=>dailyHelp(source)).join('');
- const counts=countsPanel(total,limits?.rows||[],data.tradeDate,'沪深指数样本',help);
+ const failed=data.sections.find(item=>item.id==='short-failed-summary'&&item.date===data.tradeDate);
+ const help=[breadth,limits,failed].filter(Boolean).map(source=>dailyHelp(source)).join('');
+ const counts=countsPanel(total,limits?.rows||[],data.tradeDate,'沪深样本',help,failed?.rows[0]);
  return main+sizeAndCounts(size,counts);
 }
 

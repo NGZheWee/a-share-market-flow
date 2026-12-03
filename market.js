@@ -88,7 +88,7 @@ function volume(m){
 function sizeAndCounts(size,counts){
  return '<div class="split size-and-counts">'+size+counts+'</div>';
 }
-function countsPanel(breadth,boards,date,sample,help){
+function countsPanel(breadth,boards,date,sample,help,failed){
  const count=key=>boards.length&&boards.every(row=>num(row[key]))?boards.reduce((sum,row)=>sum+Number(row[key]),0):null;
  const directions=[['up','上涨','涨停'],['flat','平盘',''],['down','下跌','跌停']];
  const tiles=directions.map(([key,label,limit])=>
@@ -99,16 +99,23 @@ function countsPanel(breadth,boards,date,sample,help){
   directions.reduce((sum,[key])=>sum+Number(breadth[key]),0)===total;
  const bar=complete?'<div class="breadth-share" aria-hidden="true">'+directions.map(([key])=>
   '<span class="breadth-'+key+'" style="width:'+(100*breadth[key]/total)+'%"></span>').join('')+'</div>':'';
- const caption=complete?sample+' · '+fmt(total,0)+' 家':breadth&&num(breadth.up)&&num(breadth.down)?sample+' · 平盘未披露':'沪深涨跌家数未取得完整合计';
- const body='<div class="breadth-tiles">'+tiles+'</div>'+bar+'<p class="breadth-base">'+caption+'</p>';
+ const caption=complete?sample+' '+fmt(total,0)+' 家 · 上涨占比 '+fmt(100*breadth.up/total,1)+'%':
+  breadth&&num(breadth.up)&&num(breadth.down)?sample+' · 平盘未披露':'沪深涨跌家数未取得完整合计';
+ let failureLine='';
+ if(num(failed?.touched)&&num(failed.failed)&&failed.failed>=0&&failed.failed<=failed.touched){
+  const rate=failed.touched>0?fmt(100*failed.failed/failed.touched,1)+'%':'—';
+  failureLine='<p class="breadth-failures"><span>炸板率 <strong>'+rate+'</strong></span><span> · 触板 '+fmt(failed.touched,0)+' 家，炸板 '+fmt(failed.failed,0)+' 家</span></p>';
+ }
+ const body='<div class="breadth-tiles">'+tiles+'</div>'+bar+'<p class="breadth-base">'+caption+'</p>'+failureLine;
  const stamp='<time datetime="'+esc(date)+'">'+Number(date.slice(5,7))+' 月 '+Number(date.slice(8,10))+' 日</time>';
  return panel('个股涨跌',body,stamp,'market-counts',help);
 }
 function breadthLimits(m){
- const b=m.breadth;
+ const b=m.breadth, failed=m.failedLimits?.date===b.date?m.failedLimits:null;
  const help=note(esc(b.scope)+' '+link('同花顺收盘统计',b.url))+
-  note('涨跌停家数取同花顺沪深收盘股池，含风险警示股。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池'));
- return countsPanel(b,m.limits,b.date,'沪深收盘统计',help);
+  note('涨跌停家数取同花顺沪深收盘股池，含风险警示股。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池'))+
+  (failed?note('炸板率为炸板家数占触板家数的比例。 '+link('同花顺炸板池',failed.url)):'');
+ return countsPanel(b,m.limits,b.date,'沪深收盘统计',help,failed);
 }
 function marketPage(){
  const m=data.market;
