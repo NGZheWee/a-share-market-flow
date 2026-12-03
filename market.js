@@ -150,7 +150,7 @@ function distributionPanel(section,fallback,fallbackHelp){
   body+=note((values?'上列为沪深收盘统计。':'')+'本期未取得逐股涨跌幅分布。');
   help=fallbackHelp+(section?note(esc(section.note)):'');
  }
- return panel('个股涨跌幅分布',body,r?'涨跌幅（%）':'','market-counts',help);
+ return panel('涨跌幅分布',body,r?'涨跌幅（%）':'','market-counts',help);
 }
 function marketPage(){
  const m=data.market;
