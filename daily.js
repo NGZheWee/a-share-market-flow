@@ -106,7 +106,8 @@ async function loadDailySnapshot(view){
 
 const statusNames={ok:'已采集',partial:'部分可核',unavailable:'未取得'};
 function sectionOrigins(s){
- const kinds=['market-indices','market-exchanges','funds-margin','etf-groups','etf-pcf','etf-products','national-products'];
+ if(s.id==='etf-pcf')return link('上交所申赎清单目录','https://www.sse.com.cn/disclosure/fund/etflist/')+' · '+link('深交所申赎清单目录','https://www.szse.cn/disclosure/fund/currency/index.html');
+ const kinds=['market-indices','market-exchanges','funds-margin','etf-groups','etf-products','national-products'];
  if(!kinds.includes(s.id))return link(s.sourceName||'原始来源',s.sourceUrl);
  const list=s.id==='etf-groups'?(data.sections.find(item=>item.id==='etf-products')?.rows||[]):s.rows;
  const sources=new Map();
