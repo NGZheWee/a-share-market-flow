@@ -49,13 +49,8 @@ function breadthLimits(m){
  panel('各板块收盘涨跌停',table(['上市板块','涨停（只）','跌停（只）'],m.limits.map(r=>row([esc(r.board)+'<span class="code">'+({'主板':'10%','创业板':'20%','科创板':'20%','北交所':'30%'}[r.board]||'')+'</span>',pick(r.up,'limit',r.board+'|up'),pick(r.down,'limit',r.board+'|down')])).join('')+row(['合计',pick(m.limits.reduce((a,r)=>a+r.up,0),'limit','|up'),pick(m.limits.reduce((a,r)=>a+r.down,0),'limit','|down')]))+note('沪深同花顺股池，含风险警示股。北交所未计入本表。板块旁标注常规限制。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池')) )+'</div>';
 }
 function marketPage(){
- const m=data.market, g=data.global;
- const world=g.sections.map(s=>{
-  const meta=s.id==='global-equity'?'亚洲与美国 · 9 个指数':'期指、波动率与汇率 · 4 个品种';
-  return '<details class="reference-market"'+(state.globalSelected?.[s.id]?' open':'')+'><summary>'+esc(s.title)+' <small>'+esc(meta)+'</small></summary>'+
-    renderGlobalPanels({...g,sections:[s]})+'</details>';
- }).join('');
- return sectionBlock('indices',pairPanels(m)+ladder(m)+world)+
+ const m=data.market;
+ return sectionBlock('indices',pairPanels(m)+ladder(m)+renderGlobalPanels(data.global))+
    sectionBlock('activity',volume(m))+sectionBlock('participation',breadthLimits(m));
 }
 function tierName(streak){return Number(streak)===1?'首板':streak+' 板';}

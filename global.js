@@ -122,7 +122,8 @@ function renderGlobalPanels(g) {
     const asia = section.rows.find(item => item.region === '中国香港');
     const dates = equity && us && asia ? '亚洲 ' + globalObservation(asia).date.slice(5) +
       ' · 美国 ' + globalObservation(us).date.slice(5) : '北京时间 · 点击品种查看来源';
-    return panel(section.title, body, esc(dates), 'global-' + section.id);
+    const coverage = equity ? section.rows.length+' 个指数' : '期指、波动率与汇率 · '+section.rows.length+' 个品种';
+    return panel(section.title, body, esc(coverage+' · '+dates), 'global-' + section.id);
   }).join('');
 }
 

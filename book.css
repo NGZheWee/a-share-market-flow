@@ -42,7 +42,7 @@ h1{font-size:clamp(32px,3.25vw,50px);font-weight:750;letter-spacing:-.05em;color
 .step-number:empty{display:none}
 .step-title h2{font-size:22px;font-weight:690;letter-spacing:-.04em;color:var(--book-ink);margin:0}
 .permalink{font-size:13px;color:#75899d;line-height:2;align-self:center;margin-left:auto;padding:0 8px}
-.reading-step>.panel,.reading-step>.split>.panel,.reference-market .panel{
+.reading-step>.panel,.reading-step>.split>.panel{
  padding:0;margin:0 0 17px;border-radius:0;border:none;box-shadow:none;background:transparent
 }
 .reading-step .panel-head{align-items:baseline;justify-content:flex-start;gap:12px;margin-bottom:9px}
@@ -54,12 +54,6 @@ h1{font-size:clamp(32px,3.25vw,50px);font-weight:750;letter-spacing:-.05em;color
 .market-grid{border:0;border-top:1px solid #b9c7d4;border-bottom:1px solid #b9c7d4;border-radius:0;background:#f7f9fb}
 .pair{padding:13px 15px}.pair .pct{font-size:clamp(25px,2vw,33px)}.pair .compare{border-top:1px solid #d6dfe7}
 .pair .pick{color:#27496c}
-.reference-market{margin:0;border-top:1px solid var(--rule)}
-.reference-market:last-child{border-bottom:1px solid var(--rule)}
-.reference-market>summary{padding:9px 2px;color:#35526c;font-size:14px}
-.reference-market>summary small{margin-left:9px;font-size:12px;color:var(--quiet);font-weight:400}
-.reference-market[open]>.panel{margin:2px 0 14px}
-.reference-market .panel-head:has(h3){display:none}
 .parallel-section,#chapter-next a{display:flex;align-items:baseline;gap:12px;padding:14px 0;margin:-12px 0 26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-weight:650;color:var(--book-accent)}
 .parallel-section span,#chapter-next span{font-weight:400;font-size:13px;color:var(--quiet)}
 #chapter-next a{justify-content:space-between;margin:20px 0 0}
