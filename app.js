@@ -244,14 +244,16 @@ document.addEventListener('click',e=>{
  const anchor=e.target.closest('[data-section]');
  if(anchor && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   if(anchor.dataset.sectionPage===state.page && location.hash===anchor.hash){
-   e.preventDefault();focusObject('step-'+anchor.dataset.section,true,'start');
+   e.preventDefault();
+   if(anchor.hasAttribute('data-page-start'))window.scrollTo(0,0);
+   else focusObject('step-'+anchor.dataset.section,true,'start');
   }
   return;
  }
- const nav=e.target.closest('#book-nav a,.source-nav,.brand');
+ const nav=e.target.closest('#chapter-nav a,.brand');
  if(nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
-  const page=nav.hash.slice(1);
+  const page=nav.dataset.page||'market';
   const route=routeHash(page,state.view,defaults);
   if (location.hash===route) window.scrollTo(0,0); else location.hash=route;
   return;

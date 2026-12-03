@@ -34,27 +34,53 @@ function sectionBlock(id, html){
   stepLink(state.page,id,step[2])+'</h2></div>'+html+'</section>'+after;
 }
 
+const chapterNav=document.getElementById('chapter-nav');
+const sectionNav=document.getElementById('section-nav');
+const etfNav=document.getElementById('etf-nav');
+const siteHeader=document.querySelector('header');
+
+function navLinks(nav, links){
+ // Retain the focused link when a view, filter or chapter changes.
+ links.forEach(({page,id,number,title,pageStart},i)=>{
+  const a=nav.children[i]||nav.appendChild(document.createElement('a'));
+  a.dataset.page=page;
+  a.setAttribute('href',id&&!pageStart?sectionLink(page,id,page===state.page?state:defaults):routeHash(page,state.view,defaults));
+  a.toggleAttribute('data-page-start',Boolean(pageStart));
+  if(id){a.dataset.section=id;a.dataset.sectionPage=page;}
+  if(a.textContent!==(number?number+' ':'')+title){
+   a.replaceChildren();
+   if(number){const n=document.createElement('small');n.textContent=number+' ';a.append(n);}
+   a.append(title);
+  }
+ });
+ while(nav.children.length>links.length)nav.lastElementChild.remove();
+}
+function revealLink(nav,link){
+ if(!link)return;
+ const box=nav.getBoundingClientRect(), tab=link.getBoundingClientRect();
+ if(tab.left<box.left)nav.scrollLeft+=tab.left-box.left;
+ else if(tab.right>box.right)nav.scrollLeft+=tab.right-box.right;
+}
+for(const nav of [chapterNav,sectionNav,etfNav]){
+ nav.addEventListener('focusin',event=>revealLink(nav,event.target.closest('a')));
+}
+function markNav(nav, target, current){
+ const old=nav.querySelector('[aria-current]');
+ if(old===target)return;
+ old?.removeAttribute('aria-current');
+ if(!target)return;
+ target.setAttribute('aria-current',current);
+ // Reveal an offscreen selection without moving the document vertically.
+ if(!nav.contains(document.activeElement))revealLink(nav,target);
+}
 function buildDirectory(){
  const current=activeChapter();
  document.getElementById('chapter-label').textContent=state.page==='etf'?'第二章　/　资金供求':current.label;
- const nav=document.getElementById('book-nav');
- nav.innerHTML='<div class="contents-title">本期目录</div>'+book.map(c=>{
-  const active=c===current;
-  const main='<a class="chapter-link'+(active?' active':'')+'" href="#'+c.page+'"'+(state.page===c.page?' aria-current="page"':'')+'><span>'+c.num+'</span>'+c.title+'</a>';
-  const steps=c.steps.filter(s=>active||s[3]==='etf').map(([id,num,title,other])=>{
-   const page=other||c.page;
-   if(page==='etf'&&state.page!=='etf') return '<a href="#etf" class="subpage"><small>'+num+'</small> '+title+'</a>';
-   const top=stepLink(page,id,num+'　'+title);
-   if(id==='subscriptions'&&state.page==='etf')return top+'<div class="local-steps">'+pageSteps().slice(1).map(([sub,,label])=>stepLink('etf',sub,label)).join('')+'</div>';
-   return top;
-  }).join('');
-  return '<div class="chapter-entry">'+main+(steps?'<div class="chapter-steps">'+steps+'</div>':'')+'</div>';
- }).join('')+'<a class="appendix-link" href="#sources"'+(state.page==='sources'?' aria-current="page"':'')+'>附录　来源与口径</a>';
- document.querySelector('.source-nav').toggleAttribute('data-current',state.page==='sources');
- if(state.page==='sources')document.querySelector('.source-nav').setAttribute('aria-current','page');
- else document.querySelector('.source-nav').removeAttribute('aria-current');
- const visible=pageSteps().filter(s=>!s[3] || s[3]===state.page);
- document.getElementById('mobile-waypoints').innerHTML=visible.map(([id,n,title])=>stepLink(state.page,id,title)).join('');
+ navLinks(chapterNav,[...book,appendix]);
+ markNav(chapterNav,chapterNav.querySelector('[data-page="'+current.page+'"]'),'page');
+ navLinks(sectionNav,current.steps.map(([id,number,title,page])=>({id,number,title,page:page||current.page,pageStart:Boolean(page)})));
+ etfNav.hidden=state.page!=='etf';
+ if(!etfNav.hidden)navLinks(etfNav,pageSteps().map(([id,,title])=>({id,title,page:'etf'})));
 }
 
 function renderBook(){
@@ -77,28 +103,26 @@ function renderBook(){
  updateWaypoint();
 }
 function updateWaypoint(){
- const bar=document.getElementById('mobile-waypoints');
- const offset=bar.offsetHeight?bar.getBoundingClientRect().height+document.querySelector('header').offsetHeight+20:105;
+ const offset=siteHeader.getBoundingClientRect().bottom+15;
  const steps=[...content.querySelectorAll('.reading-step')];
  let current=steps[0]?.dataset.step;
  for(const step of steps){if(step.getBoundingClientRect().top<=offset)current=step.dataset.step;}
- for(const a of document.querySelectorAll('#book-nav [data-section],#mobile-waypoints a')){
-  const active=a.dataset.sectionPage===state.page && a.dataset.section===current;
-  if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+ if(steps.length&&window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){
+  const requested=steps.find(s=>s.dataset.step===state.section&&s.getBoundingClientRect().top>=offset-4);
+  if(requested)current=requested.dataset.step;
+  else if(window.scrollY>0)current=steps[steps.length-1].dataset.step;
  }
- const selected=bar.querySelector('[aria-current]');
- if(selected && bar.clientWidth){
-  if(selected.offsetLeft<bar.scrollLeft||selected.offsetLeft+selected.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollLeft=selected.offsetLeft-12;
- }
+ const chapterStep=state.page==='etf'?'subscriptions':current;
+ markNav(sectionNav,sectionNav.querySelector('[data-section="'+chapterStep+'"]'),'location');
+ if(!etfNav.hidden)markNav(etfNav,etfNav.querySelector('[data-section="'+current+'"]'),'location');
 }
 let scrollUpdate=false;
 window.addEventListener('scroll',()=>{if(!scrollUpdate){scrollUpdate=true;requestAnimationFrame(()=>{scrollUpdate=false;updateWaypoint();});}},{passive:true});
-const tocButton=document.getElementById('toc-toggle');
-function closeToc(){tocButton.setAttribute('aria-expanded','false');document.getElementById('book-sidebar').classList.remove('open');}
-tocButton.addEventListener('click',()=>{
- const open=tocButton.getAttribute('aria-expanded')!=='true';
- tocButton.setAttribute('aria-expanded',String(open));
- document.getElementById('book-sidebar').classList.toggle('open',open);
+const headerObserver=new ResizeObserver(()=>{
+ document.documentElement.style.setProperty('--nav-height',siteHeader.offsetHeight+'px');
+ updateWaypoint();
+ for(const nav of [chapterNav,sectionNav,etfNav]){
+  if(!nav.hidden)revealLink(nav,nav.querySelector('a:focus')||nav.querySelector('[aria-current]'));
+ }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tocButton.getAttribute('aria-expanded')==='true'){closeToc();tocButton.focus();}});
-document.addEventListener('click',e=>{if(!e.target.closest('#toc-toggle,#book-sidebar')||e.target.closest('#book-nav a')) closeToc();});
+headerObserver.observe(siteHeader);
