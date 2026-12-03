@@ -169,7 +169,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 @media(max-width:960px){
  .header-inner{grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding-block:7px 0}
  .header-inner .brand{grid-area:1/1}
- .issue-picker{grid-area:1/2}
+ .issue-picker{grid-area:1/2;max-width:100%}
  #chapter-nav{grid-area:2/1/3/-1;margin-top:3px}
  #chapter-nav a{padding:8px 10px 7px;font-size:14px}
 }
@@ -189,8 +189,8 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
  .reading-step .split{display:block}.pair{padding:10px}.pair .pct{font-size:24px}
  .tablebox td:first-child,.tablebox th:first-child{position:sticky;left:0;background:white;z-index:1}.tablebox th:first-child{background:#f5f7fa}
 }
-@media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.pair-top{display:block}
- .issue-picker label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:440px){.issue-picker label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+@media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.pair-top{display:block}}
 
 /* 市场全貌：页面、分区、模块；同一读数角色在六个模块内共用一套样式。 */
 main[data-page="market"] {
@@ -232,6 +232,7 @@ main[data-page="market"] {
   }
   .reading-step .panel.data-module { padding: var(--module-inset); margin: 0; }
   .split { gap: var(--module-space); }
+  .global-panels > .panel { container-type: inline-size; }
   .reading-step > .data-module + .split { margin-top: var(--module-space); }
 
   .quote-close, .breadth-tiles strong, .metric b {
@@ -275,6 +276,10 @@ main[data-page="market"] {
     font-size: var(--caption);
     font-weight: 600;
   }
+}
+@container (max-width: 380px) {
+  main[data-page="market"] .global-panels td:first-child { white-space: normal; }
+  main[data-page="market"] .global-panels td small { display: block; }
 }
 @media (max-width: 800px) {
   main[data-page="market"] {
