@@ -91,39 +91,69 @@ function volume(m){
 function sizeAndCounts(size,counts){
  return '<div class="split size-and-counts">'+size+counts+'</div>';
 }
-function countsPanel(breadth,boards,date,sample,help,failed){
- const count=key=>boards.length&&boards.every(row=>num(row[key]))?boards.reduce((sum,row)=>sum+Number(row[key]),0):null;
- const directions=[['up','上涨','涨停'],['flat','平盘',''],['down','下跌','跌停']];
- const tiles=directions.map(([key,label,limit])=>
-  '<div class="breadth-'+key+'"><div class="breadth-label">'+label+'</div><strong>'+fmt(breadth?.[key],0)+'</strong>'+
-  (limit?'<div class="limit-count">'+limit+' <b>'+fmt(count(key),0)+'</b></div>':'')+'</div>').join('');
- const total=breadth?.total;
- const complete=num(total)&&total>0&&directions.every(([key])=>num(breadth[key]))&&
-  directions.reduce((sum,[key])=>sum+Number(breadth[key]),0)===total;
- const bar=complete?'<div class="breadth-share" aria-hidden="true">'+directions.map(([key])=>
-  '<span class="breadth-'+key+'" style="width:'+(100*breadth[key]/total)+'%"></span>').join('')+'</div>':'';
- const caption=complete?sample+' '+fmt(total,0)+' 家 · 上涨占比 '+fmt(100*breadth.up/total,1)+'%':
-  breadth&&num(breadth.up)&&num(breadth.down)?sample+' · 平盘未披露':'沪深涨跌家数未取得完整合计';
- let failureLine='';
- if(num(failed?.touched)&&num(failed.failed)&&failed.failed>=0&&failed.failed<=failed.touched){
-  const rate=failed.touched>0?fmt(100*failed.failed/failed.touched,1)+'%':'—';
-  failureLine='<p class="breadth-failures"><span>炸板率 <strong>'+rate+'</strong></span><span> · 触板 '+fmt(failed.touched,0)+' 家，炸板 '+fmt(failed.failed,0)+' 家</span></p>';
- }
- const body='<div class="breadth-tiles">'+tiles+'</div>'+bar+'<p class="breadth-base">'+caption+'</p>'+failureLine;
- const stamp='<time datetime="'+esc(date)+'">'+Number(date.slice(5,7))+' 月 '+Number(date.slice(8,10))+' 日</time>';
- return panel('个股涨跌',body,stamp,'market-counts',help);
+let distributionHistory;
+async function loadDistribution(snapshot){
+ const section=snapshot.sections?.find(s=>s.id==='market-distribution'&&s.date===snapshot.tradeDate);
+ if(section?.rows.length)return section;
+ const url=document.querySelector('meta[name="distribution-history"]').content;
+ try{
+  distributionHistory??=fetchJSON(url).catch(error=>{distributionHistory=null;throw error;});
+  return (await distributionHistory)[snapshot.tradeDate]||section;
+ }catch{return section;}
 }
-function breadthLimits(m){
- const b=m.breadth, failed=m.failedLimits?.date===b.date?m.failedLimits:null;
- const help=note(esc(b.scope)+' '+link('同花顺收盘统计',b.url))+
-  note('涨跌停家数取同花顺沪深收盘股池，含风险警示股。 '+marketSource(m,'当日涨停','涨停池')+' · '+marketSource(m,'当日跌停','跌停池'))+
-  (failed?note('炸板率为炸板家数占触板家数的比例。 '+link('同花顺炸板池',failed.url)):'');
- return countsPanel(b,m.limits,b.date,'沪深收盘统计',help,failed);
+
+function limitCounts(boards){
+ if(!boards?.length)return '';
+ const count=key=>boards.every(row=>num(row[key]))?boards.reduce((sum,row)=>sum+Number(row[key]),0):null;
+ return '<p class="limit-totals">涨停 <b class="up">'+fmt(count('up'),0)+'</b>　跌停 <b class="down">'+fmt(count('down'),0)+'</b></p>';
+}
+
+function distributionChart(bins,compact){
+ const groups=compact?[[1,1],[2,3],[4,5],[6,8],[9,11]]:Array.from({length:11},(_,i)=>[i+1,i+1]);
+ function band([lo,hi],sign){
+  const start=sign>0?11+lo:11-hi, end=sign>0?11+hi:11-lo;
+  const prefix=sign>0?'+':'−';
+  const label=hi===11?(sign>0?'>':'<−')+(lo-1):prefix+hi;
+  const low=lo-1;
+  const range=hi===11?(sign>0?'涨幅':'跌幅')+'超过 '+low+'%':
+   (sign>0?'涨幅':'跌幅')+'大于 '+low+'%、不超过 '+hi+'%';
+  return {label,range,count:bins.slice(start,end+1).reduce((a,b)=>a+b,0),tone:sign>0?'rise':'fall'};
+ }
+ const bars=[...groups.map(g=>band(g,-1)).reverse(),{label:'0',range:'平盘',count:bins[11],tone:'flat'},...groups.map(g=>band(g,1))];
+ const max=Math.max(...bars.map(b=>b.count),1);
+ return '<div class="distribution-plot '+(compact?'compact':'fine')+'" role="list" aria-label="涨跌幅分布，横轴单位为百分比，柱高按家数平方根缩放">'+bars.map(b=>{
+  const description=esc(b.range+'，'+fmt(b.count,0)+' 家');
+  return '<div class="distribution-bin '+b.tone+'" role="listitem" aria-label="'+description+'" title="'+description+'">'+
+   '<span class="bin-count">'+b.count+'</span><span class="bin-track"><i style="height:'+Math.sqrt(b.count/max)*100+'%"></i></span>'+
+   '<span class="bin-label">'+esc(b.label)+'</span></div>';
+ }).join('')+'</div>';
+}
+
+function distributionPanel(section,fallback,fallbackHelp){
+ const r=section?.rows[0], values=r||fallback;
+ const directions=[['up','上涨','rise'],['flat','平盘','flat'],['down','下跌','fall']];
+ function stat(label,value,tone=''){return '<span>'+label+' <b class="'+tone+'">'+value+'</b></span>';}
+ const counts=directions.map(([key,label,tone])=>stat(label,fmt(values?.[key],0),tone)).join('');
+ let body='<div class="distribution-stats">'+counts+'</div>', help='';
+ if(r){
+  const ratio=r.up?fmt(r.down/r.up,2)+' 倍':'—';
+  body='<div class="distribution-stats"><div>'+counts+'</div><div>'+stat('跌涨比',ratio)+stat('中位数',colored(r.medianPct,'%'))+'</div></div>'+
+   '<div class="distribution-tails"><div>'+stat('跌幅 ≥5%',fmt(r.down5,0),'fall')+stat('涨幅 ≥5%',fmt(r.up5,0),'rise')+'</div><div>'+
+   stat('跌幅 ≥9%',fmt(r.down9,0),'fall')+stat('涨幅 ≥9%',fmt(r.up9,0),'rise')+'</div></div>'+
+   distributionChart(r.bins,false)+distributionChart(r.bins,true);
+  help=note(esc(section.note))+note('横轴单位为 %。每档包含幅度上界，0 单列。窄屏合并相邻档位。柱高按家数的平方根缩放，柱顶为实际家数。跌涨比为下跌家数除以上涨家数。')+
+   note(link(section.sourceName,section.sourceUrl))+
+   (section.reviewedAt?note('历史回查于 '+esc(section.reviewedAt.slice(0,10))+' · '+link('下载回查数据',new URL(document.querySelector('meta[name="distribution-history"]').content,location.href).href)):'');
+ }else{
+  body+=note((values?'上列为沪深收盘统计。':'')+'本期未取得逐股涨跌幅分布。');
+  help=fallbackHelp+(section?note(esc(section.note)):'');
+ }
+ return panel('个股涨跌幅分布',body,r?'涨跌幅（%）':'','market-counts',help);
 }
 function marketPage(){
  const m=data.market;
  return sectionBlock('external',renderGlobalPanels(data.global?.sections||[]))+
-  sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),breadthLimits(m)))+
+  sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth,link(m.breadth.source,m.breadth.url))))+
   sectionBlock('activity',volume(m));
 }
 function tierName(streak){return Number(streak)===1?'首板':streak+' 板';}
@@ -144,7 +174,7 @@ function closingMembers(m){
  const source=marketSource(m,isUp?'当日涨停':'当日跌停','同花顺当日逐股原表');
  const timing=note('逐股收盘行情为原表回查，股票池首发分钟待核。　'+source);
  const memberTable=memberRows?table(header,memberRows,true):empty('当前板块当日没有收盘'+(isUp?'涨停':'跌停')+'股。');
- return panel('收盘名单','<div class="filters">'+direction+'</div><div class="filters">'+buttons+'</div>'+tierFilter+memberTable,rows.length+' 只 · 沪深含风险警示股','close-members',timing);
+ return panel('收盘名单',limitCounts(m.limits)+'<div class="filters">'+direction+'</div><div class="filters">'+buttons+'</div>'+tierFilter+memberTable,rows.length+' 只 · 沪深含风险警示股','close-members',timing);
 }
 
 function closingLadder(m){

@@ -243,7 +243,8 @@ async function navigate() {
  data=null;
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{
-  const incoming=await loadPage(state.page,state.view);
+  let incoming=await loadPage(state.page,state.view);
+  if(state.page==='market')incoming={...incoming,distribution:await loadDistribution(incoming)};
   if (step!==navigationId) return;
   data=incoming; render();
   if (state.section && state.section!==oldSection && document.getElementById('step-'+state.section)) focusObject('step-'+state.section,false,'start');

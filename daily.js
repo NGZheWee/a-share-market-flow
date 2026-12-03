@@ -175,11 +175,8 @@ function dailyMarketHeight(sections){
  const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'','',s?dailyHelp(s):'');
  const size=panel(marketTitles.size,tier.length?sizeComparison(tier)+detail(tier.includes(selected)?selected:null):noRecords);
  const breadth=sections.find(item=>item.id==='market-breadth'&&item.date===data.tradeDate);
- const limits=sections.find(item=>item.id==='market-limits'&&item.date===data.tradeDate);
  const total=breadth?.rows.find(row=>!row.code&&row.date===data.tradeDate&&num(row.total));
- const failed=data.sections.find(item=>item.id==='short-failed-summary'&&item.date===data.tradeDate);
- const help=[breadth,limits,failed].filter(Boolean).map(source=>dailyHelp(source)).join('');
- const counts=countsPanel(total,limits?.rows||[],data.tradeDate,'沪深样本',help,failed?.rows[0]);
+ const counts=distributionPanel(data.distribution,total,breadth?dailyHelp(breadth):'');
  return main+sizeAndCounts(size,counts);
 }
 
@@ -310,6 +307,11 @@ content.addEventListener('click',event=>{
 });
 function dailySection(s){
  const title=marketTitles[s.id]||s.title;
+ if(s.id==='short-members'){
+  const limits=data.sections.find(item=>item.id==='market-limits'&&item.date===s.date);
+  const body=limitCounts(limits?.rows)+(s.rows.length?dailyShortMembers(s):empty('本期未取得逐股名单。'));
+  return panel(title,body,dailyStatus(s),s.id,dailyHelp(s)+(limits?dailyHelp(limits):''));
+ }
  if(!s.rows.length)return panel(title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
  let body;
  switch(s.id){
@@ -326,7 +328,6 @@ function dailySection(s){
    const columns=hasList?s.columns.filter(c=>c.key!=='members'):s.columns;
    body=dailyTable({...s,columns},s.rows,(r,c)=>c.key==='tier'&&hasList?pick(r.tier,'streak',r.tier):null);break;
   }
-  case 'short-members':body=dailyShortMembers(s);break;
   case 'theme-members':body=dailyThemes(s);break;
   case 'industry-primary':case 'industry-secondary':body=dailySectorTable(s);break;
   default:body=dailyTable(s);
