@@ -28,7 +28,7 @@ function pairPanels(m){
 function ladder(m){
  const tiers=m.indices.filter(r=>r.group==='市值梯队');const max=Math.max(...tiers.map(r=>Math.abs(r.changePct)),1);
  const lines=tiers.map(i=>{const len=Math.abs(i.changePct)/max*48;
- return row([pick(i.name,'index',i.code)+'<span class="code">'+esc(i.pair)+'</span>','<div class="bar-track"><i style="'+(i.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+len+'%"></i></div>',colored(i.changePct,'%'),fmt(i.close),fmt(i.amountYi)]);
+ return row([pick(i.name,'index',i.code),'<div class="bar-track"><i style="'+(i.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+len+'%"></i></div>',colored(i.changePct,'%'),fmt(i.close),fmt(i.amountYi)]);
  }).join('');
  const markets='<a href="'+esc(sectionLink('sources','market-amounts'))+'">沪深北交易所及板块成交额</a>';
  return panel('市值梯队',table(['指数','涨跌对照','涨跌幅','收盘（点）','成交（亿元）'],lines)+note('北证 50 成分股成交额待核。　'+markets)+indexDetail(tiers.find(i=>i.code===state.selectedIndex)));

@@ -185,7 +185,7 @@ function dailyIndexPanel(s){
   const span=Math.max(1,...tier.map(r=>Math.abs(Number(r.changePct)||0)));
   const bars=tier.map(r=>{
    const bar='<div class="bar-track"><i style="'+(r.changePct<0?'right:50%;background:var(--green)':'left:50%;background:var(--red)')+';width:'+Math.abs(Number(r.changePct)||0)/span*48+'%"></i></div>';
-   return row([pick(r.name,'index',r.code)+'<span class="code">'+esc(r.pair)+'</span>',bar,colored(r.changePct,'%'),fmt(r.close),fmt(r.amountYi)]);
+   return row([pick(r.name,'index',r.code),bar,colored(r.changePct,'%'),fmt(r.close),fmt(r.amountYi)]);
   }).join('');
   outputs+=panel('市值梯队',table(['指数','当日相对幅度','涨跌幅','收盘（点）','指数成交（亿元）'],bars)+detail(selected&&!pairs.includes(selected.pair)?selected:null));
  }
