@@ -182,26 +182,6 @@ function dailyTurnover(s){
  return metrics+chart+table(['比较基准','成交额（亿元）','较基准增减'],[['上一交易日',last.previousYi,last.deltaPct],['前 5 个交易日均额',last.mean5Yi,last.above5Pct],['前 20 个交易日均额',last.mean20Yi,last.above20Pct]].map(([a,b,c])=>row([a,fmt(b),colored(c,'%')])).join(''));
 }
 
-function dailyGlobal(s){
- const gid=s.id==='global-equity'?'global-equity':'cross-market';
- const selected=state.globalSelected[gid], item=s.rows.find(r=>r.id===selected);
- const detailId='global-detail-'+gid;
- const equities=s.id==='global-equity';
- const headings=globalHeaders(equities);
- let rows='',previousGroup='';
- for(const r of s.rows){
-  const group=r.region==='美国'?'美国':'亚洲';
-  if(equities&&group!==previousGroup){rows+='<tr class="group"><th scope="rowgroup" colspan="'+headings.length+'">'+group+'</th></tr>';previousGroup=group;}
-  const name='<button type="button" class="pick" data-global-row="'+esc(r.id)+'" data-global-section="'+gid+'" aria-controls="'+detailId+'" aria-expanded="'+(selected===r.id)+'">'+esc(r.name)+'</button>';
-  const region=equities&&group!=='美国'?'<span class="code">'+esc(r.region)+'</span>':'';
-  const price=fmt(r.value,r.id==='usdcnh'?4:2)+(equities||!num(r.value)?'':' <small>'+esc(r.unit)+'</small>');
-  rows+=row([name+region,price,colored(r.changePct,'%')]);
- }
- const amountEvidence=item?.turnoverSourceUrl?note([item.turnoverDate&&esc(item.turnoverDate),item.turnoverScope&&esc(item.turnoverScope),link('市场成交原件',item.turnoverSourceUrl)].filter(Boolean).join(' · ')):'';
- const detail=item?'<div class="detail" id="'+detailId+'"><h3>'+esc(item.name)+'</h3>'+(item.detail?note(esc(item.detail)):'')+note(link(item.sourceName||'报价来源',item.sourceUrl||s.sourceUrl))+amountEvidence+'</div>':'';
- return panel(marketTitles[s.id],table(headings,rows)+detail,dailyStatus(s),'global-'+gid,dailyHelp(s));
-}
-
 const productsPerPage=40;
 function dailyEtfRows(s){
  const query=state.etfQuery.trim().toLocaleLowerCase();
@@ -323,9 +303,9 @@ content.addEventListener('click',event=>{
 });
 function dailySection(s){
  const title=marketTitles[s.id]||s.title;
+ if(s.id==='global-equity'||s.id==='global-cross')return globalQuotePanel(s.id==='global-equity',s.rows,dailyStatus(s));
  if(!s.rows.length)return panel(title,empty(s.status==='ok'?'本期原表未列记录。':'本期未取得数据。'),s.date!==data.tradeDate?esc(s.date):'',s.id,dailyHelp(s));
  if(s.id==='market-indices')return dailyIndexPanel(s);
- if(s.id==='global-equity'||s.id==='global-cross')return dailyGlobal(s);
  let body;
  switch(s.id){
   case 'market-turnover':body=dailyTurnover(s);break;
@@ -373,7 +353,11 @@ function dailySources(){
   if(!sections.length)return '';
   const body=sections.map(s=>{
    const byRow=['global-equity','global-cross','market-indices'].includes(s.id);
-   const origins=byRow?s.rows.filter(r=>r.sourceUrl).flatMap(r=>r.turnoverSourceUrl?[link(r.name,r.sourceUrl),link(r.name+'成交额',r.turnoverSourceUrl)]:[link(r.name,r.sourceUrl)]):[];
+   const origins=byRow?s.rows.filter(r=>r.sourceUrl).flatMap(r=>{
+    const label=s.id==='global-cross'?[r.name,r.sourceName,r.date].filter(Boolean).join(' · '):r.name;
+    const price=link(label,r.sourceUrl);
+    return r.turnoverSourceUrl?[price,link(r.name+'成交额',r.turnoverSourceUrl)]:[price];
+   }):[];
    if(!origins.length)origins.push(sectionOrigins(s));
    return '<li id="step-evidence-'+esc(s.id)+'"><strong>'+esc(s.title)+'</strong> <span class="metadata">'+esc(statusNames[s.status]||'状态待核')+'</span>'+
     (s.note?note(esc(s.note)):'')+'<div class="catalog-links">'+origins.join(' · ')+'</div></li>';

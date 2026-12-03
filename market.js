@@ -17,7 +17,7 @@ function indexDetail(item){
 }
 const marketTitles={
  'market-indices':'A股主要指数', size:'规模指数与北证50',
- 'global-equity':'境外股指','global-cross':'期指、波动率与汇率',
+ 'global-equity':'境外股指','global-cross':'跨资产行情',
  'market-turnover':'中证全指成交额','market-breadth':'沪深样本涨跌家数','market-limits':'各板块涨跌停家数'
 };
 const pairedMarkets=['上海','深圳','创业板','科创板'];

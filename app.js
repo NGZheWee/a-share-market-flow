@@ -96,9 +96,9 @@ function groupSources(arr){return (arr||[]).map(s=>typeof s==='string'?link('原
 function grade(row){return row.visibility?.[state.view]||'unverified';}
 function labelTiming(r){const g=grade(r);if(g==='pending')return '待披露';if(g==='unverified')return '历史回查 · 披露时刻未核';return r.evidenceTime?String(r.evidenceTime).slice(5,16).replace('T',' '):'已披露';}
 
-const defaults = {...state,globalEquity:'',globalCross:''};
+const defaults = {...state};
 const routeFields = {
- market:{index:'selectedIndex',equity:'globalEquity',cross:'globalCross'},
+ market:{index:'selectedIndex'},
  funds:{}, industry:{industry:'industryCode',sort:'industrySort',desc:'industryDescending'},
  etf:{asset:'etfCategory',group:'etfSubgroup',q:'etfQuery',sort:'etfSort',desc:'etfDescending',code:'etfCode',mode:'etfMode',p:'etfPage'},
  themes:{theme:'theme'},short:{board:'board',direction:'direction',streak:'streak',cohort:'cohortFilter'},
@@ -218,7 +218,6 @@ function routeTarget() {
  if (state.page==='short'&&(state.board||state.streak||state.direction==='down')) return 'close-members';
  if (state.etfCode||state.selectedIndex||state.industryCode||state.theme) return 'focus-detail';
  if (state.etfSubgroup) return 'etf-products';
- if (state.page==='market' && (state.globalCross||state.globalEquity)) return state.globalCross?'global-detail-cross-market':'global-detail-global-equity';
  return '';
 }
 async function navigate() {
@@ -234,7 +233,6 @@ async function navigate() {
  if (lastRoute && oldLayout) layouts.set(lastRoute,oldLayout);
  const requested=parseRoute();
  Object.assign(state,requested);
- state.globalSelected={'global-equity':state.globalEquity||null,'cross-market':state.globalCross||null};
  if(!dailyEdition)sessionStorage.setItem('flow-view',state.view);
  updateHeading();
  const route=routeHash(state.page,state.view), saved=layouts.get(route);
