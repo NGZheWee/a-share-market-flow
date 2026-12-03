@@ -30,40 +30,17 @@ const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货'
 function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本'].map((region,index)=>[region,index]));
 
-// The example uses a winter weekday. It describes the review rule, independently of the selected snapshot.
-const equityTiming=[
- ['恒生指数、恒生科技','16:08–16:10 收市','12/3 对 12/2'],
- ['台湾加权','13:30 收盘','12/3 对 12/2'],
- ['韩国综合、日经225','14:30 收盘','12/3 对 12/2'],
- ['VIX','隔夜官方收盘','12/2 对 12/1'],
- ['标普500、道琼斯、纳斯达克、费城半导体','次晨 05:00 收盘','12/2 对 12/1']
-];
-const crossTiming=[
- ['黄金现货','07:05–次日 05:59*','12/2 对 12/1'],
- ['白银现货','07:05–次日 05:59*','12/2 对 12/1'],
- ['WTI原油期货','07:00–次日 06:00','12/2 对 12/1'],
- ['布伦特原油期货','09:00–次日 07:00','12/2 对 12/1'],
- ['DXY美元指数','08:45–次日 08:15','12/2 对 12/1'],
- ['USD/CNH','06:05–次日 05:59*','12/2 对 12/1'],
- ['USD/JPY','06:05–次日 05:59*','12/2 对 12/1'],
- ['美国10年期国债收益率','05:15 发布','12/1 对 11/30（bp）'],
- ['富时中国A50期货','09:00–16:35 日盘','12/3 对 12/2']
-];
-
 function globalTimingHelp(equity,items){
- const rules=equity?equityTiming:crossTiming;
- const rows=rules.map(([name,time,dates])=>'<tr><th scope="row">'+esc(name)+'</th><td>'+esc(time)+'</td><td>'+esc(dates)+'</td></tr>').join('');
  const evidence=items.map(item=>{
   const a=item.observation||item;
-  const timing=[a.date,a.detail||a.note].filter(Boolean).join(' · ');
+  const dates=[a.date,a.previousDate].filter(Boolean).join(' 对 ');
+  const timing=[dates,a.detail||a.note].filter(Boolean).join(' · ');
   const description=num(a.value)?timing||'快照未记录取价时点':['本期缺报价',a.detail||a.note].filter(Boolean).join(' · ');
   return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+'</dd>';
  }).join('');
- const summary=equity?'亚洲取当日收盘，美股取隔夜收盘。':'金银、汇率、DXY 取隔夜收盘，原油取结算价，美债取最新公布值，A50 取当日日盘。';
- return '<div class="global-timing"><p>'+summary+'</p><details><summary>明细</summary><table><caption>12/3 复盘示例 · 北京时间（冬令时）</caption>'+
-  '<thead><tr><th scope="col">品种</th><th scope="col">'+(equity?'收盘时间':'交易时段 / 发布')+'</th><th scope="col">取值日 / 比较日</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-  (equity?'':'<p>* 金银、汇率按行情源日切。两种原油取同合约结算价（次日 03:28–03:30）；A50 取同合约日盘收盘。</p>')+
-  (evidence?'<details><summary>本期实际取价</summary><dl>'+evidence+'</dl></details>':'')+'</details></div>';
+ const summary=equity?'亚洲取当日收盘，美股取隔夜收盘。':'金银、汇率和 DXY 取隔夜收盘，原油取隔夜结算价，美债取开盘前最新公布值，A50 取当日日盘收盘。';
+ const details=evidence?'<details><summary>明细</summary><dl>'+evidence+'</dl></details>':'';
+ return '<div class="global-timing"><p>'+summary+'</p>'+details+'</div>';
 }
 
 function globalQuotePanel(equity,items,status=''){
@@ -89,7 +66,7 @@ function globalQuotePanel(equity,items,status=''){
  const body=bodies?'<div class="tablebox" tabindex="0" aria-label="可滚动的数据表"><table><thead><tr>'+
   headings.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead>'+bodies+'</table></div>':empty('本期未取得报价。');
  const id=equity?'global-equity':'global-cross';
- return panel(marketTitles[id],body,status,'global-'+(equity?'global-equity':'cross-market'),globalTimingHelp(equity,items));
+ return panel(marketTitles[id],body,status,'global-'+(equity?'global-equity':'cross-market'),globalTimingHelp(equity,groups.flatMap(([,rows])=>rows)));
 }
 
 function renderGlobalPanels(sections){
