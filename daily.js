@@ -169,14 +169,11 @@ function dailyMarketHeight(sections){
  const body=indices.length?indexPairGrid(indices)+detail(selected&&pairedMarkets.includes(selected.pair)?selected:null):noRecords;
  const main=panel(marketTitles['market-indices'],body,s?dailyStatus(s):'','',s?dailyHelp(s):'');
  const size=panel(marketTitles.size,tier.length?sizeComparison(tier)+detail(tier.includes(selected)?selected:null):noRecords);
- const counts=['market-breadth','market-limits'].map(id=>{
-  const source=sections.find(item=>item.id===id);
-  if(!source)return countSection(id,noRecords);
-  const limitCount=(r,c)=>['up','down'].includes(c.key)&&r[c.key]!=null?pick(fmt(r[c.key],0),'limit',r.board+'|'+c.key):null;
-  const rows=source.rows.length?dailyTable(source,source.rows,id==='market-limits'?limitCount:undefined):
-   (source.status==='ok'?empty('本期原表未列记录。'):noRecords);
-  return countSection(id,rows,dailyStatus(source),dailyHelp(source));
- }).join('');
+ const breadth=sections.find(item=>item.id==='market-breadth'&&item.date===data.tradeDate);
+ const limits=sections.find(item=>item.id==='market-limits'&&item.date===data.tradeDate);
+ const total=breadth?.rows.find(row=>!row.code&&row.date===data.tradeDate&&num(row.total));
+ const help=[breadth,limits].filter(Boolean).map(source=>dailyHelp(source)).join('');
+ const counts=countsPanel(total,limits?.rows||[],data.tradeDate,'沪深指数样本',help);
  return main+sizeAndCounts(size,counts);
 }
 

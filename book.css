@@ -137,9 +137,15 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 }
 .size-comparison{max-width:800px;font-variant-numeric:tabular-nums}
 .reading-step .size-and-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
-.count-section h4{margin:0;font-size:14px;color:var(--book-ink)}
-.count-section+.count-section{margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
-.count-section .tablebox td:first-child{white-space:normal;overflow-wrap:anywhere}
+#market-counts>.panel-head .metadata{margin-left:auto}
+.breadth-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:17px 0 10px;font-variant-numeric:tabular-nums}
+.breadth-up{--tone:var(--red)}.breadth-flat{--tone:#758495}.breadth-down{--tone:var(--green)}
+.breadth-tiles .breadth-flat{text-align:center}.breadth-tiles .breadth-down{text-align:right}
+.breadth-label{font-size:14px}.breadth-label::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tone);margin-right:5px;vertical-align:2px}
+.breadth-tiles strong{display:block;color:var(--tone);font-size:clamp(24px,3vw,34px);line-height:1.35;font-weight:650}
+.limit-count{font-size:13px;color:var(--tone)}.limit-count b{font-size:16px;margin-left:2px}
+.breadth-share{display:flex;overflow:hidden;border-radius:3px;height:9px}
+.breadth-share span{background:var(--tone)}.breadth-base{margin:5px 0 0;font-size:12px;color:var(--quiet)}
 @media(min-width:801px) and (max-width:1050px){
  .size-and-counts .size-move .bar-track{width:40px}
  .size-and-counts .size-comparison :is(th,td){padding-inline:4px}
