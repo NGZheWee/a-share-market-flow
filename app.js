@@ -43,20 +43,22 @@ let manifestPromise;
 let detailOrigin;
 
 function routeHash(page, view, values = state) {
- const params = new URLSearchParams({view});
+ const params = new URLSearchParams();
+ const defaultView=preferredView();
+ if(!dailyEdition||new URLSearchParams(location.search).has('issue')||view!==defaultView)params.set('view',view);
  if(values.section)params.set('at',values.section);
  for (const [param, field] of Object.entries(routeFields[page])) {
   const value=values[field];
   if (value != null && value !== defaults[field] && value !== '') params.set(param,String(value));
  }
- return '#'+page+'&'+params;
+ return '#'+page+(params.size?'&'+params:'');
 }
 
 function parseRoute() {
  const [name,...parts]=location.hash.slice(1).split('&');
  const page=Object.hasOwn(PAGES,name)?name:'market', params=new URLSearchParams(parts.join('&'));
- const v=params.get('view') || sessionStorage.getItem('flow-view');
- const view=Object.hasOwn(VIEWS,v)?v:'morning', result={...defaults,page,view,section:params.get('at')||''};
+ const v=params.get('view') || (!dailyEdition && sessionStorage.getItem('flow-view'));
+ const view=hasView(v)?v:preferredView(), result={...defaults,page,view,section:params.get('at')||''};
  for (const [param,field] of Object.entries(routeFields[page])) {
   if (!params.has(param)) continue;
   const text=params.get(param).slice(0,180);
@@ -104,22 +106,23 @@ function updateHeading() {
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();
- document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));
+ displayObservationTimes();
 }
 function render() {
  const pages={market:marketPage,funds:fundsPage,etf:etfPage,industry:industryPage,themes:themesPage,short:shortPage,sources:sourcesPage};
  charts=[];
- content.innerHTML=pages[state.page]();
- if(state.page==='industry')content.insertAdjacentHTML('beforeend',styleSection(data.styles));
+ content.innerHTML=dailyEdition?dailyPage():pages[state.page]();
+ if(!dailyEdition&&state.page==='industry')content.insertAdjacentHTML('beforeend',styleSection(data.styles));
  renderBook();
  mountCharts();
 }
-async function fetchJSON(url) {
- const res=await fetch(url);
+async function fetchJSON(url,options) {
+ const res=await fetch(url,options);
  if (!res.ok) throw Error('HTTP '+res.status+' '+url);
  return res.json();
 }
 async function loadPage(page,view) {
+ if(dailyEdition)return loadDailySnapshot(view);
  manifestPromise ??= fetchJSON(document.querySelector('meta[name="snapshot-index"]').content).catch(e=>{manifestPromise=null;throw e;});
  const manifest=await manifestPromise;
  const entry=manifest.views[view].pages[page];
@@ -147,18 +150,24 @@ function routeTarget() {
 }
 async function navigate() {
  const step=++navigationId, oldPage=state.page, oldSection=state.section, oldTarget=state.etfCode||state.industryCode||state.selectedIndex||state.theme, oldLayout=data?captureLayout():null;
+ try{
+  await initializeIssues();
+ }catch(e){
+  if(step===navigationId)showIssueError(e);
+  return;
+ }
+ if(step!==navigationId)return;
  if (lastRoute && oldLayout) layouts.set(lastRoute,oldLayout);
  const requested=parseRoute();
  Object.assign(state,requested);
  state.globalSelected={'global-equity':state.globalEquity||null,'cross-market':state.globalCross||null};
- sessionStorage.setItem('flow-view',state.view);
+ if(!dailyEdition)sessionStorage.setItem('flow-view',state.view);
  updateHeading();
  const route=routeHash(state.page,state.view), saved=layouts.get(route);
  lastRoute=route;
  if (location.hash!==route) history.replaceState(null,'',route);
  content.setAttribute('aria-busy','true');
  data=null;
- document.getElementById('chapter-lead').replaceChildren();
  document.getElementById('chapter-next').replaceChildren();
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{

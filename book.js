@@ -15,7 +15,10 @@ const book = [
 const etfSteps = [['subscriptions','2.2','分类与申赎'],['published','','已披露净值'],['national','','国家队跟踪组合'],['products','','单只 ETF']];
 const appendix = {num:'附',label:'附录',page:'sources',title:'来源与口径',steps:[['catalog','','指标来源'],['downloads','','快照与下载']]};
 function activeChapter(){return book.find(c=>c.page===state.page || (state.page==='etf'&&c.page==='funds')) || appendix;}
-function pageSteps(){return state.page==='etf'?etfSteps.filter(([id])=>id!=='published'||(state.view==='morning'&&state.etfMode!=='review')):activeChapter().steps;}
+function pageSteps(){
+ if(state.page!=='etf')return activeChapter().steps;
+ return etfSteps.filter(([id])=>id!=='published'||(dailyEdition ? data?.sections.some(s=>s.page==='etf'&&s.step==='published') : state.view==='morning'&&state.etfMode!=='review'));
+}
 function stepLabel(id) {return pageSteps().find(s=>s[0]===id);}
 function sectionLink(page,id, values = defaults){
  return routeHash(page,state.view,{...values,section:id});
@@ -33,7 +36,7 @@ function sectionBlock(id, html){
 
 function buildDirectory(){
  const current=activeChapter();
- document.getElementById('chapter-label').innerHTML=esc(state.page==='etf'?'第二章　/　资金供求':current.label)+'<time class="mobile-date" datetime="2026-12-01">交易日 2026.12.01</time>';
+ document.getElementById('chapter-label').textContent=state.page==='etf'?'第二章　/　资金供求':current.label;
  const nav=document.getElementById('book-nav');
  nav.innerHTML='<div class="contents-title">本期目录</div>'+book.map(c=>{
   const active=c===current;
@@ -54,39 +57,8 @@ function buildDirectory(){
  document.getElementById('mobile-waypoints').innerHTML=visible.map(([id,n,title])=>stepLink(state.page,id,title)).join('');
 }
 
-function leadLink(id,text){return '<a data-section="'+id+'" data-section-page="'+state.page+'" href="'+esc(sectionLink(state.page,id,state))+'">'+esc(text)+'</a>';}
-function chapterLead(){
- if (state.page==='market'){
-  const m=data.market, sh=m.indices.find(r=>r.code==='000001'), star=m.indices.find(r=>r.name==='科创50'), t=m.turnover, b=m.breadth;
-  return leadLink('indices','上证指数 '+signed(sh.changePct)+'%，科创50 '+signed(star.changePct)+'%')+'。中证全指成交较前日'+(t.deltaYi<0?'减少':'增加')+leadLink('activity',fmt(Math.abs(t.deltaYi))+' 亿元')+'，上涨股票从 '+fmt(b.previous.up,0)+' 只降至 '+leadLink('participation',fmt(b.up,0)+' 只')+'。';
- }
- if(state.page==='funds'){
-  const f=data.flows,row=f.margin.rows.find(r=>r.market==='沪市'),south=f.connect.rows.filter(r=>r.direction==='南向');
-  return '沪深两融最近可核统计日为 '+leadLink('leverage',row.date.slice(5).replace('-',' 月 ')+' 日')+'。12 月 1 日南向净买入 '+leadLink('connect',fmt(sumRows(south,'net',2))+' 亿港元')+'。';
- }
- if(state.page==='etf'){
-  const e=data.etfs;
-  if(state.etfMode==='review') return '历史回查覆盖 '+fmt(e.products,0)+' 只产品。其中 '+leadLink('subscriptions',fmt(e.rows.filter(r=>num(r.review?.estimatedFlow)).length,0)+' 只')+'可用同日净值和可比份额估算净申赎。';
-  return '本期收录 '+leadLink('products',fmt(e.products,0)+' 只 ETF')+'。'+(state.view==='close'?'最近可核的份额日期为 11 月 30 日。':leadLink('published',fmt(e.navCount,0)+' 只产品的同日净值')+'已见于申赎清单。');
- }
- if(state.page==='industry'){
-  const rows=data.sectors.rows.filter(r=>r.level===1), a=sorted(rows,'change')[0], b=sorted(rows,'change',false)[0];
-  return '申万 '+rows.length+' 个一级行业中，'+leadLink('industries',a.name+' '+signed(a.change)+'%')+'，'+esc(b.name)+' '+signed(b.change)+'%。可向下核对 '+leadLink('subindustries',data.sectors.rows.filter(r=>r.level===2).length+' 个二级行业')+'。';
- }
- if(state.page==='themes'){
-  const c=data.market.themeCoverage;
-  return '同花顺沪深涨停池的 '+leadLink('theme-sample',c.allClosedUp+' 只股票')+'均有逐股标签，其中 '+leadLink('theme-members',c.classifiedMembers+' 只')+'与其他涨停股出现相同标签。';
- }
- if(state.page==='short'){
-  const c=data.market.cohort,f=data.market.failedLimits;
-  const first=data.market.ladder.find(r=>r.streak===1);
-  return '当日收盘有 '+leadLink('ladder',first.count+' 只首板')+'。前一日 '+c.previousCount+' 只涨停股里，今天有 '+leadLink('follow-through',c.continued+' 只继续涨停')+'。当日触板样本中有 '+leadLink('failed',f.failed+' 只收盘未封住')+'。';
- }
- return '';
-}
 function renderBook(){
  buildDirectory();
- document.getElementById('chapter-lead').innerHTML=chapterLead();
  const next={market:['funds','第二章','资金供求'],funds:['industry','第三章','行业与风格'],etf:['funds','2.3','互联互通','connect'],industry:['themes','第四章','收盘题材'],themes:['short','第五章','短线接力'],short:['sources','附录','来源与口径']}[state.page];
  document.getElementById('chapter-next').innerHTML=next?'<a href="'+esc(sectionLink(next[0],next[3]||''))+'"><span>继续阅读　'+next[1]+'</span><b>'+next[2]+'　→</b></a>':'';
  // A section title carries the heading when a panel has exactly the same name.

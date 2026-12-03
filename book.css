@@ -5,12 +5,19 @@ header{border-bottom:1px solid #cbd5df;background:#fff}
 .shell{max-width:1536px;padding-inline:clamp(16px,3.5vw,54px)}
 .header-inner{min-height:59px;gap:22px}
 .brand{font-size:18px;letter-spacing:.025em}
-.issue-date{border-left:1px solid var(--rule);padding-left:20px;font-size:12px;color:var(--quiet)}
-.issue-date time{margin-left:6px;font-size:13px;color:#394c61;letter-spacing:.04em;font-weight:600}
+.issue-picker{display:flex;align-items:center;gap:9px;margin-top:24px;color:var(--quiet);font-size:12px}
+.issue-picker[hidden],.switch button[hidden]{display:none}
+.issue-picker select{border:1px solid var(--rule);border-radius:4px;background:white;padding:3px 6px;color:var(--book-ink)}
+.issue-picker:not([hidden]) + .heading{margin-top:10px}
+.asof-control .switch{display:inline-flex}
+.daily-source{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:6px 0 0;color:var(--quiet);font-size:12px}
+.daily-status{font-size:12px;color:#865e24}
+.daily-members{display:block;white-space:normal;min-width:15em}
+.filters button[aria-pressed="true"]{background:#294c72;color:white}
+.daily-pagination{display:flex;align-items:center;gap:12px;margin:12px 0}
+.daily-pagination button{background:white;border:1px solid var(--rule);border-radius:4px;padding:3px 9px}
 .source-nav{font-size:13px}.source-nav[data-current]{color:var(--book-accent)}
 #toc-toggle{display:none}
-.mobile-date{display:none}
-@media(max-width:800px){.mobile-date{display:inline;margin-left:10px;font-size:10px;letter-spacing:0;color:var(--quiet);font-weight:450}}
 .book-layout{display:grid;grid-template-columns:185px minmax(0,1fr);gap:clamp(28px,3vw,50px);align-items:start}
 #book-sidebar{position:sticky;top:60px;max-height:calc(100dvh - 60px);overflow-y:auto;border-right:1px solid var(--rule);padding:31px 15px 32px 0}
 #book-nav{display:block;width:auto;overflow:visible}
@@ -32,10 +39,6 @@ header{border-bottom:1px solid #cbd5df;background:#fff}
 .heading{margin:32px 0 13px;align-items:center}
 .chapter-label{font-size:13px;font-weight:650;color:var(--book-accent);letter-spacing:.12em;margin-bottom:5px}
 h1{font-size:clamp(32px,3.25vw,50px);font-weight:750;letter-spacing:-.05em;color:var(--book-ink)}
-#chapter-lead{font-size:clamp(15px,1.2vw,19px);line-height:1.8;color:#465a6f;margin:0 0 24px;max-width:70em;text-wrap:pretty}
-#chapter-lead a{color:#223f5c;font-weight:620;border-bottom:1px solid #a1b3c3}
-#chapter-lead a:hover{border-bottom-color:#275a8b;text-decoration:none}
-#chapter-lead:empty{display:none}
 #mobile-waypoints{display:none}
 .reading-step{margin:0 0 32px;min-width:0}
 .step-title{border-top:2px solid #385574;display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:12px 0 14px}
@@ -61,14 +64,13 @@ h1{font-size:clamp(32px,3.25vw,50px);font-weight:750;letter-spacing:-.05em;color
 @media(max-width:800px){
  html{scroll-padding-top:99px;scrollbar-gutter:auto}
  .shell{padding-inline:14px}.header-inner{flex-wrap:nowrap;gap:13px;min-height:46px;padding-block:0}
- .brand{font-size:16px}.brand img{width:23px;height:23px}.issue-date{display:none}
+ .brand{font-size:16px}.brand img{width:23px;height:23px}.issue-picker{margin-top:13px}
  #toc-toggle{display:block;background:white;border:1px solid var(--rule);border-radius:4px;padding:3px 7px;color:#3e5368;font-size:12px;margin-left:auto}
  .source-nav{margin-left:0;order:0;font-size:12px}
  .book-layout{display:block}
  #book-sidebar{display:none;position:fixed;z-index:8;top:45px;left:0;width:min(310px,92vw);background:white;max-height:calc(100dvh - 45px);box-shadow:4px 10px 24px #24395128;padding:17px 16px 22px}
  #book-sidebar.open{display:block}.contents-title{margin-bottom:7px}
  .heading{margin:19px 0 8px;gap:8px;flex-wrap:nowrap}.chapter-label{font-size:11px;margin-bottom:4px}h1{font-size:32px}
- #chapter-lead{font-size:14px;line-height:1.8;margin:0 0 12px}
  #mobile-waypoints{position:sticky;top:46px;z-index:5;background:#fff;display:flex;gap:12px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none;white-space:nowrap;margin-bottom:13px}
  #mobile-waypoints a{padding:8px 1px 6px;color:#66798c;font-size:12px;border-bottom:2px solid transparent}
  #mobile-waypoints a[aria-current=location]{color:#224e7d;border-color:#345f89;font-weight:650}
@@ -81,3 +83,7 @@ h1{font-size:clamp(32px,3.25vw,50px);font-weight:750;letter-spacing:-.05em;color
  .tablebox td:first-child,.tablebox th:first-child{position:sticky;left:0;background:white;z-index:1}.tablebox th:first-child{background:#f5f7fa}
 }
 @media(max-width:350px){.shell{padding-inline:10px}.heading{align-items:center}h1{font-size:28px}.book-layout .pair-top{display:block}}
+@media(max-width:450px){
+ .heading:has(.switch button:not([hidden]) + button:not([hidden]) + button:not([hidden])){flex-direction:column;align-items:flex-start}
+ .heading:has(.switch button:not([hidden]) + button:not([hidden]) + button:not([hidden])) .asof-control{text-align:left}
+}
