@@ -25,11 +25,14 @@ const crossAssetGroups=[
  ['外汇与利率',['dxy','usdcnh','usdjpy-cfets','ust10y']],
  ['股指与波动率',['a50','vixy']]
 ];
+const asianMarketOrder=new Map(['中国香港','韩国','中国台湾','日本'].map((region,index)=>[region,index]));
 
 function globalQuotePanel(equity,items,status=''){
  const headings=equity?['指数','收盘（点）','涨跌幅']:['品种','报价','涨跌'];
  const groups=equity
-  ?[['亚洲',items.filter(item=>item.region!=='美国')],['美国',items.filter(item=>item.region==='美国')]]
+  ?[['亚洲',items.filter(item=>item.region!=='美国').sort((a,b)=>
+    (asianMarketOrder.get(a.region)??asianMarketOrder.size)-(asianMarketOrder.get(b.region)??asianMarketOrder.size))],
+    ['美国',items.filter(item=>item.region==='美国')]]
   :crossAssetGroups.map(([label,ids])=>[label,ids.map(id=>items.find(item=>item.id===id)).filter(Boolean)]);
  if(!equity){
   const known=new Set(crossAssetGroups.flatMap(([,ids])=>ids));
