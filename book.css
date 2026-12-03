@@ -144,11 +144,6 @@ main[data-page="market"] #market-counts:has(>.chart-key) {
 #market-counts>.panel-head { margin-bottom:0; }
 #market-counts>.chart-key { margin:0; }
 #market-counts .chart-key-label { min-height:0; padding-block:0; }
-@container (min-width:440px) {
-  #market-counts>.panel-head, #market-counts>.chart-key { grid-area:1 / 1; align-self:center; }
-  #market-counts>.panel-head { justify-self:start; }
-  #market-counts>.chart-key { justify-self:center; }
-}
 #market-counts .rise { color:var(--red); }
 #market-counts .fall { color:var(--green); }
 #market-counts .flat { color:#77560a; }
