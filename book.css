@@ -306,7 +306,7 @@ main[data-page="market"] {
     color: var(--secondary-ink);
   }
   .chart text { font-family: inherit; font-size: var(--caption); fill: var(--secondary-ink); }
-  .tablebox td, .tablebox th[scope="row"] {
+  .tablebox td, .tablebox th[scope="row"], .turnover-amounts .comparison-value {
     font-size: var(--data-text);
     line-height: 1.5;
     font-weight: 400;
@@ -348,7 +348,7 @@ main[data-page="market"] {
     }
     .metric:nth-child(2) { border-inline-start: 0; padding-inline-start: 0; }
     .metric + .metric b { font-size: clamp(15px, 4vw, 24px); }
-    .metric em span { display: inline-block; }
+    .comparison-value { display: inline-block; white-space: nowrap; }
   }
 }
 @container (max-width: 145px) {
