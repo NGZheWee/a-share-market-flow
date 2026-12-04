@@ -23,24 +23,35 @@ function marketReviewEntry(){
 }
 function marketDefaultView(){return marketReviewEntry()?'review':preferredView();}
 
+function originalMarketEntry(view){
+ const latest=issueViews[view];
+ return (latest.previousObservations||[]).reduce((first,entry)=>
+  Date.parse(entry.observedAt)<Date.parse(first.observedAt)?entry:first,latest);
+}
+async function marketReviewRecord(review,day){
+ if(!snapshots.has(review.file))snapshots.set(review.file,fetchJSON(review.file).catch(e=>{snapshots.delete(review.file);throw e;}));
+ const record=await snapshots.get(review.file);
+ if(record.tradeDate!==day||!record.reviewedAt||!Array.isArray(record.sections))throw Error('市场复核记录不符');
+ return record;
+}
+
 async function loadMarketEdition(view){
  const day=dailyEdition?.tradeDate||exampleDate;
+ const review=marketReviewEntry();
+ const record=review&&!review.entry?await marketReviewRecord(review,day).catch(error=>{
+  if(view==='review')throw error;
+  return null;
+ }):null;
  let snapshot;
  if(view==='review'){
-  const review=marketReviewEntry();
   if(review.entry){
    snapshot=await loadDailySnapshot(review.view,review.entry);
    snapshot={...snapshot,marketReview:{at:snapshot.observedAt,file:review.file}};
   }else{
-   if(!snapshots.has(review.file))snapshots.set(review.file,fetchJSON(review.file).catch(e=>{snapshots.delete(review.file);throw e;}));
-   const record=await snapshots.get(review.file);
-   if(record.tradeDate!==day||!record.reviewedAt||!Array.isArray(record.sections))throw Error('市场复核记录不符');
    snapshot={...record,marketReview:{at:record.reviewedAt,file:review.file}};
   }
  }else if(dailyEdition){
-  const latest=issueViews[view];
-  const first=[latest,...(latest.previousObservations||[])].sort((a,b)=>Date.parse(a.observedAt)-Date.parse(b.observedAt))[0];
-  snapshot=await loadDailySnapshot(view,first);
+  snapshot=await loadDailySnapshot(view,originalMarketEntry(view));
   // Some legacy archives only retained the replacement table, tagged with its review time.
   // Preserve unrelated original sections, without inventing a pre-review value.
   const sections=snapshot.sections.map(s=>s.reviewedAt?{...s,rows:[],note:'首版明细未留存。',status:'unavailable',originalMissing:true}:s);
@@ -50,7 +61,7 @@ async function loadMarketEdition(view){
   snapshot={tradeDate:day,cutoff:issueViews[view].cutoff,sections:[],exampleOnly:true};
  }
  const distribution=snapshot.sections.find(s=>s.id==='market-distribution'&&s.date===day&&s.rows[0]?.bins?.length===23);
- return {...snapshot,distribution};
+ return {...snapshot,distribution,reviewTime:record?.reviewedAt||review?.entry?.observedAt};
 }
 
 const quoteLabels={hsi:'恒生指数',hstech:'恒生科技',twii:'台湾加权',kospi:'韩国综合',nikkei:'日经225',
@@ -138,15 +149,28 @@ function marketTimingWarnings(snapshot,calendar,latest,now){
  if(clock<Date.parse(day+'T18:00:00+08:00'))return [];
  return marketGaps(snapshot,calendar);
 }
+function marketTime(stamp){
+ const clock=beijingParts(stamp);
+ return clock?'<time datetime="'+esc(stamp)+'">'+beijingDay(clock)+' '+clock.hour+':'+clock.minute+'</time>':'—';
+}
+function marketEditionsTable(){
+ const views=dailyEdition?Object.keys(observationLabels).filter(hasView).map(view=>
+  [view,observationLabels[view]+'原版',originalMarketEntry(view).observedAt]):[];
+ if(data.reviewTime)views.push(['review','复核版',data.reviewTime]);
+ if(!views.length)return '';
+ const rows=views.map(([view,label,stamp])=>'<tr'+(view===state.view?' aria-current="true"':'')+
+  '><th scope="row">'+esc(label)+'</th><td>'+esc(data.tradeDate)+'</td><td>'+marketTime(stamp)+'</td></tr>').join('');
+ return '<table class="market-editions" aria-label="各版本的交易日期与时间"><thead><tr>'+
+  '<th scope="col">版本</th><th scope="col">交易日期</th><th scope="col">采集／复核时间</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
 function renderMarketTiming(){
  const current=document.getElementById('market-timing');
- const stamp=data.marketReview?.at||data.observedAt||data.cutoff, clock=beijingParts(stamp);
- const updatedAt=clock?'<time datetime="'+esc(stamp)+'">'+beijingDay(clock)+' '+clock.hour+':'+clock.minute+'</time>':'未记录';
+ const updatedAt=marketTime(data.marketReview?.at||data.observedAt||data.cutoff);
  const warnings=marketTimingWarnings(data,marketCalendar,!new URLSearchParams(location.search).get('issue'),Date.now());
  const dl='<dl class="market-clock"><dt>'+(data.exampleOnly?'范例截止':'最近更新')+'</dt><dd>'+updatedAt+'</dd></dl>';
  const schedule='<p class="market-schedule">交易日 18:00 更新盘后，18:35 检查并补缺。</p>';
  const notice=warnings.length?'<ul class="market-missing">'+warnings.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'';
- const body='<h2 class="market-clock-title">数据时点</h2>'+dl+schedule+notice;
+ const body='<h2 class="market-clock-title">数据时点</h2>'+dl+marketEditionsTable()+schedule+notice;
  if(current?.dataset.body===body)return;
  if(current?.contains(document.activeElement)||current?.querySelector('[aria-expanded="true"]'))closeInfo();
  const wrapper=current||document.createElement('span');
