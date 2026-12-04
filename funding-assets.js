@@ -90,7 +90,7 @@ function equityRecords(){
  for(const r of rev.rights||[])issues.push({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,type:'配股',date:sDate(r.LISTING_DATE),shares:r.ISSUE_NUM/1e4,amount:num(r.TOTAL_RAISE_FUNDS)?r.TOTAL_RAISE_FUNDS/1e8:null});
  const unlocks=(rev.unlocks||[]).map(r=>({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,date:sDate(r.FREE_DATE),type:r.FREE_SHARES_TYPE,shares:r.CURRENT_FREE_SHARES,amount:num(r.LIFT_MARKET_CAP)?r.LIFT_MARKET_CAP/1e4:null,ratio:num(r.FREE_RATIO)?r.FREE_RATIO*100:null}));
  const holders=(rev.holders||[]).map(r=>({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,type:r.DIRECTION,holder:r.HOLDER_NAME,date:sDate(r.NOTICE_DATE),period:sDate(r.START_DATE)+' 至 '+sDate(r.END_DATE),shares:r.CHANGE_NUM,amount:num(r.TRADE_AVERAGE_PRICE)&&num(r.CHANGE_NUM)?Math.abs(r.CHANGE_NUM)*r.TRADE_AVERAGE_PRICE/1e4:null}));
- const repurchases=(rev.repurchase||[]).map(r=>({name:r.SECURITYSHORTNAME,code:r.DIM_SCODE,plan:r.REPURCODE,date:sDate(r.UPDATEDATE),start:sDate(r.DIM_DATE),purpose:r.REPUROBJECTIVE,report:sDate(r.REPORTDATE),cap:num(r.REPURAMOUNTLIMIT)?r.REPURAMOUNTLIMIT/1e8:null,actual:num(r.REPURAMOUNT)?r.REPURAMOUNT/1e8:null}));
+ const repurchases=(rev.repurchase||[]).map(r=>({name:r.SECURITYSHORTNAME,code:r.DIM_SCODE,plan:r.REPURCODE,date:sDate(r.UPDATEDATE),start:sDate(r.DIM_DATE),purpose:r.REPUROBJECTIVE,report:sDate(r.REPORTDATE),cap:num(r.REPURAMOUNTLIMIT)?r.REPURAMOUNTLIMIT/1e8:null,actual:num(r.REPURAMOUNT)?r.REPURAMOUNT/1e8:null,used:pctOf(r.REPURAMOUNT,r.REPURAMOUNTLIMIT)}));
  return {issues,unlocks,holders,repurchases};
 }
 function fundEquity(){
@@ -106,7 +106,7 @@ function fundEquity(){
  if(issues.length)out+=fundPanel('发行融资',fundList('issues',issues.sort((a,b)=>b.date.localeCompare(a.date)),[...c,['type','发行方式'],['shares','发行量（万股）',money],['amount','披露募资（亿元）',money]]),day);
  if(unlocks.length)out+=fundPanel('限售解禁',fundList('unlocks',unlocks,[...c,['type','股份类型'],['shares','解禁股数（万股）',money],['amount','预计市值（亿元）',money],['ratio','占解禁前流通股',pctText]]),day);
  if(holders.length)out+=fundPanel('股东增减持',['增持','减持'].map(dir=>disclosure(dir+'实施',fundList('holders'+dir,holders.filter(r=>r.type===dir).sort((a,b)=>b.date.localeCompare(a.date)),[...c,['holder','股东'],['period','实施期间'],['shares','实施数量（万股）',money],['amount','按成交均价估算（亿元）',money]]))).join(''),day);
- if(repurchases.length)out+=fundPanel('公司回购',fundList('repurchases',repurchases.sort((a,b)=>b.date.localeCompare(a.date)),[...c,['start','首次披露'],['cap','计划上限（亿元）',money],['actual','累计实施（亿元）',money]],r=>esc(r.purpose||'用途待披露')),day);
+ if(repurchases.length)out+=fundPanel('公司回购',fundList('repurchases',repurchases.sort((a,b)=>b.date.localeCompare(a.date)),[...c,['start','首次披露'],['cap','计划上限（亿元）',money],['actual','累计实施（亿元）',money],['used','已用上限比例',pctText]],r=>esc(r.purpose||'用途待披露')),day);
  const notices=sourceRows('funds-supply');
  const plans=notices.filter(r=>/预披露|计划|预案/.test(r.title)&&!/完成|结果|届满|实施进展/.test(r.title));
  if(plans.length)out+=fundPanel('新披露计划',table(['公告日','类别','公司','计划原件'],plans.map(r=>row([esc(r.date),esc(r.type),esc(r.name),link(r.title,r.sourceUrl)])).join('')),plans.map(r=>r.date).sort().at(-1));

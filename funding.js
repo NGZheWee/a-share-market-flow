@@ -123,6 +123,8 @@ function fundOverview(){
  for(const [name,h,unit] of leaders){
   const last=h.at(-1);if(last.net!==0)findings.push(name+(last.net>0?'净流入 ':'净流出 ')+fmt(Math.abs(last.net))+' '+unit);
  }
+ const major=p.at(-1);
+ if(major?.date===data.tradeDate&&num(major.net)&&major.net!==0)findings.push('大单成交估算净'+(major.net>0?'流入 ':'流出 ')+fmt(Math.abs(major.net))+' 亿元');
  const quote=sourceRows('market-indices').find(r=>r.code==='000001'&&r.date===data.tradeDate);
  if(quote&&num(quote.changePct)&&leaders.some(([,h])=>h.at(-1).date===quote.date))
   findings.push('同期上证指数 '+signed(quote.changePct)+'%');
