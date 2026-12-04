@@ -79,7 +79,7 @@ function globalQuotePanel(equity,items,status=''){
  function quoteRow(item){
   const a=item.observation||item;
   const unit=!equity&&num(a.value)?' <small'+(item.unit?.includes('/')?' class="compound-unit"':'')+'>'+esc(item.unit)+'</small>':'';
-  const change=item.id==='ust10y'?colored(a.changeBp,' bp',1):colored(a.changePct,'%');
+  const change=item.id==='ust10y'?marketChange(a.changeBp,' bp',1):marketChange(a.changePct,'%');
   const timing=item.observation&&num(a.value)&&!a.availableAt?'<span class="code">历史回查</span>':'';
   return row([esc(globalQuoteName(item)),fmt(a.value,globalPricePrecision(item.id))+unit+timing,change]);
  }

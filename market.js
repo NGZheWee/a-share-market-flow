@@ -9,7 +9,7 @@ function indexDetail(item){
  if(!item)return '';
  const hist=(item.history||[]).filter(r=>num(r.close));
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
- const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',colored(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
+ const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',marketChange(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
  return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const marketTitles={
@@ -18,10 +18,19 @@ const marketTitles={
  'market-turnover':'中证全指成交额','market-breadth':'沪深涨跌家数','market-limits':'分板块涨跌停家数'
 };
 const pairedMarkets=['上海','深圳','创业板','科创板'];
+function marketChange(value,unit,precision=2){
+ if(!num(value))return '—';
+ const n=Number(value)||0;
+ if(n!==0&&Number(Math.abs(n).toFixed(precision))===0){
+  const digits=Math.abs(n).toLocaleString('en-US',{maximumSignificantDigits:1});
+  return '<span class="'+(n>0?'up':'down')+'">'+(n>0?'+':'-')+digits+unit+'</span>';
+ }
+ return colored(n,unit,precision);
+}
 function indexQuoteCard(r){
  return '<div class="index-quote"><div class="quote-name">'+esc(r.name)+'</div>'+
   '<div class="quote-close"><span class="quote-sr">收盘</span>'+fmt(r.close)+'</div>'+
-  '<div class="quote-change"><span class="quote-sr">涨跌幅</span>'+colored(r.changePct,'%')+'</div>'+
+  '<div class="quote-change"><span class="quote-sr">涨跌幅</span>'+marketChange(r.changePct,'%')+'</div>'+
   '<div class="quote-turnover"><span class="quote-sr">指数成交额</span>'+fmt(r.amountYi)+'<small>亿元</small></div></div>';
 }
 function indexPairGrid(rows){
@@ -49,7 +58,7 @@ function sizeComparison(tiers){
   const bar='<span class="bar-track" aria-hidden="true"><i class="'+(pct<0?'loss':'gain')+'" style="width:'+width+'%"></i></span>';
   const benchmark=r.code==='000985';
   return '<tr'+(benchmark?' class="market-benchmark"':'')+'><th scope="row">'+esc(r.name)+'</th>'+
-   '<td><div class="size-move">'+bar+colored(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
+   '<td><div class="size-move">'+bar+marketChange(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
  }).join('');
  return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘点位','成交额（亿元）'],rows)+'</div>';
 }
@@ -65,7 +74,7 @@ function turnoverComparison(history,t){
  const legend='<div class="chart-key turnover-legend" role="group" aria-label="成交额图例">'+
   '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
  const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,allDates:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
- const comparison=(label,value,unit)=>label+' <span class="comparison-value">'+colored(value,unit)+'</span>';
+ const comparison=(label,value,unit)=>label+' <span class="comparison-value">'+marketChange(value,unit)+'</span>';
  const difference=num(t.deltaYi)?comparison('较上日',t.deltaYi,' 亿元'):'';
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
   metric('上一交易日',fmt(t.previousYi),comparison('当日较上日',t.deltaPct,'%'))+
@@ -122,9 +131,10 @@ function limitCounts(boards){
  return '<p class="limit-totals">涨停 <b class="up">'+fmt(count('up'),0)+'</b>　跌停 <b class="down">'+fmt(count('down'),0)+'</b></p>';
 }
 
-function distributionChart(r,compact){
+function distributionChart(r,layout){
  const {bins,medianPct}=r;
- const groups=compact?[[1,1],[2,3],[4,5],[6,8],[9,11]]:Array.from({length:11},(_,i)=>[i+1,i+1]);
+ const compact=layout!=='fine';
+ const groups=compact?[[1,1],[2,3],[4,5],...(layout==='narrow'?[[6,11]]:[[6,8],[9,11]])]:Array.from({length:11},(_,i)=>[i+1,i+1]);
  function band([lo,hi],sign){
   const start=sign>0?11+lo:11-hi, end=sign>0?11+hi:11-lo;
   const prefix=sign>0?'+':'−';
@@ -134,7 +144,10 @@ function distributionChart(r,compact){
    (sign>0?'涨幅':'跌幅')+'大于 '+low+'%、不超过 '+hi+'%';
   const magnitude=sign*medianPct;
   const hasMedian=num(medianPct)&&magnitude>low&&(hi===11||magnitude<=hi);
-  return {label,range,count:bins.slice(start,end+1).reduce((a,b)=>a+b,0),tone:sign>0?'rise':'fall',hasMedian};
+  const bounds=hi===11?[label]:sign>0?['>'+low,'≤'+hi]:['≥−'+hi,'<'+(low?'−'+low:'0')];
+  const interval=hi===11?'涨跌幅 '+(sign>0?'> ':'< −')+low+'%':
+   sign>0?low+'% < 涨幅 ≤ '+hi+'%':'−'+hi+'% ≤ 涨跌幅 < '+(low?'−'+low:'0')+'%';
+  return {label,range,bounds,interval,count:bins.slice(start,end+1).reduce((a,b)=>a+b,0),tone:sign>0?'rise':'fall',hasMedian};
  }
  const bars=[...groups.map(g=>band(g,-1)).reverse(),{label:'0',range:'平盘',count:bins[11],tone:'flat',hasMedian:medianPct===0},...groups.map(g=>band(g,1))];
  const max=Math.max(...bars.map(b=>b.count),1);
@@ -143,23 +156,35 @@ function distributionChart(r,compact){
   const description=esc(b.range+'，'+fmt(b.count,0)+' 家');
   const edge=i<2?' left-edge':i>=bars.length-2?' right-edge':'';
   const marker=b.hasMedian?'<span class="median-tag'+edge+'">中位数 '+signed(medianPct,precision)+'%</span>':'';
+  const axis=compact?(b.bounds||[b.label]).map(v=>'<span>'+esc(v)+'</span>').join(''):esc(b.label);
+  const detail=esc((b.interval||b.range)+' · '+fmt(b.count,0)+' 家');
+  const select=compact?'<button type="button" class="bin-select" aria-label="'+detail+'" aria-pressed="false"></button>':'';
   return '<div class="distribution-bin '+b.tone+(b.hasMedian?' median-bin':'')+'" role="listitem" aria-label="'+description+(b.hasMedian?'，含中位数 '+signed(medianPct,precision)+'%':'')+'" title="'+description+'">'+marker+
    '<span class="bin-count">'+b.count+'</span><span class="bin-track"><i style="height:'+Math.sqrt(b.count/max)*100+'%"></i></span>'+
-   '<span class="bin-label">'+esc(b.label)+'</span></div>';
+   '<span class="bin-label">'+axis+'</span>'+select+'</div>';
  }).join('');
  const totals=[['fall','下跌',r.down],['flat','平盘',r.flat],['rise','上涨',r.up]];
  const brackets=totals.map(([tone,label,count])=>'<div class="distribution-group '+tone+'"><span>'+label+'</span> <b>'+fmt(count,0)+'</b></div>').join('');
- return '<div class="distribution-plot '+(compact?'compact':'fine')+'" style="--side-bins:'+groups.length+'">'+
+ return '<div class="distribution-plot '+(layout==='narrow'?'compact narrow':layout)+'" style="--side-bins:'+groups.length+'">'+
   '<div class="distribution-bars" role="list" aria-label="涨跌幅分布，横轴单位为百分比，柱高按家数平方根缩放">'+barHtml+'</div>'+
-  '<div class="distribution-groups">'+brackets+'</div></div>';
+  '<div class="distribution-groups">'+brackets+'</div>'+(compact?'<output class="bin-readout" aria-live="polite"></output>':'')+'</div>';
 }
+content.addEventListener('click',event=>{
+ const button=event.target.closest('.bin-select');
+ if(!button)return;
+ const plot=button.closest('.distribution-plot');
+ const previous=plot.querySelector('.bin-select[aria-pressed="true"]');
+ previous?.setAttribute('aria-pressed','false');
+ if(previous!==button)button.setAttribute('aria-pressed','true');
+ plot.querySelector('.bin-readout').textContent=previous===button?'':button.getAttribute('aria-label');
+});
 
 function distributionPanel(section,fallback){
  const r=section?.rows[0];
  let body='';
  if(r){
   body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
-   distributionChart(r,false)+distributionChart(r,true);
+   ['fine','compact','narrow'].map(layout=>distributionChart(r,layout)).join('');
  }else{
   if(fallback)body=note('沪深收盘：上涨 '+fmt(fallback.up,0)+' 家，平盘 '+fmt(fallback.flat,0)+' 家，下跌 '+fmt(fallback.down,0)+' 家。');
   body+=note('本期未取得逐股涨跌幅分布。');
