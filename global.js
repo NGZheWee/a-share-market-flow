@@ -32,32 +32,36 @@ const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本']
 
 function globalTimingHelp(equity,items){
  const rules=equity?[
-  '亚洲股指取 A 股交易日的当地收盘，遇休市取最近收盘。',
-  '美国股指和 VIX 取 A 股开盘前最近一次收盘。'
+  ['亚洲股指','取 A 股交易日当地收盘，休市取前次收盘。',items.filter(r=>r.region!=='美国')],
+  ['美国股指与 VIX','取 A 股开盘前最近一次收盘。',items.filter(r=>r.region==='美国')]
  ]:[
-  '金银、汇率和 DXY 取 A 股开盘前最近一个完整交易日的收盘价。',
-  '原油取开盘前最近一次结算价，与同合约前次结算比较。',
-  '美债收益率取开盘前最新公布值。',
-  'A50 取当日日盘收盘，与同合约前一日盘比较。'
- ];
- const rows=items.map(item=>{
+  ['金银、汇率与 DXY','取 A 股开盘前最近一个完整交易日的收盘价。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
+  ['原油期货','取 A 股开盘前最近一次结算价，对照同合约前结算价。',['wti','brent']],
+  ['美债收益率','取 A 股开盘前最近一次公布值。',['ust10y']],
+  ['A50 期货','取 A 股交易日的日盘收盘价，对照同合约前次日盘收盘价。',['a50']]
+ ].map(([name,rule,ids])=>[name,rule,items.filter(r=>ids.includes(r.id))]);
+ if(!equity){
+  const covered=new Set(rules.flatMap(([, ,members])=>members));
+  for(const item of items.filter(r=>!covered.has(r)))rules.push([globalQuoteName(item),'取本期快照记录的报价。',[item]]);
+ }
+ function detailRow(item){
   const a=item.observation||item;
-  const name='<dt>'+esc(globalQuoteName(item))+'</dt>';
-  if(!num(a.value))return name+'<dd>'+esc(a.detail||a.note||'本期缺报价')+'</dd>';
-  const price=value=>fmt(value,globalPricePrecision(item.id))+(item.unit?' '+esc(item.unit):'');
-  const isOil=item.id==='wti'||item.id==='brent';
-  const label=isOil?'结算价':item.id==='ust10y'?'收益率':'收盘';
-  const lines=[esc(a.date||'日期未记录')+' '+label+'　<strong>'+price(a.value)+'</strong>'];
+  const price=value=>num(value)?fmt(value,globalPricePrecision(item.id)):'—';
+  const dateLine=date=>date?'<small>'+esc(date)+'</small>':'';
   const stamp=a.observedAt||a.sessionCloseAt;
-  if(stamp)lines.push((a.observedAt?'观察时点':'交易时段收盘')+'　'+esc(globalClock(stamp))+'（北京）');
-  if(num(a.previousValue)){
-   const previous=isOil?'同合约前结算':item.id==='ust10y'?'前值':'前收';
-   lines.push(previous+'　'+(a.previousDate?esc(a.previousDate)+'　':'')+price(a.previousValue));
-  }
-  return name+'<dd>'+lines.join('<br>')+'</dd>';
+  const clock=stamp?'<small>'+ (a.observedAt?'观察':'收市')+' '+esc(globalClock(stamp))+'（北京）</small>':'';
+  const name='<th scope="row">'+esc(globalQuoteName(item))+(item.unit?'<small>'+esc(item.unit)+'</small>':'')+'</th>';
+  const current='<strong>'+price(a.value)+'</strong>'+dateLine(a.date)+clock;
+  const missing=!num(a.value)&&a.detail?'<small>'+esc(a.detail)+'</small>':'';
+  return '<tr>'+name+'<td>'+current+missing+'</td><td>'+price(a.previousValue)+dateLine(a.previousDate)+'</td></tr>';
+ }
+ const bullets=rules.filter(([, ,members])=>members.length).map(([name,rule,members])=>{
+  const heading='<summary><b>'+esc(name)+'</b><span>'+esc(rule)+'</span></summary>';
+  const table='<table aria-label="'+esc(name)+'取价明细"><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
+   members.map(detailRow).join('')+'</tbody></table>';
+  return '<li><details>'+heading+table+'</details></li>';
  }).join('');
- const details=rows?'<details><summary>明细</summary><dl>'+rows+'</dl></details>':'';
- return '<div class="global-timing"><ul>'+rules.map(rule=>'<li>'+rule+'</li>').join('')+'</ul>'+details+'</div>';
+ return '<div class="global-timing"><ul>'+bullets+'</ul></div>';
 }
 
 function globalQuotePanel(equity,items,status=''){

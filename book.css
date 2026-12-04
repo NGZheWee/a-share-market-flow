@@ -58,13 +58,18 @@ body{background:var(--paper)}
 .info-trigger{display:inline-grid;place-items:center;min-width:26px;min-height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:#71849a;font:15px/1 "Segoe UI Symbol",system-ui,sans-serif;cursor:pointer}
 .info-trigger:hover,.info-trigger[aria-expanded=true]{background:#eaf0f6;color:#214f83}
 .info-popover{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;max-width:min(355px,calc(100vw - 20px));padding:12px 15px;overflow:auto;overscroll-behavior:contain;border:1px solid #c9d5e1;border-radius:6px;box-shadow:0 4px 18px #20395424;background:white;color:#30465c;font-size:13px;line-height:1.65;overflow-wrap:anywhere;text-align:left}
-.global-timing ul{margin:0;padding-inline-start:1.35em;list-style:disc}
-.global-timing li+li{margin-top:3px}
-.global-timing dl{margin:0}
-.global-timing dt{font-weight:650;color:var(--book-ink);margin-top:8px}
-.global-timing dd{margin:2px 0 0}
-.global-timing p,.global-timing details{margin-top:6px}
-.global-timing summary{cursor:pointer}
+.info-popover .global-timing ul{margin:0;padding:0;list-style:none}
+.global-timing li+li{margin-top:6px}
+.global-timing summary{display:grid;grid-template-columns:.8em 1fr;column-gap:5px;cursor:pointer;list-style:none}
+.global-timing summary::-webkit-details-marker{display:none}
+.global-timing summary::before{content:'▸';color:var(--book-ink)}
+.global-timing details[open]>summary::before{content:'▾'}
+.global-timing summary b{font-weight:650;color:var(--book-ink)}
+.global-timing summary span{grid-column:2}
+.global-timing table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:5px 0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.global-timing table :is(td,th){position:static;vertical-align:top;text-align:right;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
+.global-timing table th:first-child{text-align:left;width:32%}
+.global-timing table small{display:block;color:var(--quiet);font-size:12px}
 .info-popover:focus-visible{outline:2px solid #809bbb}
 .info-popover{z-index:9}
 .info-popover[hidden]{display:none}
