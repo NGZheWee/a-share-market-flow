@@ -32,13 +32,13 @@ const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本']
 
 function globalTimingHelp(equity,items){
  const rules=equity?[
-  ['亚洲股指','取亚洲股指当日收盘，休市取前次。',items.filter(r=>r.region!=='美国')],
-  ['美国股指与 VIX','取美股与 VIX 在 A 股开盘前的最近收盘。',items.filter(r=>r.region==='美国')]
+  ['亚洲股指','取当日收盘，休市取前次。',items.filter(r=>r.region!=='美国')],
+  ['美国股指与 VIX','取 A 股开盘前最近收盘。',items.filter(r=>r.region==='美国')]
  ]:[
-  ['金银、汇率与 DXY','取金银、汇率与 DXY 在 A 股开盘前的最近完整日线。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
-  ['原油期货','取原油在 A 股开盘前的最近结算价。',['wti','brent']],
-  ['美债收益率','取美债收益率在 A 股开盘前的最新公布值。',['ust10y']],
-  ['A50 期货','取 A50 当日日盘收盘价。',['a50']]
+  ['金银、汇率与 DXY','取 A 股开盘前最近完整日线。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
+  ['原油期货','取 A 股开盘前最近结算价。',['wti','brent']],
+  ['美债收益率','取 A 股开盘前最新公布值。',['ust10y']],
+  ['A50 期货','取当日日盘收盘价。',['a50']]
  ].map(([name,rule,ids])=>[name,rule,items.filter(r=>ids.includes(r.id))]);
  if(!equity){
   const covered=new Set(rules.flatMap(([, ,members])=>members));
@@ -57,7 +57,7 @@ function globalTimingHelp(equity,items){
    timeCell(a.previousQuoteTimes,a.previousDate)+'</td></tr>';
  }
  const bullets=rules.filter(([, ,members])=>members.length).map(([name,rule,members])=>{
-  const heading='<summary><span>'+esc(rule)+'</span></summary>';
+  const heading='<summary><b>'+esc(name)+'</b><span>'+esc(rule)+'</span></summary>';
   const table='<table aria-label="'+esc(name)+'行情时间"><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
    members.map(detailRow).join('')+'</tbody></table>';
   return '<li><details>'+heading+table+'</details></li>';
