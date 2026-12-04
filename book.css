@@ -28,10 +28,9 @@ body{background:var(--paper)}
 .chart-key-label i{width:24px;height:10px;flex:none;border-radius:3px;background:#92abc9}
 .chart-key-label .distribution-key{background:linear-gradient(to right,var(--green) 0 33%,#f4c451 33% 66%,var(--red) 66%)}
 .chart-key button[aria-pressed=false]{opacity:.45}
-.turnover-chart.hide-amount :is(rect,.point circle){display:none}
+.turnover-chart.hide-amount :is(rect,.point){display:none}
 .turnover-chart .chart-wrap{overflow-x:auto}
-.turnover-chart .chart{min-width:var(--min-date-width);touch-action:pan-x pan-y pinch-zoom}
-.turnover-chart .chart-note{position:sticky;left:0;margin-bottom:10px}
+.turnover-chart .chart{min-width:var(--min-date-width);touch-action:pan-y pinch-zoom}
 @media(max-width:360px){.chart-key-label i{width:17px}.chart-key-label{gap:4px}}
 @media(max-width:700px){.tablebox :is(th,td){padding:6px}.tablebox thead th:first-child{background:#f0f2f5}}
 .split-ranking{margin:0 0 18px}
@@ -344,7 +343,18 @@ main[data-page="market"] {
   .flat .bin-track i { box-shadow: inset 0 -2px #99731d; }
   .turnover-chart { --volume-bar: #718cab; }
   .turnover-chart .chart-key-label i { background: var(--volume-bar); }
-  .turnover-chart .chart-note { margin: 4px 0 0; }
+  .floating-note .chart-note {
+    position:absolute; top:0; left:0; margin:0; padding:8px 12px; border-radius:5px;
+    background:rgba(23,44,68,.94); color:white; font-size:var(--data-text);
+    pointer-events:none; visibility:hidden; white-space:nowrap;
+  }
+  .floating-note .chart-note time { display:block; font-size:var(--caption); color:#e2eaf3; }
+  .floating-note .chart-note span::before {
+    content:""; display:inline-block; width:8px; height:8px; margin-right:6px;
+    border-radius:50%; background:#a9c9ed;
+  }
+  .floating-note:not([data-inspecting]) .point { visibility:hidden; }
+  .turnover-chart:not(.hide-amount) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .turnover-amounts .comparison-value {
     font-size: var(--data-text);
     line-height: 1.5;

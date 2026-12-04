@@ -47,9 +47,9 @@ function plot(series, opts = {}) {
  const id = charts.push({rows, opts}) - 1;
  const last = rows.length - 1;
  const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
- return '<div class="chart-wrap" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
+ return '<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
   esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
-  '<div class="chart-note" id="chart-note-'+id+'">'+esc(pointLabel(charts[id],last))+'</div></div>';
+  '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?'<time></time><span></span>':esc(pointLabel(charts[id],last)))+'</div></div>';
 }
 
 function pointLabel(chart, i) {
@@ -134,12 +134,21 @@ function showPoint(el, index, reveal=false) {
  el.dataset.index=i;
  marker.setAttribute('transform','translate('+chart.x(i)+' 0)');
  marker.querySelector('circle').setAttribute('cy',chart.y(+chart.rows[i].value));
- el.querySelector('.chart-note').textContent=pointLabel(chart,i);
  if(reveal&&chart.opts.allDates&&el.scrollWidth>el.clientWidth){
   const x=chart.x(i), margin=22;
   if(x-margin<el.scrollLeft)el.scrollLeft=x-margin;
   else if(x+margin>el.scrollLeft+el.clientWidth)el.scrollLeft=x+margin-el.clientWidth;
  }
+ const note=el.querySelector('.chart-note');
+ if(!chart.opts.floatingNote){note.textContent=pointLabel(chart,i);return;}
+ const row=chart.rows[i];
+ note.firstElementChild.textContent=row.date;
+ note.lastElementChild.textContent=chart.opts.label+' '+fmt(row.value)+' '+chart.opts.unit;
+ if(!el.hasAttribute('data-inspecting'))return;
+ const x=chart.x(i), y=chart.y(row.value)*el.querySelector('svg').clientHeight/(chart.opts.height||180);
+ const min=el.scrollLeft+4, max=el.scrollLeft+el.clientWidth-note.offsetWidth-4;
+ note.style.left=Math.max(min,Math.min(max,x+12<=max?x+12:x-note.offsetWidth-12))+'px';
+ note.style.top=Math.max(4,Math.min(el.clientHeight-note.offsetHeight-4,y+12))+'px';
 }
 
 const chartSizer = new ResizeObserver(items => { for (const item of items) drawChart(item.target); });
@@ -152,14 +161,46 @@ function chartPointer(event) {
  if (!svg) return;
  const el=svg.parentElement, chart=charts[Number(el.dataset.chart)];
  if (!chart?.width) return;
+ if(chart.opts.floatingNote){
+  if(el.closest('.hide-amount')||!event.isPrimary)return;
+  if(event.pointerType==='touch'&&event.type==='pointerdown'){
+   svg.setPointerCapture(event.pointerId);
+   chart.dragX=event.clientX;
+   chart.dragScroll=el.scrollLeft;
+  }
+  el.setAttribute('data-inspecting','');
+  if(event.pointerType==='touch'&&event.type==='pointermove'){
+   const bounds=el.getBoundingClientRect(), travel=el.scrollWidth-el.clientWidth;
+   if(event.clientX<=bounds.left+16)el.scrollLeft=0;
+   else if(event.clientX>=bounds.right-16)el.scrollLeft=travel;
+   else el.scrollLeft=chart.dragScroll+(event.clientX-chart.dragX)*travel/el.clientWidth;
+  }
+ }
  const local = event.clientX - svg.getBoundingClientRect().left;
  showPoint(el, Math.floor((local-chart.left)/(chart.right-chart.left)*chart.rows.length));
 }
 content.addEventListener('pointerdown',chartPointer);
 content.addEventListener('pointermove',chartPointer);
+content.addEventListener('pointerout',e=>{
+ const el=e.target.closest('.floating-note');
+ if(el&&e.pointerType!=='touch'&&!el.contains(e.relatedTarget))el.removeAttribute('data-inspecting');
+});
+document.addEventListener('pointerdown',e=>{
+ for(const el of content.querySelectorAll('.floating-note[data-inspecting]')){
+  if(!el.contains(e.target))el.removeAttribute('data-inspecting');
+ }
+});
+content.addEventListener('focusout',e=>e.target.closest('.floating-note')?.removeAttribute('data-inspecting'));
+content.addEventListener('pointercancel',e=>e.target.closest('.floating-note')?.removeAttribute('data-inspecting'));
 content.addEventListener('keydown', e => {
+ const floating=e.target.closest('.floating-note');
+ if(floating){
+  if(e.key==='Escape'){floating.removeAttribute('data-inspecting');return;}
+  if(floating.closest('.hide-amount'))return;
+ }
  if (!e.target.matches('.chart') || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
  e.preventDefault();
+ floating?.setAttribute('data-inspecting','');
  const el=e.target.parentElement, last=charts[Number(el.dataset.chart)].rows.length-1;
  const i=Number(el.dataset.index);
  showPoint(el, {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:last}[e.key],true);
