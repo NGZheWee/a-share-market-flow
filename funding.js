@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={range:'近一年',trend:'融资余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
+const fundingControls={marginBalanceRange:12,marginFlowRange:3,trend:'两融余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -53,7 +53,7 @@ function flowStreak(rows,key){
 }
 function sDate(s){return (s||'').slice(0,10);}
 function fundStats(items){return '<div class="summary fund-stats">'+items.map(([label,value,foot])=>metric(label,value,foot||'')).join('')+'</div>';}
-function fundPanel(title,body,date){return panel(title,body,date?esc(date):'');}
+function fundPanel(title,body,date,help=''){return panel(title,body,date?esc(date):'','',help);}
 function noFundData(msg){return empty(msg||'本期尚无可核数据。');}
 function disclosure(title,body){return '<details class="fund-detail"><summary>'+esc(title)+'</summary>'+body+'</details>';}
 function fundOptions(key,values,current){

@@ -115,10 +115,11 @@ function drawChart(svg) {
  for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'class="ref-'+esc(ref.key)+'" '+referenceStroke(ref));
  const ticks = opts.allDates?rows.length:Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
  const indices=new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/Math.max(1,ticks-1))));
+ const dateOffset=opts.yearTicks&&rows[0].date.slice(0,4)!==rows.at(-1).date.slice(0,4)?2:5;
  for (const i of indices) {
   const position=verticalDates?'transform="translate('+coord(x(i))+','+(bottom+5)+') rotate(-90)" y="4" text-anchor="end"':
    'x="'+coord(x(i))+'" y="'+(h-4)+'" text-anchor="middle"';
-  svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(5))+'</text>';
+  svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(dateOffset))+'</text>';
  }
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.innerHTML = svgBody+'<g class="point" aria-hidden="true">'+line(0,top,0,bottom,'stroke="#596b84" stroke-dasharray="3 3"')+
