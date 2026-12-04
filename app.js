@@ -97,10 +97,11 @@ function groupSources(arr){return (arr||[]).map(s=>typeof s==='string'?link('原
 function grade(row){return row.visibility?.[state.view]||'unverified';}
 function labelTiming(r){const g=grade(r);if(g==='pending')return '待披露';if(g==='unverified')return '历史回查 · 披露时刻未核';return r.evidenceTime?String(r.evidenceTime).slice(5,16).replace('T',' '):'已披露';}
 
+state.fundMode='';
 const defaults = {...state};
 const routeFields = {
  market:{index:'selectedIndex'},
- funds:{}, industry:{industry:'industryCode',sort:'industrySort',desc:'industryDescending'},
+ funds:{edition:'fundMode'}, industry:{industry:'industryCode',sort:'industrySort',desc:'industryDescending'},
  etf:{asset:'etfCategory',group:'etfSubgroup',q:'etfQuery',sort:'etfSort',desc:'etfDescending',code:'etfCode',mode:'etfMode',p:'etfPage'},
  themes:{theme:'theme'},short:{board:'board',direction:'direction',streak:'streak',cohort:'cohortFilter'},
  sources:{},
@@ -187,7 +188,8 @@ function render() {
  closeInfo();
  const pages={market:marketPage,funds:fundsPage,etf:etfPage,industry:industryPage,themes:themesPage,short:shortPage,sources:sourcesPage};
  charts=[];
- content.innerHTML=dailyEdition?dailyPage():pages[state.page]();
+ content.innerHTML=state.page==='funds'?fundingWorkspace():dailyEdition?dailyPage():pages[state.page]();
+ if(state.page==='sources')content.querySelector('#step-catalog')?.insertAdjacentHTML('beforeend',fundingSources());
  if(!dailyEdition&&state.page==='industry')content.insertAdjacentHTML('beforeend',styleSection(data.styles));
  renderBook();
  mountCharts();
@@ -246,6 +248,7 @@ async function navigate() {
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{
   let incoming=await loadPage(state.page,state.view);
+  if(state.page==='funds')incoming=await withFunding(incoming,state.view);
   if(['market','sources'].includes(state.page))incoming=await withMarketReview(incoming);
   if(state.page==='market')incoming={...incoming,distribution:await loadDistribution(incoming)};
   if (step!==navigationId) return;

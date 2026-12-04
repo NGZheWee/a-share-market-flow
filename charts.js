@@ -54,7 +54,8 @@ function plot(series, opts = {}) {
 
 function pointLabel(chart, i) {
  const {rows,opts} = chart;
- return rows[i].date+'　'+(opts.label || '')+' '+fmt(rows[i].value,opts.precision ?? 2)+' '+(opts.unit || '');
+ const overlays=(opts.lines||[]).filter(line=>num(rows[i][line.key])).map(line=>line.label+' '+fmt(rows[i][line.key])+' '+(opts.unit||''));
+ return [rows[i].date,(opts.label||'')+' '+fmt(rows[i].value,opts.precision??2)+' '+(opts.unit||''),...overlays,rows[i].tip].filter(Boolean).join('　');
 }
 
 function referenceStroke(ref) {
@@ -68,7 +69,8 @@ function drawChart(svg) {
  if (!w || (chart.width === w && svg.childElementCount)) return;
  chart.width = w;
  const {rows,opts} = chart, h = opts.height || 180, refs = (opts.refs || []).filter(r => num(r.value));
- const values = [...rows.map(p => +p.value), ...refs.map(r => +r.value)];
+ const values = [...rows.map(p => +p.value), ...refs.map(r => +r.value),
+  ...(opts.lines||[]).flatMap(line=>rows.filter(r=>num(r[line.key])).map(r=>Number(r[line.key])))];
  let lo = Math.min(...values), hi = Math.max(...values);
  if (opts.bars) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
  else {const pad = (hi-lo)*.08 || Math.max(.001, Math.abs(hi)*.01); lo -= pad; hi += pad;}
@@ -97,6 +99,18 @@ function drawChart(svg) {
  } else {
   const path = rows.map((p,i)=>(i?'L':'M')+coord(x(i))+' '+coord(y(+p.value))).join(' ');
   svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
+ }
+ for(const overlay of opts.lines||[]){
+  let move=true,path='';
+  rows.forEach((r,i)=>{if(!num(r[overlay.key])){move=true;return;}path+=(move?'M':'L')+coord(x(i))+' '+coord(y(r[overlay.key]));move=false;});
+  svgBody+='<path d="'+path+'" fill="none" stroke="'+esc(overlay.color)+'" stroke-width="1.8"/>';
+ }
+ if(opts.extrema&&rows.length>1){
+  for(const [name,prefer] of [['高',(a,b)=>a>b],['低',(a,b)=>a<b]]){
+   const i=rows.reduce((best,r,j)=>prefer(r.value,rows[best].value)?j:best,0),cx=x(i),cy=y(rows[i].value);
+   const dx=cx>right-36?-12:9,dy=name==='高'?12:-5;
+   svgBody+='<circle cx="'+coord(cx)+'" cy="'+coord(cy)+'" r="3" fill="#315c9f"/><text x="'+coord(cx+dx)+'" y="'+coord(cy+dy)+'">'+name+'</text>';
+  }
  }
  for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'class="ref-'+esc(ref.key)+'" '+referenceStroke(ref));
  const ticks = opts.allDates?rows.length:Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
