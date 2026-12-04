@@ -58,7 +58,7 @@ function globalTimingHelp(equity,items){
  }
  const bullets=rules.filter(([, ,members])=>members.length).map(([name,rule,members])=>{
   const heading='<summary><b>'+esc(name)+'</b><span>'+esc(rule)+'</span></summary>';
-  const table='<table aria-label="'+esc(name)+'行情时间"><caption>北京时间</caption><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
+  const table='<table aria-label="'+esc(name)+'行情时间"><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
    members.map(detailRow).join('')+'</tbody></table>';
   return '<li><details>'+heading+table+'</details></li>';
  }).join('');
