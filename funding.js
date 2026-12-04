@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={trend:'两融余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
+const fundingControls={period:1,asset:'境内股票',etfRange:20,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -122,8 +122,7 @@ content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');
  if(!button)return;
  const key=button.dataset.fundControl,val=button.dataset.value;
- if(key==='buy'||key==='repay')fundingControls[key]=!fundingControls[key];
- else fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
+ fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
  const layout=captureLayout();
  render();
  restoreLayout(layout);
