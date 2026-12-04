@@ -24,7 +24,9 @@ function fundEtfs(){
  const series=etfSeries(asset),stats=series.at(-1)||{};
  const meta=(stats.valid??0)+' / '+(stats.total??0)+' 只可估';
  const controls=fundOptions('asset',['境内股票','跨境','债券','货币','商品','跨市场股票'],asset);
- let out=fundPanel('配置概况',controls+fundStats([['估算净申赎（亿元）',colored(stats.net),meta],['近5日（亿元）',colored(runSum(series,'net',5))],['近20日（亿元）',colored(runSum(series,'net',20))],['净申购 / 净赎回',stats.plus+' / '+stats.minus+' 只']]),last.date);
+ const movements=etfByGroup(rs,r=>r.category).filter(g=>num(g.net)&&g.net!==0).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
+ const lead=asset==='境内股票'&&movements.length?'<p class="fund-reading">'+esc(movements[0].name)+' ETF 的净申赎金额最大，估算净'+(movements[0].net>0?'申购 ':'赎回 ')+fmt(Math.abs(movements[0].net))+' 亿元。</p>':'';
+ let out=fundPanel('配置概况',controls+lead+fundStats([['估算净申赎（亿元）',colored(stats.net),meta],['近5日（亿元）',colored(runSum(series,'net',5))],['近20日（亿元）',colored(runSum(series,'net',20))],['净申购 / 净赎回',(stats.plus??'—')+' / '+(stats.minus??'—')+' 只']]),last.date);
  if(series.length&&series.length<20)out+=note('已归档 '+series.length+' 个交易日；累计值在对应窗口齐全后显示。');
  const sel=series.slice(-fundingControls.flowRange);
  const byDay=days.map(h=>({date:h.date,...Object.fromEntries(['宽基','行业主题','风格策略'].map(g=>[g,validSum(h.products.filter(r=>r.category===g),'estimatedFlow')]))}));
@@ -71,7 +73,9 @@ function fundConnect(){
    date:sDate(r.HOLD_DATE),channel:names[r.MUTUAL_TYPE]||side,shares:r.HOLD_SHARES,delta:r.HOLD_SHARES_CHANGE,
    cap:num(r.HOLD_MARKET_CAP)?r.HOLD_MARKET_CAP/1e8:null,capChange:num(r.capChange)?r.capChange/1e8:null}));
   const channelTable=table(south?['通道','买入','卖出','净买入','成交额（亿港元）']:['通道','成交额（亿元人民币）'],current.map(r=>row(south?[esc(r.channel),fmt(r.buy),fmt(r.sell),colored(r.net),fmt(r.turnover)]:[esc(r.channel),fmt(r.turnover)])).join(''));
-  out+=fundPanel(side+'交易',fundStats(items)+fchart(h,key,side+(south?'净买入':'成交额'),{bars:true,signedBars:south,unit})+channelTable+
+  const change=delta(last[key],h.at(-2)?.[key]);
+  const lead=num(change)&&change!==0?'<p class="fund-reading">'+side+(south?'净买入':'成交额')+'较上次交易'+(change>0?'增加 ':'减少 ')+fmt(Math.abs(change))+' '+unit+'。</p>':'';
+  out+=fundPanel(side+'交易',lead+fundStats(items)+fchart(h,key,side+(south?'净买入':'成交额'),{bars:true,signedBars:south,unit})+channelTable+
    (active.length?disclosure('活跃证券 · 各通道成交前十',table(['通道','证券','成交额（'+unit+'）',...(south?['净买入']:[])],active.map(r=>row([esc(names[r.MUTUAL_TYPE]),esc(r.SECURITY_NAME),fmt(r.DEAL_AMT/1e8),...(south?[colored(num(r.NET_BUY_AMT)?r.NET_BUY_AMT/1e8:null)]:[])])).join(''))):''),last.date||data.tradeDate);
   if(holdings.length)out+=fundPanel(side+'持仓观察',fundList('connectHold'+side,holdings,[['name','证券'],['code','代码'],['channel','通道'],['shares','持股数（股）',v=>fmt(v,0)],['delta','数量变化（股）',v=>colored(v,'',0)],['cap','市值（'+unit+'）',money],['capChange','市值变化',v=>colored(v)]],null,'cap'),
    (rev[side][0].previousDate?rev[side][0].previousDate+' → ':'')+holdings[0].date);
@@ -97,7 +101,9 @@ function fundEquity(){
  const rev=research(),{issues,unlocks,holders,repurchases}=equityRecords(),sessions=rev.sessions||[],day=data.tradeDate;
  const first5=unlocks.filter(r=>sessions.slice(0,5).includes(r.date)),first20=unlocks.filter(r=>sessions.includes(r.date));
  const days=Map.groupBy(unlocks,r=>r.date);
- let out=fundPanel('近期供给日历',fundStats([['未来5个交易日解禁（亿元）',fmt(sessions.length>=5?validSum(first5,'amount'):null),first5.length+' 项'],['未来20个交易日解禁（亿元）',fmt(sessions.length===20?validSum(first20,'amount'):null),first20.length+' 项']])+
+ const peak=[...days].map(([date,rs])=>({date,amount:validSum(rs,'amount')})).filter(r=>num(r.amount)).sort((a,b)=>b.amount-a.amount)[0];
+ const lead=peak?'<p class="fund-reading">未来20个交易日中，已披露解禁规模最大的是 '+esc(peak.date)+'，预计 '+fmt(peak.amount)+' 亿元。</p>':'';
+ let out=fundPanel('近期供给日历',lead+fundStats([['未来5个交易日解禁（亿元）',fmt(sessions.length>=5?validSum(first5,'amount'):null),sessions.length?first5.length+' 项':''],['未来20个交易日解禁（亿元）',fmt(sessions.length===20?validSum(first20,'amount'):null),sessions.length?first20.length+' 项':'']])+
   (days.size?fchart([...days].map(([date,rs])=>({date,v:validSum(rs,'amount')})),'v','预计解禁市值',{bars:true}):''),day);
  const c=[['name','公司'],['date','日期']];
  const batches=Map.groupBy(rev.executions||[],r=>sDate(r.TDATE));
