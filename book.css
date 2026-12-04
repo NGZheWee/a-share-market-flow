@@ -395,25 +395,14 @@ main[data-page="market"] + .info-popover {
   .global-timing thead th { font-size: 12px; color: #53667b; font-weight: 600; }
   .global-timing :is(td,th) { padding: 4px; }
   .market-clock-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
-  .market-clock { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
-  .market-clock dt { color: #53667b; }
-  .market-clock dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .market-editions { margin-top: 12px; font-size: inherit; font-variant-numeric: tabular-nums; }
-  .market-editions :is(th,td) { padding: 4px 0 4px 8px; border: 0; }
-  .market-editions :is(th,td):first-child { padding-inline-start: 0; text-align: left; }
-  .market-editions th { position: static; background: transparent; font-size: inherit; font-weight: 400; color: #53667b; }
-  .market-editions tr[aria-current] th { color: var(--book-ink); font-weight: 650; }
+  .market-clock { font-size: inherit; font-variant-numeric: tabular-nums; }
+  .market-clock :is(th,td) { padding: 4px 0 4px 12px; border: 0; }
+  .market-clock :is(th,td):first-child { padding-inline-start: 0; }
+  .market-clock th { position: static; background: transparent; font-size: inherit; font-weight: 400; color: #53667b; }
   :is(.market-schedule,.market-missing) { margin: 12px 0 0; border-top: 1px solid var(--rule); padding-top: 12px; color: #53667b; }
   .market-missing { padding-inline-start: 18px; }
   .market-missing li + li { margin-top: 4px; }
   .market-missing li::marker { color: #916200; }
-}
-.info-popover:has(.market-editions) {
-  width: min(392px, calc(100vw - 20px));
-  max-width: none;
-}
-@media (max-width: 360px) {
-  main[data-page="market"] + .info-popover .market-editions { font-size: 12px; }
 }
 @media (max-width: 800px) {
   main:is([data-page="market"],[data-page="funds"]) {
