@@ -44,15 +44,108 @@ function etfRanking(groups){
 function plot(series, opts = {}) {
  const rows = series.filter(p => num(p.value));
  if (!rows.length) return empty('暂无可核走势。');
- const id = charts.push({rows, opts}) - 1;
- const last = rows.length - 1;
+ const chart={rows,opts};
+ if(opts.rangeStart&&rows.length>1){
+  const start=Math.max(0,rows.findIndex(row=>row.date>=opts.rangeStart));
+  chart.range={rows,start,end:rows.length-1};
+  chart.rows=rows.slice(start);
+ }
+ const id=charts.push(chart)-1,last=chart.rows.length-1;
  const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
  const floatingLabels=opts.floatingNote?'<time></time><span></span>'+
   (opts.lines||[]).map(line=>'<span class="chart-overlay-label" style="--point-color:'+esc(line.color)+'"></span>').join(''):'';
  return '<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
   esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
-  '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?floatingLabels:esc(pointLabel(charts[id],last)))+'</div></div>';
+  '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?floatingLabels:esc(pointLabel(chart,last)))+'</div></div>'+
+  (chart.range?chartNavigator(id,chart):'');
 }
+
+function chartNavigator(id,chart){
+ const {rows,start,end}=chart.range,last=rows.length-1;
+ const values=rows.map(r=>Number(r.value)),min=Math.min(...values),span=Math.max(...values)-min||1;
+ const path=values.map((v,i)=>(i?'L':'M')+(i/last*500).toFixed(1)+' '+(22-(v-min)/span*20).toFixed(1)).join(' ');
+ const handle=(part,label)=>'<button type="button" class="chart-nav-handle" data-range-edge="'+part+
+  '" role="slider" aria-label="'+esc(chart.opts.title+' '+label)+'"></button>';
+ return '<div class="chart-navigator" data-chart-navigator="'+id+'"><div class="chart-nav-track">'+
+  '<svg viewBox="0 0 500 24" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>'+
+  '<button type="button" class="chart-nav-window" aria-label="'+esc(chart.opts.title+' 平移日期范围')+'"></button>'+
+  handle('start','起始日期')+handle('end','结束日期')+'</div>'+
+  '<div class="chart-nav-dates"><time>'+esc(rows[start].date)+'</time><time>'+esc(rows[end].date)+'</time></div></div>';
+}
+
+function syncChartNavigator(nav,chart){
+ const {rows,start,end}=chart.range,last=rows.length-1;
+ nav.style.setProperty('--range-start',start/last*100+'%');
+ nav.style.setProperty('--range-end',end/last*100+'%');
+ for(const edge of nav.querySelectorAll('[data-range-edge]')){
+  const first=edge.dataset.rangeEdge==='start',index=first?start:end;
+  edge.setAttribute('aria-valuemin',first?0:start+1);
+  edge.setAttribute('aria-valuemax',first?end-1:last);
+  edge.setAttribute('aria-valuenow',index);
+  edge.setAttribute('aria-valuetext',rows[index].date);
+ }
+ const [from,to]=nav.querySelectorAll('time');
+ from.textContent=rows[start].date;
+ to.textContent=rows[end].date;
+}
+
+function setChartRange(nav,start,end){
+ const chart=charts[Number(nav.dataset.chartNavigator)],range=chart.range;
+ if(range.start===start&&range.end===end)return;
+ Object.assign(range,{start,end});
+ chart.rows=range.rows.slice(start,end+1);
+ const wrap=nav.previousElementSibling;
+ wrap.removeAttribute('data-inspecting');
+ wrap.dataset.index=chart.rows.length-1;
+ chart.width=0;
+ drawChart(wrap.querySelector('.chart'));
+ syncChartNavigator(nav,chart);
+}
+
+function shiftChartRange(nav,start,end,offset){
+ const {rows}=charts[Number(nav.dataset.chartNavigator)].range;
+ const movement=Math.max(-start,Math.min(rows.length-1-end,offset));
+ setChartRange(nav,start+movement,end+movement);
+}
+
+let navigatorDrag;
+content.addEventListener('pointerdown',event=>{
+ const track=event.target.closest('.chart-nav-track');
+ if(!track||!event.isPrimary||event.button!==0)return;
+ const nav=track.closest('.chart-navigator'),{start,end,rows}=charts[Number(nav.dataset.chartNavigator)].range;
+ const part=event.target.dataset.rangeEdge;
+ const {left,width}=track.getBoundingClientRect();
+ const index=(event.clientX-left)/width*(rows.length-1);
+ if(!part&&!event.target.closest('.chart-nav-window')){
+  shiftChartRange(nav,start,end,Math.round(index-(start+end)/2));
+  return;
+ }
+ navigatorDrag={nav,start,end,part,index,left,width,last:rows.length-1,id:event.pointerId};
+ track.setPointerCapture(event.pointerId);
+});
+content.addEventListener('pointermove',event=>{
+ const drag=navigatorDrag;
+ if(!drag||event.pointerId!==drag.id)return;
+ const {nav,start,end,part,index,left,width,last}=drag;
+ const offset=Math.round((event.clientX-left)/width*last-index);
+ if(part==='start')setChartRange(nav,Math.max(0,Math.min(end-1,start+offset)),end);
+ else if(part==='end')setChartRange(nav,start,Math.max(start+1,Math.min(last,end+offset)));
+ else shiftChartRange(nav,start,end,offset);
+});
+for(const eventName of ['pointerup','pointercancel','lostpointercapture'])content.addEventListener(eventName,event=>{
+ if(event.pointerId===navigatorDrag?.id)navigatorDrag=null;
+});
+content.addEventListener('keydown',event=>{
+ const nav=event.target.closest('.chart-navigator');
+ if(!nav||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ const {start,end,rows}=charts[Number(nav.dataset.chartNavigator)].range,last=rows.length-1;
+ const offset={ArrowLeft:-1,ArrowRight:1,Home:-last,End:last}[event.key];
+ const edge=event.target.dataset.rangeEdge;
+ if(edge==='start')setChartRange(nav,Math.max(0,Math.min(end-1,start+offset)),end);
+ else if(edge==='end')setChartRange(nav,start,Math.max(start+1,Math.min(last,end+offset)));
+ else shiftChartRange(nav,start,end,offset);
+});
 
 function pointLabel(chart, i) {
  const {rows,opts} = chart;
@@ -179,6 +272,7 @@ const chartSizer = new ResizeObserver(items => { for (const item of items) drawC
 function mountCharts() {
  chartSizer.disconnect();
  content.querySelectorAll('.chart').forEach(svg => {drawChart(svg); chartSizer.observe(svg);});
+ content.querySelectorAll('.chart-navigator').forEach(nav=>syncChartNavigator(nav,charts[Number(nav.dataset.chartNavigator)]));
 }
 function chartPointer(event) {
  const svg = event.target.closest('.chart');
