@@ -141,11 +141,9 @@ function marketTimingWarnings(snapshot,calendar,latest,now){
 function renderMarketTiming(){
  const current=document.getElementById('market-timing');
  const stamp=data.marketReview?.at||data.observedAt||data.cutoff, clock=beijingParts(stamp);
- const day=data.tradeDate, date=clock&&beijingDay(clock);
- const time=clock?((date===day?'':shortDay(date)+' ')+clock.hour+':'+clock.minute):'未记录';
+ const updatedAt=clock?'<time datetime="'+esc(stamp)+'">'+beijingDay(clock)+' '+clock.hour+':'+clock.minute+'</time>':'未记录';
  const warnings=marketTimingWarnings(data,marketCalendar,!new URLSearchParams(location.search).get('issue'),Date.now());
- const dl='<dl class="market-clock"><dt>复盘交易日</dt><dd>'+esc(day)+'</dd><dt>'+
-  (data.marketReview?'复核时间':data.exampleOnly?'范例截止':'快照时间')+'</dt><dd>'+esc(time)+'</dd></dl>';
+ const dl='<dl class="market-clock"><dt>'+(data.exampleOnly?'范例截止':'最近更新')+'</dt><dd>'+updatedAt+'</dd></dl>';
  const schedule='<p class="market-schedule">交易日 18:00 更新盘后，18:35 检查并补缺。</p>';
  const notice=warnings.length?'<ul class="market-missing">'+warnings.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'';
  const body='<h2 class="market-clock-title">数据时点</h2>'+dl+schedule+notice;
