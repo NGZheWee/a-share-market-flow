@@ -92,7 +92,7 @@ function drawChart(svg) {
   svgBody += rows.map((p,i) => {
    const value = +p.value;
    if (value === 0) return '';
-   const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') : (i===rows.length-1 ? '#284f91' : '#92abc9');
+   const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') : (i===rows.length-1 ? '#284f91' : 'var(--volume-bar,#92abc9)');
    return '<rect x="'+coord(x(i)-step*.33)+'" y="'+coord(Math.min(y(value),y(0)))+'" width="'+coord(step*.66)+'" height="'+coord(Math.abs(y(value)-y(0)))+'" fill="'+color+'"/>';
   }).join('');
   if (lo < 0 && hi > 0) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
