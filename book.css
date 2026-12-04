@@ -244,7 +244,7 @@ main[data-page="market"] {
   color: var(--book-ink);
   font-variant-numeric: lining-nums tabular-nums;
 
-  .heading { margin: var(--section-space) 0 var(--module-space); }
+  .heading { margin: var(--section-space) 0; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; }
   .reading-step {
     display: grid;
