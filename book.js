@@ -40,7 +40,7 @@ function navLinks(nav, links){
  links.forEach(({page,id,number,title,pageStart},i)=>{
   const a=nav.children[i]||nav.appendChild(document.createElement('a'));
   a.dataset.page=page;
-  a.setAttribute('href',id&&!pageStart?sectionLink(page,id,page===state.page?state:defaults):routeHash(page,state.view,defaults));
+  a.setAttribute('href',id&&!pageStart?sectionLink(page,id,page===state.page?state:defaults):routeHash(page,chapterView(page),defaults));
   a.toggleAttribute('data-page-start',Boolean(pageStart));
   if(id){a.dataset.section=id;a.dataset.sectionPage=page;}
   if(a.textContent!==(number?number+' ':'')+title){

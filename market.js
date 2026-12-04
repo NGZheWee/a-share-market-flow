@@ -97,32 +97,9 @@ function volume(m){
 function sizeAndCounts(size,counts){
  return '<div class="split size-and-counts">'+size+counts+'</div>';
 }
-let reviewIndex;
-async function withMarketReview(snapshot){
- const url=document.querySelector('meta[name="market-reviews"]').content;
- reviewIndex??=fetchJSON(url).catch(error=>{reviewIndex=null;throw error;});
- const digest=(await reviewIndex)[snapshot.tradeDate];
- if(!digest)return snapshot;
- const file='data/market-reviews/'+snapshot.tradeDate+'.json?v='+digest;
- if(!snapshots.has(file))snapshots.set(file,fetchJSON(file).catch(error=>{snapshots.delete(file);throw error;}));
- const review=await snapshots.get(file);
- if(review.tradeDate!==snapshot.tradeDate)throw Error('市场复核交易日不符');
- const reviewed=new Map(review.sections.map(s=>[s.id,s]));
- const remaining=(snapshot.sections||[]).filter(s=>!reviewed.has(s.id));
- return {...snapshot,marketReview:{file,at:review.reviewedAt},sections:[...review.sections,...remaining]};
-}
 function reviewDownload(){
- return data.marketReview?'<a href="'+esc(data.marketReview.file)+'" download>市场全貌复核数据 JSON</a>':'';
-}
-let distributionHistory;
-async function loadDistribution(snapshot){
- const section=snapshot.sections?.find(s=>s.id==='market-distribution'&&s.date===snapshot.tradeDate);
- if(section?.rows.length)return section;
- const url=document.querySelector('meta[name="distribution-history"]').content;
- try{
-  distributionHistory??=fetchJSON(url).catch(error=>{distributionHistory=null;throw error;});
-  return (await distributionHistory)[snapshot.tradeDate]||section;
- }catch{return section;}
+ const url=marketReviewEntry()?.file;
+ return url?'<a href="'+esc(url)+'" download>市场全貌复核数据 JSON</a>':'';
 }
 
 function limitCounts(boards){
@@ -192,6 +169,7 @@ function distributionPanel(section,fallback){
  return panel('涨跌幅分布',body,'','market-counts');
 }
 function marketPage(){
+ if(data.sections)return dailyPage();
  const m=data.market;
  const external=renderGlobalPanels(data.marketReview?data.sections:data.global?.sections||[]);
  const indices=data.marketReview?dailyMarketHeight(data.sections):

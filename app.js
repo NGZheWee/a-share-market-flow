@@ -110,10 +110,16 @@ const layouts = new Map();
 let lastRoute = null;
 let manifestPromise;
 let detailOrigin;
+let lastMarketView;
+function chapterView(page){
+ return page==='market'&&state.page!=='market'?(lastMarketView||marketDefaultView()):state.view;
+}
 
 function routeHash(page, view, values = state) {
+ if(page==='market'&&state.page!=='market'&&values===defaults&&!lastMarketView)return '#market';
  const params = new URLSearchParams();
- const defaultView=preferredView();
+ if(view==='review'&&page!=='market')view=preferredView();
+ const defaultView=page==='market'?marketDefaultView():preferredView();
  if(!dailyEdition||new URLSearchParams(location.search).has('issue')||view!==defaultView)params.set('view',view);
  if(values.section)params.set('at',values.section);
  for (const [param, field] of Object.entries(routeFields[page])) {
@@ -126,8 +132,9 @@ function routeHash(page, view, values = state) {
 function parseRoute() {
  const [name,...parts]=location.hash.slice(1).split('&');
  const page=Object.hasOwn(PAGES,name)?name:'market', params=new URLSearchParams(parts.join('&'));
- const v=params.get('view') || (!dailyEdition && sessionStorage.getItem('flow-view'));
- const view=hasView(v)?v:preferredView(), result={...defaults,page,view,section:params.get('at')||''};
+ const v=params.get('view') || (page!=='market'&&!dailyEdition&&sessionStorage.getItem('flow-view'));
+ const view=page==='market'&&v==='review'&&marketReviewEntry()?'review':hasView(v)?v:page==='market'?marketDefaultView():preferredView();
+ const result={...defaults,page,view,section:params.get('at')||''};
  for (const [param,field] of Object.entries(routeFields[page])) {
   if (!params.has(param)) continue;
   const text=params.get(param).slice(0,180);
@@ -178,10 +185,15 @@ function restoreLayout(layout) {
  window.scrollTo(0,layout.y);
 }
 function updateHeading() {
+ document.getElementById('market-timing')?.remove();
  document.getElementById('main').dataset.page=state.page;
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();
+ const options=Object.keys(observationLabels).filter(hasView).map(v=>new Option(observationLabels[v]+(state.page==='market'?'原版':''),v));
+ if(state.page==='market'&&marketReviewEntry())options.push(new Option('复核版','review'));
+ viewSelect.replaceChildren(...options);
+ viewSelect.hidden=options.length<2;
  viewSelect.value=state.view;
 }
 function render() {
@@ -193,6 +205,7 @@ function render() {
  if(!dailyEdition&&state.page==='industry')content.insertAdjacentHTML('beforeend',styleSection(data.styles));
  renderBook();
  mountCharts();
+ if(state.page==='market')renderMarketTiming();
 }
 async function fetchJSON(url,options) {
  const res=await fetch(url,options);
@@ -230,6 +243,7 @@ async function navigate() {
  const step=++navigationId, oldPage=state.page, oldSection=state.section, oldTarget=state.etfCode||state.industryCode||state.selectedIndex||state.theme, oldLayout=data?captureLayout():null;
  try{
   await initializeIssues();
+  if(['market','sources'].includes(location.hash.slice(1).split('&')[0]||'market'))await initializeMarketTiming();
  }catch(e){
   if(step===navigationId)showIssueError(e);
   return;
@@ -238,6 +252,7 @@ async function navigate() {
  if (lastRoute && oldLayout) layouts.set(lastRoute,oldLayout);
  const requested=parseRoute();
  Object.assign(state,requested);
+ if(state.page==='market')lastMarketView=state.view;
  if(!dailyEdition)sessionStorage.setItem('flow-view',state.view);
  updateHeading();
  const route=routeHash(state.page,state.view), saved=layouts.get(route);
@@ -247,10 +262,8 @@ async function navigate() {
  data=null;
  content.innerHTML='<p class="loading" role="status">正在读取'+esc(PAGES[state.page])+'…</p>';
  try{
-  let incoming=await loadPage(state.page,state.view);
+  let incoming=state.page==='market'?await loadMarketEdition(state.view):await loadPage(state.page,state.view);
   if(state.page==='funds')incoming=await withFunding(incoming,state.view);
-  if(['market','sources'].includes(state.page))incoming=await withMarketReview(incoming);
-  if(state.page==='market')incoming={...incoming,distribution:await loadDistribution(incoming)};
   if (step!==navigationId) return;
   data=incoming; render();
   if (state.section && state.section!==oldSection && document.getElementById('step-'+state.section)) focusObject('step-'+state.section,false,'start');
@@ -328,7 +341,7 @@ document.addEventListener('click',e=>{
  if(nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
   const page=nav.dataset.page||'market';
-  const route=routeHash(page,state.view,defaults);
+  const route=routeHash(page,chapterView(page),defaults);
   if (location.hash===route) window.scrollTo(0,0); else location.hash=route;
   return;
  }

@@ -49,9 +49,6 @@ async function chooseIssue(){
   if(!dailyEdition)throw Error('没有发布所选交易日');
   issueViews=dailyEdition.views;
  }
- const views=Object.keys(observationLabels).filter(hasView);
- viewSelect.replaceChildren(...views.map(view=>new Option(observationLabels[view],view)));
- viewSelect.hidden=views.length<2;
  issueSelect.value=!requested&&items.length?'':chosen;
 }
 
@@ -83,8 +80,8 @@ function dailyFile(view,entry){
  if(typeof file!=='string'||!file.startsWith(prefix)||!suffix.test(file.slice(prefix.length)))throw Error('每日快照路径异常');
  return 'data/daily/'+file+'?v='+encodeURIComponent(entry.sha256);
 }
-async function loadDailySnapshot(view){
- const entry=dailyEdition.views[view], url=dailyFile(view,entry);
+async function loadDailySnapshot(view,entry=dailyEdition.views[view]){
+ const url=dailyFile(view,entry);
  if(!snapshots.has(url)){
   snapshots.set(url,fetchJSON(url).then(s=>{
    if(s.tradeDate!==dailyEdition.tradeDate||s.view!==view||s.observedAt!==entry.observedAt||!Array.isArray(s.sections))throw Error('每日快照与清单不一致');
@@ -377,8 +374,8 @@ function dailyPage(){
  if(state.page==='market'){
   // Archived snapshots use the former section grouping. Arrange them by stable dataset ID.
   const turnover=sections.find(s=>s.id==='market-turnover');
-  const missing=()=>panel('本期数据',empty('本期尚未取得该项数据。'));
-  return sectionBlock('external',renderGlobalPanels(sections)||missing())+
+  const missing=sec=>panel(marketTitles[sec],empty('本期尚未取得该项数据。'),'','global-'+(sec==='global-equity'?sec:'cross-market'));
+  return sectionBlock('external',renderGlobalPanels(sections)||globalPanelRow(['global-equity','global-cross'].map(missing)))+
    sectionBlock('indices',dailyMarketHeight(sections)+(turnover?dailySection(turnover):
     panel(marketTitles['market-turnover'],empty('本期尚未取得该项数据。'))));
  }

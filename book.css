@@ -244,7 +244,9 @@ main[data-page="market"] {
   color: var(--book-ink);
   font-variant-numeric: lining-nums tabular-nums;
 
-  .heading { margin: var(--section-space) 0; }
+  .heading { margin: var(--section-space) 0; justify-content: flex-start; gap: 8px; }
+  #market-timing { display: inline-flex; }
+  #market-timing.overdue .info-trigger { color: #916200; background: #fff3ce; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; }
   .reading-step {
     display: grid;
@@ -392,6 +394,11 @@ main[data-page="market"] + .info-popover {
   .global-timing li + li { margin-top: 8px; }
   .global-timing thead th { font-size: 12px; color: #53667b; font-weight: 600; }
   .global-timing :is(td,th) { padding: 4px; }
+  .market-clock { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+  .market-clock dt { color: #53667b; }
+  .market-clock dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .market-missing { margin: 8px 0 0; border-top: 1px solid var(--rule); padding: 8px 0 0 16px; }
+  .market-missing li::marker { color: #916200; }
 }
 @media (max-width: 800px) {
   main[data-page="market"] {
