@@ -168,12 +168,10 @@ function distributionPanel(section,fallback){
 }
 function marketPage(){
  const m=data.market;
- if(data.marketReview)return sectionBlock('external',renderGlobalPanels(data.sections))+
-  sectionBlock('indices',dailyMarketHeight(data.sections))+
-  sectionBlock('activity',volume(m));
- return sectionBlock('external',renderGlobalPanels(data.global?.sections||[]))+
-  sectionBlock('indices',pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth)))+
-  sectionBlock('activity',volume(m));
+ const external=renderGlobalPanels(data.marketReview?data.sections:data.global?.sections||[]);
+ const indices=data.marketReview?dailyMarketHeight(data.sections):
+  pairPanels(m)+sizeAndCounts(ladder(m),distributionPanel(data.distribution,m.breadth));
+ return sectionBlock('external',external)+sectionBlock('indices',indices+volume(m));
 }
 function tierName(streak){return Number(streak)===1?'首板':streak+' 板';}
 
@@ -238,9 +236,7 @@ function failedLimitPanel(m){
 
 function shortPage(){
  const m=data.market;
- if(data.marketReview)return sectionBlock('external',renderGlobalPanels(data.sections))+
-  sectionBlock('indices',dailyMarketHeight(data.sections))+
-  sectionBlock('activity',volume(m));
+ if(data.marketReview)return marketPage();
  return sectionBlock('ladder',closingLadder(m)+closingMembers(m))+
   sectionBlock('follow-through',previousCohort(m))+sectionBlock('failed',failedLimitPanel(m));
 }

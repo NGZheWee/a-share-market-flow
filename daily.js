@@ -376,11 +376,11 @@ function dailyPage(){
  const sections=data.sections.filter(s=>s.page===state.page&&s.id!=='market-exchanges');
  if(state.page==='market'){
   // Archived snapshots use the former section grouping. Arrange them by stable dataset ID.
-  const renderGroup=ids=>ids.map(id=>sections.find(s=>s.id===id)).filter(Boolean).map(dailySection);
+  const turnover=sections.find(s=>s.id==='market-turnover');
   const missing=()=>panel('本期数据',empty('本期尚未取得该项数据。'));
   return sectionBlock('external',renderGlobalPanels(sections)||missing())+
-   sectionBlock('indices',dailyMarketHeight(sections))+
-   sectionBlock('activity',renderGroup(['market-turnover']).join('')||missing());
+   sectionBlock('indices',dailyMarketHeight(sections)+(turnover?dailySection(turnover):
+    panel(marketTitles['market-turnover'],empty('本期尚未取得该项数据。'))));
  }
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
  return steps.map(([id])=>{
