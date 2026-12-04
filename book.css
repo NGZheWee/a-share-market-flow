@@ -470,7 +470,6 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .fund-options {display:inline-flex;margin:4px 12px 10px 0}
 .margin-chart-controls {display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
 .margin-chart-controls .fund-options {margin:0}
-.margin-flow-lines {display:flex;flex-wrap:wrap;gap:8px}
 .margin-legend {flex-wrap:wrap;gap:0 16px}
 .margin-legend .margin-buy {background:#315c9f}
 .margin-legend .margin-repay {background:#b27839}

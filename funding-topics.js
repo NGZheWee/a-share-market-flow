@@ -45,9 +45,7 @@ const pctText=v=>num(v)?fmt(v)+'%':'—';
 const marginCols=[['name','股票'],['code','代码'],['balance','融资余额',money],['net','当日净买入',v=>colored(v)],['net5','近5日',v=>colored(v)],['net20','近20日',v=>colored(v)],['ratio','余额 / 流通市值',pctText],['streak','连续方向¹',signedDays]];
 function delta(a,b){return num(a)&&num(b)?a-b:null;}
 function average(values){return values.length&&values.every(num)?values.reduce((a,b)=>a+b,0)/values.length:null;}
-const marginRanges=[[3,'近3月'],[6,'近6月'],[12,'近一年'],[0,'全部历史']];
 function marginWindow(history,day,months){
- if(!months)return history;
  const last=new Date(day+'T00:00:00Z');
  const cutoff=new Date(Date.UTC(last.getUTCFullYear(),last.getUTCMonth()-months+1,0));
  cutoff.setUTCDate(Math.min(last.getUTCDate(),cutoff.getUTCDate()));
@@ -66,8 +64,9 @@ function marginLegend(items){
 }
 function marginFigures(h,day){
  const last=h.at(-1)||{},prev=h.at(-2)||{};
- const {marginBalanceRange,marginFlowRange,trend,benchmark,buy,repay}=fundingControls;
- const balanceWindow=marginWindow(h,day,marginBalanceRange), flowWindow=marginWindow(h,day,marginFlowRange);
+ const {trend,benchmark,buy,repay}=fundingControls;
+ const balanceWindow=marginWindow(h,day,12), flowWindow=marginWindow(h,day,3);
+ const dates=rows=>rows.length>1?rows[0].date+' — '+rows.at(-1).date:day;
  const ratioMode=trend==='区间变化率',field=trend==='融券余量金额'?'short':trend==='融资余额'?'balance':'total';
  const indexName=benchmark==='hs300'?'沪深300':'中证500';
  const base=balanceWindow.find(r=>num(r[field])&&(!ratioMode||num(r[benchmark])));
@@ -78,13 +77,13 @@ function marginFigures(h,day){
  const balanceLabel=ratioMode?'两融余额变化率':trend;
  const balanceLegend=[[balanceLabel+(ratioMode?'（%）':'（亿元）'),'margin-buy']];
  if(ratioMode)balanceLegend.push([indexName+'（%）','margin-repay']);
- const balanceControls='<div class="margin-chart-controls">'+fundOptions('marginBalanceRange',marginRanges,marginBalanceRange)+
+ const balanceControls='<div class="margin-chart-controls">'+
   fundOptions('trend',['两融余额','融资余额','融券余量金额','区间变化率'],trend)+
   (ratioMode?fundOptions('benchmark',[['hs300','沪深300'],['csi500','中证500']],benchmark):'')+'</div>';
  const balanceCard=fundPanel('两融余额走势',balanceControls+marginLegend(balanceLegend)+fchart(balanceSeries,'balanceValue',balanceLabel,{
   unit:ratioMode?'%':'亿元',extrema:true,yearTicks:true,
   lines:ratioMode?[{key:'index',label:indexName,color:'#b27839'}]:[]
- }),day,note('可切换两融余额、融资余额、融券余量金额。区间变化率从首个可比交易日起计算。'));
+ }),dates(balanceSeries),note('可切换两融余额、融资余额、融券余量金额。区间变化率从首个可比交易日起计算。'));
 
  const flowStats=fundStats([
   ['融资买入额（亿元）',fmt(last.buy),marginComparison(last.buy,prev.buy)],
@@ -94,13 +93,12 @@ function marginFigures(h,day){
  ]);
  const flowLines=[['buy','融资买入额','#315c9f','margin-buy',buy],['repay','融资偿还额','#b27839','margin-repay',repay]];
  const activeLines=flowLines.filter(([, , , ,selected])=>selected);
- const flowControls='<div class="margin-chart-controls">'+fundOptions('marginFlowRange',marginRanges,marginFlowRange)+
-  '<div class="margin-flow-lines">'+flowLines.map(([key,label,,,selected])=>
-   fundOptions(key,[[key,label]],selected?key:'')).join('')+'</div></div>';
+ const flowControls='<div class="margin-chart-controls">'+flowLines.map(([key,label,,,selected])=>
+  fundOptions(key,[[key,label]],selected?key:'')).join('')+'</div>';
  const flowLegend=[['融资净买入（亿元）','margin-net'],...activeLines.map(([,label,,tone])=>[label,tone])];
  const flowCard=fundPanel('融资资金流',flowStats+flowControls+marginLegend(flowLegend)+fchart(flowWindow,'net','融资净买入',{
   bars:true,signedBars:true,yearTicks:true,lines:activeLines.map(([key,label,color])=>({key,label,color}))
- }),day,note('净买入＝融资买入额减融资偿还额。买入占比以沪深 A 股成交额为分母。'));
+ }),dates(flowWindow),note('净买入＝融资买入额减融资偿还额。买入占比以沪深 A 股成交额为分母。'));
  return balanceCard+flowCard;
 }
 function fundLeverage(){

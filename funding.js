@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={marginBalanceRange:12,marginFlowRange:3,trend:'两融余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
+const fundingControls={trend:'两融余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
