@@ -7,9 +7,8 @@ body{background:var(--paper)}
 .header-inner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;min-height:58px;gap:clamp(16px,2.5vw,40px)}
 .brand{font-size:18px;letter-spacing:.025em}
 .issue-picker{display:flex;align-items:center;justify-self:end;gap:6px;color:var(--quiet);font-size:12px;min-width:0}
-.issue-picker[hidden],#view-select[hidden]{display:none}
+.issue-picker[hidden]{display:none}
 .issue-picker select{max-width:100%;min-width:0;border:1px solid var(--rule);border-radius:4px;background:white;padding:3px 6px;color:var(--book-ink)}
-#view-select{flex:none}
 .product-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px 16px;margin:10px 0}
 .product-facts dt{color:var(--quiet);font-size:12px}
 .product-facts dd{margin:2px 0 0;font-variant-numeric:tabular-nums}

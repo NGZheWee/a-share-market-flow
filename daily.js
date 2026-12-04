@@ -5,13 +5,11 @@ const dailyManifestUrl='data/daily/manifest.json';
 const observationLabels={close:'盘后',morning:'次晨',disclosed:'披露补齐'};
 const datePattern=/^\d{4}-\d{2}-\d{2}$/;
 const issueSelect=document.getElementById('issue-select');
-const viewSelect=document.getElementById('view-select');
-viewSelect.addEventListener('change',()=>{location.hash=routeHash(state.page,viewSelect.value,state);});
-let dailyEdition=null, issueViews={}, issueReady;
+let dailyEdition=null, issueViews={}, issueReady, latestIssue;
 
 function issueUrl(value){
  const url=new URL(location.href);
- if(value)url.searchParams.set('issue',value);
+ if(value&&value!==latestIssue)url.searchParams.set('issue',value);
  else url.searchParams.delete('issue');
  url.hash=state.page+(state.section?'&at='+encodeURIComponent(state.section):'');
  return url;
@@ -29,19 +27,22 @@ async function chooseIssue(){
  try{
   const catalog=await fetchJSON(dailyManifestUrl,{cache:'no-cache'});
   if(catalog.schemaVersion!==1||!Array.isArray(catalog.issues))throw Error('每日清单格式异常');
-  items=catalog.issues.filter(i=>datePattern.test(i.tradeDate)&&Object.keys(observationLabels).some(v=>i.views?.[v]));
+  items=catalog.issues.filter(i=>datePattern.test(i.tradeDate)&&Object.keys(observationLabels).some(v=>i.views?.[v]))
+   .sort((a,b)=>b.tradeDate.localeCompare(a.tradeDate));
  }catch(e){
   if(requested!==exampleDate)throw e;
   items=[];
  }
  const key=i=>i.tradeDate===exampleDate?'daily-'+exampleDate:i.tradeDate;
- const chosen=requested|| (items.length?key(items[0]):exampleDate);
- const options=items.length?[new Option('最新交易日 · '+items[0].tradeDate,'')]:[];
- options.push(...items.map(issue=>new Option(issue.tradeDate,key(issue))));
- options.push(new Option(exampleDate+' · 完整范例',exampleDate));
+ latestIssue=items.length?key(items[0]):null;
+ const chosen=requested||latestIssue||exampleDate;
+ const options=items.map(issue=>new Option(issue.tradeDate,key(issue)));
+ const archivedExample=items.some(i=>i.tradeDate===exampleDate);
+ if(!archivedExample)options.push(new Option(exampleDate,exampleDate));
  issueSelect.replaceChildren(...options);
  issueSelect.closest('.issue-picker').hidden=false;
  if(chosen===exampleDate){
+  dailyEdition=null;
   manifestPromise??=fetchJSON(document.querySelector('meta[name="snapshot-index"]').content).catch(e=>{manifestPromise=null;throw e;});
   issueViews=(await manifestPromise).views;
  }else{
@@ -49,7 +50,7 @@ async function chooseIssue(){
   if(!dailyEdition)throw Error('没有发布所选交易日');
   issueViews=dailyEdition.views;
  }
- issueSelect.value=!requested&&items.length?'':chosen;
+ issueSelect.value=chosen===exampleDate&&archivedExample?'daily-'+exampleDate:chosen;
 }
 
 function showIssueError(error){

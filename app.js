@@ -192,11 +192,6 @@ function updateHeading() {
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
  buildDirectory();
- const options=Object.keys(observationLabels).filter(hasView).map(v=>new Option(observationLabels[v]+(state.page==='market'?'原版':''),v));
- if(state.page==='market'&&marketReviewEntry())options.push(new Option('复核版','review'));
- viewSelect.replaceChildren(...options);
- viewSelect.hidden=options.length<2;
- viewSelect.value=state.view;
 }
 function render() {
  closeInfo();
