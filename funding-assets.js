@@ -26,11 +26,11 @@ function fundEtfs(){
  const controls=fundOptions('asset',['境内股票','跨境','债券','货币','商品','跨市场股票'],asset);
  const movements=etfByGroup(rs,r=>r.category).filter(g=>num(g.net)&&g.net!==0).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
  const lead=asset==='境内股票'&&movements.length?'<p class="fund-reading">'+esc(movements[0].name)+' ETF 的净申赎金额最大，估算净'+(movements[0].net>0?'申购 ':'赎回 ')+fmt(Math.abs(movements[0].net))+' 亿元。</p>':'';
- let out=fundPanel('配置概况',controls+lead+fundStats([['估算净申赎（亿元）',colored(stats.net),meta],['近5日（亿元）',colored(runSum(series,'net',5))],['近20日（亿元）',colored(runSum(series,'net',20))],['净申购 / 净赎回',(stats.plus??'—')+' / '+(stats.minus??'—')+' 只']]),last.date);
- if(series.length&&series.length<20)out+=note('已归档 '+series.length+' 个交易日；累计值在对应窗口齐全后显示。');
- const sel=series.slice(-fundingControls.flowRange);
+ const coverage=series.length&&series.length<20?note('已归档 '+series.length+' 个交易日；累计值在对应窗口齐全后显示。'):'';
+ let out=fundPanel('配置概况',controls+lead+fundStats([['估算净申赎（亿元）',colored(stats.net),meta],['近5日（亿元）',colored(runSum(series,'net',5))],['近20日（亿元）',colored(runSum(series,'net',20))],['净申购 / 净赎回',(stats.plus??'—')+' / '+(stats.minus??'—')+' 只']])+coverage,last.date);
+ const sel=series.slice(-fundingControls.etfRange);
  const byDay=days.map(h=>({date:h.date,...Object.fromEntries(['宽基','行业主题','风格策略'].map(g=>[g,validSum(h.products.filter(r=>r.category===g),'estimatedFlow')]))}));
- out+=fundPanel('总量与结构',fundOptions('flowRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],fundingControls.flowRange)+'<div class="split">'+fchart(sel,'net','每日估算净申赎',{bars:true,signedBars:true})+fchart(cumulative(sel,'net'),'cumulative','区间累计申赎')+'</div>'+
+ out+=fundPanel('总量与结构',fundOptions('etfRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],fundingControls.etfRange)+'<div class="split">'+fchart(sel,'net','每日估算净申赎',{bars:true,signedBars:true})+fchart(cumulative(sel,'net'),'cumulative','区间累计申赎')+'</div>'+
  (asset==='境内股票'?table(['统计日','宽基','行业主题','风格策略（亿元）'],byDay.slice(-5).reverse().map(h=>row([esc(h.date),...['宽基','行业主题','风格策略'].map(g=>colored(h[g]))])).join('')):''),last.date);
  const cols=[['name','产品'],['code','代码'],['shares','期末份额（亿份）',money],['estimatedFlow','估算净申赎（亿元）',v=>colored(v)],['size','规模（亿元）',money]];
  function detail(r){
@@ -55,8 +55,8 @@ function fundEtfs(){
  if(national.length)out+=fundPanel('重点宽基交易观察',disclosure('跟踪产品成交与份额',table(['产品','成交日','成交额（亿元）','份额统计日','份额变化（亿份）'],national.map(r=>row([esc(r.name),esc(r.amountDate),fmt(r.amount),esc(r.date),colored(r.deltaShares)])).join('')))+
   (research().holdings?disclosure('已披露持有人 · '+research().holdings.date,table(['机构系别','持有产品数','份额（亿份）'],research().holdings.families.map(r=>row([esc(r.family),fmt(r.count,0),fmt(r.sharesYi)])).join(''))):''),last.date);
  else if(data.national)out+=nationalSection(data.national);
- out+=fundPanel('单只产品',fundList('etfRoster'+asset,rs.map(r=>({...r,size:etfSize(r)})),cols,detail,'estimatedFlow'),last.date);
- return out+'<p><a href="'+esc(routeHash('etf',state.view,defaults))+'">ETF 原始明细</a></p>';
+ return out+fundPanel('单只产品',fundList('etfRoster'+asset,rs.map(r=>({...r,size:etfSize(r)})),cols,detail,'estimatedFlow')+
+  note('<a href="'+esc(routeHash('etf',state.view,defaults))+'">ETF 原始明细</a>'),last.date);
 }
 
 function fundConnect(){
@@ -116,8 +116,8 @@ function fundEquity(){
  const notices=sourceRows('funds-supply');
  const plans=notices.filter(r=>/预披露|计划|预案/.test(r.title)&&!/完成|结果|届满|实施进展/.test(r.title));
  if(plans.length)out+=fundPanel('新披露计划',table(['公告日','类别','公司','计划原件'],plans.map(r=>row([esc(r.date),esc(r.type),esc(r.name),link(r.title,r.sourceUrl)])).join('')),plans.map(r=>r.date).sort().at(-1));
- if(notices.length)out+=disclosure('发行人公告 · '+notices.length+' 项',table(['日期','公司','类别','原件'],notices.map(r=>row([esc(r.date),esc(r.name),esc(r.type),link(r.title,r.sourceUrl)])).join('')));
- else if(data.flows?.events?.rows.length)out+=disclosure('发行人公告',eventTable(data.flows.events.rows));
+ if(notices.length)out+=fundPanel('发行人公告',disclosure('查看 '+notices.length+' 项公告',table(['日期','公司','类别','原件'],notices.map(r=>row([esc(r.date),esc(r.name),esc(r.type),link(r.title,r.sourceUrl)])).join(''))));
+ else if(data.flows?.events?.rows.length)out+=fundPanel('发行人公告',disclosure('查看公告',eventTable(data.flows.events.rows)));
  return out;
 }
 function fundingSources(){

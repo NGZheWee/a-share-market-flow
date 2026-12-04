@@ -146,6 +146,7 @@ function parseRoute() {
  }
  if(page==='market'&&result.section==='participation')result.section='1-2-3';
  if(page==='market'&&['activity','1-3-1'].includes(result.section))result.section='1-2-4';
+ if(page==='funds'&&result.section==='overview')result.section='';
  if (result.direction!=='down') result.direction='up';
  if (!['asof','review'].includes(result.etfMode) || view==='close') result.etfMode='asof';
  return result;
@@ -158,7 +159,7 @@ function syncRoute() {
 }
 
 function panelKey(el) {
- const p=el.closest('.panel'), prefix=p?.id || p?.querySelector('h2')?.textContent || '';
+ const p=el.closest('.panel'), prefix=p?.id || p?.getAttribute('aria-labelledby') || p?.querySelector('h2')?.textContent || '';
  const details=el.closest('details')?.querySelector('summary')?.textContent || '';
  return prefix+'|'+details;
 }
@@ -186,6 +187,7 @@ function restoreLayout(layout) {
 }
 function updateHeading() {
  document.getElementById('market-timing')?.remove();
+ document.querySelector('.heading .fund-version')?.remove();
  document.getElementById('main').dataset.page=state.page;
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
@@ -206,6 +208,8 @@ function render() {
  renderBook();
  mountCharts();
  if(state.page==='market')renderMarketTiming();
+ if(state.page==='funds'&&!document.querySelector('.heading .fund-version'))
+  document.getElementById('title').insertAdjacentHTML('afterend',fundingModeBar());
 }
 async function fetchJSON(url,options) {
  const res=await fetch(url,options);
@@ -251,6 +255,14 @@ async function navigate() {
  if(step!==navigationId)return;
  if (lastRoute && oldLayout) layouts.set(lastRoute,oldLayout);
  const requested=parseRoute();
+ if(data&&oldPage==='funds'&&requested.page===oldPage&&requested.view===state.view&&requested.fundMode===state.fundMode){
+  Object.assign(state,requested);
+  syncRoute();
+  if(state.section)focusObject('step-'+state.section,false,'start');
+  else window.scrollTo(0,0);
+  updateWaypoint();
+  return;
+ }
  Object.assign(state,requested);
  if(state.page==='market')lastMarketView=state.view;
  if(!dailyEdition)sessionStorage.setItem('flow-view',state.view);

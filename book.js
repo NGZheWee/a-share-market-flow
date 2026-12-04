@@ -4,7 +4,7 @@ const book = [
  {page:'market', title:'市场全貌', steps:[
   ['external','1.1','外围市场'], ['indices','1.2','A股盘面']]},
  {page:'funds', title:'资金供求', steps:[
-  ['overview','2.1','资金总览'], ['leverage','2.2','融资融券'], ['subscriptions','2.3','ETF资金'], ['major','2.4','主力资金'], ['connect','2.5','互联互通'], ['supply','2.6','股权供求']]},
+  ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 资金'], ['major','2.3','主力资金'], ['connect','2.4','互联互通'], ['supply','2.5','股权供求']]},
  {page:'industry', title:'行业与风格', steps:[
   ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值']]},
  {page:'themes', title:'收盘题材', steps:[
@@ -12,7 +12,7 @@ const book = [
  {page:'short', title:'短线接力', steps:[
   ['ladder','5.1','收盘梯队与名单'], ['follow-through','5.2','前日强势股的去向'], ['failed','5.3','触板与炸板']]},
 ];
-const etfSteps = [['subscriptions','2.3.1','分类与申赎'],['published','2.3.2','已披露净值'],['national','2.3.3','国家队跟踪组合'],['products','2.3.4','单只 ETF']];
+const etfSteps = [['subscriptions','2.2.1','分类与申赎'],['published','2.2.2','已披露净值'],['national','2.2.3','国家队跟踪组合'],['products','2.2.4','单只 ETF']];
 const appendix = {page:'sources',title:'来源与口径',steps:[['catalog','','指标来源'],['downloads','','快照与下载']]};
 function activeChapter(){return book.find(c=>c.page===state.page || (state.page==='etf'&&c.page==='funds')) || appendix;}
 function pageSteps(){
@@ -97,7 +97,7 @@ function formatModules(section){
  const step=stepLabel(section.dataset.step);
  const panels=section.querySelectorAll(':scope > .panel,:scope > .split > .panel');
  if(state.page==='etf'||state.page==='sources'){
-  // ETF sections already sit one level below 2.3 and have their own anchors.
+  // ETF details sit below the ETF funding section and keep their own anchors.
   if(state.page==='etf')section.classList.add('fund-module');
   const heading=section.querySelector('.step-title h2');
   for(const panel of panels){

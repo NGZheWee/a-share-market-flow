@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={range:'近一年',trend:'融资余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',flowRange:20};
+const fundingControls={range:'近一年',trend:'融资余额',benchmark:'hs300',buy:true,repay:true,period:1,asset:'境内股票',etfRange:20,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -114,53 +114,19 @@ function etfSeries(asset){
    plus:rows.filter(r=>r.estimatedFlow>0).length,minus:rows.filter(r=>r.estimatedFlow<0).length};
  });
 }
-function fundOverview(){
- const m=fundingMargin(),e=etfSeries('境内股票'),s=connectDaily(connectRows(),'南向'),p=research().marketFlow||[];
- const channels=[['融资资金',m,'亿元'],['境内股票 ETF',e,'亿元'],['南向资金',s,'亿港元'],['主力资金估算',p,'亿元']];
- const changes=channels.filter(([,hist])=>num(hist.at(-1)?.net));
- const leaders=changes.filter(([name])=>['融资资金','境内股票 ETF'].includes(name));
- const findings=[];
- for(const [name,h,unit] of leaders){
-  const last=h.at(-1);if(last.net!==0)findings.push(name+(last.net>0?'净流入 ':'净流出 ')+fmt(Math.abs(last.net))+' '+unit);
- }
- const major=p.at(-1);
- if(major?.date===data.tradeDate&&num(major.net)&&major.net!==0)findings.push('大单成交估算净'+(major.net>0?'流入 ':'流出 ')+fmt(Math.abs(major.net))+' 亿元');
- const quote=sourceRows('market-indices').find(r=>r.code==='000001'&&r.date===data.tradeDate);
- if(quote&&num(quote.changePct)&&leaders.some(([,h])=>h.at(-1).date===quote.date))
-  findings.push('同期上证指数 '+signed(quote.changePct)+'%');
- const heading=findings.length?'<p class="fund-reading">'+esc(findings.join('，')+'。')+'</p>':'';
- const exec=research().executions||[],holders=research().holders||[];
- const equityRow=(label,records,dateKey,value,unit)=>{
-  const windows=[1,5,20].map(n=>{
-   const dates=m.filter(r=>r.date<=data.tradeDate).slice(-n).map(r=>r.date);
-   const rs=records.filter(r=>dates.includes(sDate(r[dateKey])));
-   return dates.length===n&&rs.length?fmt(ds(rs.map(r=>({v:value(r)})),'v')):'—';
-  });
-  return row([esc(label)+' <small>'+unit+'</small>',esc(data.tradeDate),...windows,'按已披露记录']);
- };
- const compare=table(['渠道','统计日','当日变化','近5日','近20日','连续方向'],channels.map(([name,h,unit])=>{
-  const last=h.at(-1);return row([esc(name)+' <small>'+unit+'</small>',esc(last?.date||'—'),colored(last?.net),colored(runSum(h,'net',5)),colored(runSum(h,'net',20)),flowStreak(h,'net')]);
- }).join('')+equityRow('回购实施',exec,'TDATE',r=>num(r.HGJE)?r.HGJE/1e8:null,'亿元')+
- equityRow('股东增持披露',holders.filter(r=>r.DIRECTION==='增持'),'NOTICE_DATE',r=>num(r.CHANGE_NUM)?Math.abs(r.CHANGE_NUM):null,'万股'));
- const divergence=[];
- if(m.at(-1)?.net*p.at(-1)?.net<0&&m.at(-1).date===p.at(-1).date)divergence.push('融资净买入与大单净额估算方向相反。');
- const etfs=productRows().filter(r=>r.date===data.tradeDate);
- const broad=validSum(etfs.filter(r=>r.category==='宽基'),'estimatedFlow'),sector=validSum(etfs.filter(r=>r.category==='行业主题'),'estimatedFlow');
- if(num(broad)&&num(sector)&&broad*sector<0)divergence.push('宽基 ETF 净'+(broad>0?'申购':'赎回')+' '+fmt(Math.abs(broad))+' 亿元，行业主题 ETF 净'+(sector>0?'申购':'赎回')+' '+fmt(Math.abs(sector))+' 亿元。');
- return fundPanel('各渠道对照',heading+compare,data.tradeDate)+(divergence.length?fundPanel('值得追踪的背离',divergence.map(t=>'<p>'+esc(t)+'</p>').join(''),data.tradeDate):'');
-}
 function fundingWorkspace(){
- const key=['overview','leverage','subscriptions','major','connect','supply'].includes(state.section)?state.section:'overview';
- const topic={overview:fundOverview,leverage:fundLeverage,subscriptions:fundEtfs,major:fundMajor,connect:fundConnect,supply:fundEquity};
- return fundingModeBar()+sectionBlock(key,topic[key]());
+ const topics={leverage:fundLeverage,subscriptions:fundEtfs,major:fundMajor,connect:fundConnect,supply:fundEquity};
+ return pageSteps().map(([id])=>sectionBlock(id,topics[id]())).join('');
 }
 content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');
  if(!button)return;
  const key=button.dataset.fundControl,val=button.dataset.value;
  if(key==='buy'||key==='repay')fundingControls[key]=!fundingControls[key];
- else fundingControls[key]=['period','flowRange'].includes(key)?Number(val):val;
+ else fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
+ const layout=captureLayout();
  render();
+ restoreLayout(layout);
  [...content.querySelectorAll('[data-fund-control]')].find(b=>b.dataset.fundControl===key&&b.dataset.value===val)?.focus({preventScroll:true});
 });
 

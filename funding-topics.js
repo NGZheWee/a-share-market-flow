@@ -58,7 +58,9 @@ function fundLeverage(){
   ['融券余量金额（亿元）',fmt(last.short),'较前日 '+colored(delta(last.short,prev.short))+' · 含价格变动']]);
  const buyDiff=delta(last.buy,prev.buy),repayDiff=delta(last.repay,prev.repay);
  const finding=num(buyDiff)&&num(repayDiff)?'<p class="fund-reading">融资买入较前日'+(buyDiff>=0?'增加 ':'减少 ')+fmt(Math.abs(buyDiff))+' 亿元，偿还'+(repayDiff>=0?'增加 ':'减少 ')+fmt(Math.abs(repayDiff))+' 亿元。</p>':'';
- let html=fundPanel('沪深两融',finding+metricBody,day);
+ const markets=sourceRows('funds-margin').length?sourceRows('funds-margin'):(data.flows?.margin?.rows||[]);
+ const marketBalances=markets.length?disclosure('分市场余额与两融合计',table(['市场','统计日','融资余额','融券余额','两融合计（亿元）'],markets.map(r=>row([esc(r.market),esc(r.date),fmt(r.financing),fmt(r.short),fmt(r.balance??(num(r.financing)&&num(r.short)?r.financing+r.short:null))])).join(''))):'';
+ let html=fundPanel('沪深两融',finding+metricBody+marketBalances,day);
  const range=fundingControls.range,window=range==='近一年'?h.filter(r=>r.date>cutoff):range==='近1月'?h.slice(-21):range==='近3月'?h.slice(-63):h;
  const mode=fundingControls.trend,idx=fundingControls.benchmark;
  const ratioMode=mode==='区间变化率',field=mode==='融券余量金额'?'short':'balance';
@@ -94,14 +96,12 @@ function fundLeverage(){
    r=>fchart(r.stockHistory||[],'net','行业内可核个股净买入',{bars:true,signedBars:true})+fundList('marginMembers'+r.code,stocks.filter(s=>s.industry===r.name),marginCols,null,'net'),'selected'),day);
  }
  if(stocks.length)html+=fundPanel('个股融资与融券',fundList('marginStocks',stocks,marginCols,r=>table(['融券余量（股）','卖出量（股）','偿还量（股）','余量金额（亿元）'],row([fmt(r.shortShares,0),fmt(r.shortSell,0),fmt(r.shortRepay,0),fmt(r.short)])),'net')+note('¹ 连续方向回看至多 20 个交易日。'),day);
- const markets=sourceRows('funds-margin').length?sourceRows('funds-margin'):(data.flows?.margin?.rows||[]);
- if(markets.length)html+=disclosure('分市场余额与两融合计',table(['市场','统计日','融资余额','融券余额','两融合计（亿元）'],markets.map(r=>row([esc(r.market),esc(r.date),fmt(r.financing),fmt(r.short),fmt(r.balance??(num(r.financing)&&num(r.short)?r.financing+r.short:null))])).join('')));
  return html;
 }
 function fundMajor(){
  const rev=research(),history=rev.marketFlow||[],last=history.at(-1)||{},stocks=rev.stockFlow||[],all=rev.industryFlow||[];
  if(!last.date)return fundPanel('大单成交方向',noFundData('本时点尚未归档东方财富的大单成交分类数据。'),data.tradeDate);
- const n=fundingControls.flowRange,selected=history.slice(-n),pct=v=>pctText(v);
+ const n=fundingControls.majorRange,selected=history.slice(-n),pct=v=>pctText(v);
  const members=Map.groupBy(stocks,r=>r.industry);
  const inds=all.map(r=>{
   const h=r.history,a=h.at(-1)?.date===last.date?h.at(-1):{},ms=members.get(r.name)||[];
@@ -114,7 +114,7 @@ function fundMajor(){
  const recent=runSum(history,'net',5);
  const lead=num(last.net)&&num(recent)&&last.net*recent<0?'<p class="fund-reading">当日大单净额与近5日累计方向相反。</p>':'';
  return fundPanel('大单资金概况',lead+fundStats([['估算净额（亿元）',colored(last.net),'占沪深 A 股成交额 '+pct(last.ratio)],['近5日（亿元）',colored(runSum(history,'net',5))],['近20日（亿元）',colored(runSum(history,'net',20))],['净流入行业',covered.length?inds.filter(r=>r.net>0).length+' / '+covered.length:'—','个股样本净流入 '+(stocks.length?stocks.filter(r=>r.net>0).length+' 只':'—')]])+note('行业已核 '+covered.length+' / '+(rev.marginIndustries?.length||'—')+' 个　个股已核 '+stockCoverage),last.date)+
-  fundPanel('净额趋势',fundOptions('flowRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],n)+'<div class="split">'+fchart(selected,'net','每日大单净额',{bars:true,signedBars:true})+fchart(cumulative(selected,'net'),'cumulative','区间累计净额')+'</div>',last.date)+
+  fundPanel('净额趋势',fundOptions('majorRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],n)+'<div class="split">'+fchart(selected,'net','每日大单净额',{bars:true,signedBars:true})+fchart(cumulative(selected,'net'),'cumulative','区间累计净额')+'</div>',last.date)+
   fundPanel('行业流向',fundList('majorIndustry',inds,[['name','行业'],['net','当日（亿元）',v=>colored(v)],['net5','近5日',v=>colored(v)],['net20','近20日',v=>colored(v)],['ratio','净额 / 成交额',pct],['breadth','样本净流入个股占比',pct]],
    r=>fchart(r.history,'net','行业每日净额',{bars:true,signedBars:true})+fundList('majorMembers'+r.name,members.get(r.name)||[],sc,order,'net'),'net'),last.date)+
   fundPanel('个股流向',fundList('majorStocks',stocks,sc,order,'net'),last.date);
