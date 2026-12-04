@@ -139,7 +139,7 @@ function marketTimingWarnings(snapshot,calendar,latest,now){
  const day=snapshot.tradeDate;
  if(latest){
   const due=dueMarketDay(calendar,now);
-  if(due&&day<due)return ['应到 '+shortDay(due)+' 18:00 盘后，当前为 '+shortDay(day)+'。'];
+  if(due&&day<due)return ['应到 '+shortDay(due)+' 18:00 盘后。'];
  }
  const stamp=snapshot.marketReview?.at||snapshot.observedAt||snapshot.cutoff;
  const clock=latest?now:Date.parse(stamp);
