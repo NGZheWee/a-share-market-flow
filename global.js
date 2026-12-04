@@ -30,22 +30,29 @@ const globalQuoteNames={dow:'道琼斯',nasdaq:'纳斯达克',xau:'黄金现货'
 function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本'].map((region,index)=>[region,index]));
 
+function displayedGlobalObservation(item){
+ const observation=item.observation||item;
+ if(observation.marketClosed||quoteMarketClosed(marketCalendar,item.id,data.tradeDate))return {marketClosed:true};
+ if(marketCalendar?.sameDayQuotes.includes(item.id)&&observation.date!==data.tradeDate)return {};
+ return observation;
+}
+
 function globalTimingHelp(equity,items){
  const rules=equity?[
-  ['亚洲股指','取当日收盘，休市取前次。',items.filter(r=>r.region!=='美国')],
+  ['亚洲股指','取 A 股当日的当地收盘价。',items.filter(r=>r.region!=='美国')],
   ['美国股指与 VIX','取 A 股开盘前最近收盘。',items.filter(r=>r.region==='美国')]
  ]:[
   ['金银、汇率与 DXY','取 A 股开盘前最近完整日线。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
   ['原油期货','取 A 股开盘前最近结算价。',['wti','brent']],
   ['美债收益率','取 A 股开盘前最新公布值。',['ust10y']],
-  ['A50 期货','取当日日盘收盘价。',['a50']]
+  ['A50 期货','取 A 股当日的日盘收盘价。',['a50']]
  ].map(([name,rule,ids])=>[name,rule,items.filter(r=>ids.includes(r.id))]);
  if(!equity){
   const covered=new Set(rules.flatMap(([, ,members])=>members));
   for(const item of items.filter(r=>!covered.has(r)))rules.push([globalQuoteName(item),'取本期快照记录的报价。',[item]]);
  }
  function detailRow(item){
-  const a=item.observation||item;
+  const a=displayedGlobalObservation(item);
   function timeCell(times,date){
    if(!times?.length)return date?esc(date.slice(5))+' · 时刻待核':'—';
    const first=times[0];
@@ -53,7 +60,7 @@ function globalTimingHelp(equity,items){
    return '<span>'+esc(first.slice(5,10))+'</span> <span class="quote-clock">'+esc(clock)+'</span>';
   }
   const current=a.quoteTimes||(a.sessionCloseAt?[a.sessionCloseAt]:a.observedAt?[a.observedAt]:[]);
-  return '<tr><th scope="row">'+esc(globalQuoteName(item))+'</th><td>'+timeCell(current,a.date)+'</td><td>'+
+  return '<tr><th scope="row">'+esc(globalQuoteName(item))+'</th><td>'+(a.marketClosed?'休市':timeCell(current,a.date))+'</td><td>'+
    timeCell(a.previousQuoteTimes,a.previousDate)+'</td></tr>';
  }
  const bullets=rules.filter(([, ,members])=>members.length).map(([name,rule,members])=>{
@@ -77,7 +84,8 @@ function globalQuotePanel(equity,items,status=''){
   groups.push(['其他',items.filter(item=>!known.has(item.id))]);
  }
  function quoteRow(item){
-  const a=item.observation||item;
+  const a=displayedGlobalObservation(item);
+  if(a.marketClosed)return row([esc(globalQuoteName(item)),'休市','—']);
   const unit=!equity&&num(a.value)?' <small'+(item.unit?.includes('/')?' class="compound-unit"':'')+'>'+esc(item.unit)+'</small>':'';
   const change=item.id==='ust10y'?marketChange(a.changeBp,' bp',1):marketChange(a.changePct,'%');
   const timing=item.observation&&num(a.value)&&!a.availableAt?'<span class="code">历史回查</span>':'';
@@ -101,8 +109,9 @@ function renderGlobalPanels(sections){
  function add(isEquity,rows,source){
   let status='';
   if(dailyEdition){
-   const quoted=rows.filter(r=>num(r.value)).length;
-   if(quoted<rows.length)status='<span class="daily-status">'+quoted+' / '+rows.length+' 项有报价</span>';
+   const open=rows.map(displayedGlobalObservation).filter(r=>!r.marketClosed);
+   const quoted=open.filter(r=>num(r.value)).length;
+   if(quoted<open.length)status='<span class="daily-status">'+quoted+' / '+open.length+' 项有报价</span>';
    else if(!rows.length&&source)status=dailyStatus(source);
   }
   panels.push(globalQuotePanel(isEquity,rows,status));

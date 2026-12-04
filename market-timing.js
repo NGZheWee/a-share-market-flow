@@ -64,12 +64,16 @@ function dueMarketDay(calendar,now){
  const clock=beijingParts(now),today=beijingDay(clock);
  return calendar.sessions.XSHG.findLast(day=>day<today||(day===today&&Number(clock.hour)>=18));
 }
+function quoteMarketClosed(calendar,id,day){
+ return calendar?.sameDayQuotes.includes(id)&&day>=calendar.from&&day<=calendar.through&&
+  calendar.sessions.XSHG.includes(day)&&!calendar.sessions[calendar.venues[id]].includes(day);
+}
 function expectedQuoteDate(calendar,id,day){
+ if(calendar.sameDayQuotes.includes(id))return quoteMarketClosed(calendar,id,day)?undefined:day;
  const venue=calendar.venues[id];
  const sessions=calendar.sessions[venue];
- const sameDay=['XHKG','XTAI','XKRX','XTKS','XSHG'].includes(venue);
  // H.15's overnight release reports the preceding Federal Reserve business day.
- return sessions.filter(s=>sameDay?s<=day:s<day).at(id==='ust10y'?-2:-1);
+ return sessions.filter(s=>s<day).at(id==='ust10y'?-2:-1);
 }
 function marketGaps(snapshot,calendar){
  const day=snapshot.tradeDate;
@@ -90,6 +94,7 @@ function marketGaps(snapshot,calendar){
    for(const [id,name] of Object.entries(quoteLabels)){
     if(equity.has(id)!==(key==='global-equity'))continue;
     const r=byId.get(id);
+    if(r?.marketClosed||quoteMarketClosed(calendar,id,day))continue;
     if(!r||!num(r.value)||!num(r.previousValue)||!num(id==='ust10y'?r.changeBp:r.changePct)||!r.date||!r.previousDate){
      absent.push(name);continue;
     }
