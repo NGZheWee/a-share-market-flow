@@ -83,8 +83,7 @@ function fundLeverage(){
  const balanceStats=fundStats([
   ['两融余额（亿元）',fmt(last.total),marginComparison(last.total,prev.total)],
   ['融资余额（亿元）',fmt(last.balance),marginComparison(last.balance,prev.balance)],
-  ['融券余量金额（亿元）',fmt(last.short),marginComparison(last.short,prev.short)],
-  ['当日融资净买入（亿元）',colored(last.net),marginComparison(last.net,prev.net)]
+  ['融券余量金额（亿元）',fmt(last.short),marginComparison(last.short,prev.short)]
  ]);
  const balanceLegend=marginLegend([['融资余额（左轴，亿元）','margin-buy'],['融券余量金额（右轴，亿元）','margin-repay']]);
  const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
