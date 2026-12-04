@@ -146,7 +146,9 @@ function renderMarketTiming(){
  const warnings=marketTimingWarnings(data,marketCalendar,!new URLSearchParams(location.search).get('issue'),Date.now());
  const dl='<dl class="market-clock"><dt>复盘交易日</dt><dd>'+esc(day)+'</dd><dt>'+
   (data.marketReview?'复核时间':data.exampleOnly?'范例截止':'快照时间')+'</dt><dd>'+esc(time)+'</dd></dl>';
- const body=dl+(warnings.length?'<ul class="market-missing">'+warnings.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'');
+ const schedule='<p class="market-schedule">交易日 18:00 更新盘后，18:35 检查并补缺。</p>';
+ const notice=warnings.length?'<ul class="market-missing">'+warnings.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'';
+ const body='<h2 class="market-clock-title">数据时点</h2>'+dl+schedule+notice;
  if(current?.dataset.body===body)return;
  if(current?.contains(document.activeElement)||current?.querySelector('[aria-expanded="true"]'))closeInfo();
  const wrapper=current||document.createElement('span');
