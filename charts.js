@@ -47,9 +47,11 @@ function plot(series, opts = {}) {
  const id = charts.push({rows, opts}) - 1;
  const last = rows.length - 1;
  const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
+ const floatingLabels=opts.floatingNote?'<time></time><span></span>'+
+  (opts.lines||[]).map(line=>'<span class="chart-overlay-label" style="--point-color:'+esc(line.color)+'"></span>').join(''):'';
  return '<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
   esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
-  '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?'<time></time><span></span>':esc(pointLabel(charts[id],last)))+'</div></div>';
+  '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?floatingLabels:esc(pointLabel(charts[id],last)))+'</div></div>';
 }
 
 function pointLabel(chart, i) {
@@ -62,6 +64,18 @@ function referenceStroke(ref) {
  return 'stroke="'+esc(ref.color)+'" stroke-width="2.5"'+(ref.dash?' stroke-dasharray="'+esc(ref.dash)+'"':'');
 }
 
+function chartScale(values,includeZero,precision=0){
+ let lo=Math.min(...values),hi=Math.max(...values);
+ if(includeZero){lo=Math.min(0,lo);hi=Math.max(0,hi);}
+ else{
+  const pad=(hi-lo)*.08||Math.max(.001,Math.abs(hi)*.01);
+  lo-=pad;hi+=pad;
+ }
+ if(hi===lo)hi=lo+1;
+ const tick=(hi-lo)/3,digits=Math.min(8,Math.max(precision,-Math.floor(Math.log10(tick))));
+ return {lo,hi,labels:Array.from({length:4},(_,i)=>fmt(lo+i*tick,digits))};
+}
+
 function drawChart(svg) {
  const el = svg.parentElement, chart = charts[Number(el.dataset.chart)];
  if (!chart) return;
@@ -69,24 +83,27 @@ function drawChart(svg) {
  if (!w || (chart.width === w && svg.childElementCount)) return;
  chart.width = w;
  const {rows,opts} = chart, h = opts.height || 180, refs = (opts.refs || []).filter(r => num(r.value));
- const values = [...rows.map(p => +p.value), ...refs.map(r => +r.value),
-  ...(opts.lines||[]).flatMap(line=>rows.filter(r=>num(r[line.key])).map(r=>Number(r[line.key])))];
- let lo = Math.min(...values), hi = Math.max(...values);
- if (opts.bars) { lo = Math.min(0, lo); hi = Math.max(0, hi); }
- else {const pad = (hi-lo)*.08 || Math.max(.001, Math.abs(hi)*.01); lo -= pad; hi += pad;}
- if (hi === lo) hi = lo + 1;
- const tick = (hi-lo)/3, digits = Math.min(8,Math.max(opts.axisPrecision ?? 0, -Math.floor(Math.log10(tick))));
- const tickLabels = Array.from({length:4},(_,i) => fmt(lo+i*tick,digits));
- const left = 10 + Math.max(...tickLabels.map(s => s.length))*7.1, right = w-21, top=12;
+ const overlays=opts.lines||[];
+ const lineValues=lines=>lines.flatMap(series=>rows.filter(r=>num(r[series.key])).map(r=>Number(r[series.key])));
+ const values=[...rows.map(p=>Number(p.value)),...refs.map(r=>Number(r.value)),
+  ...lineValues(overlays.filter(series=>series.axis!=='right'))];
+ const {lo,hi,labels:tickLabels}=chartScale(values,opts.bars,opts.axisPrecision);
+ const rightValues=lineValues(overlays.filter(series=>series.axis==='right'));
+ const rightScale=rightValues.length?chartScale(rightValues,false):null;
+ const axisWidth=labels=>10+Math.max(...labels.map(s=>s.length))*7.1;
+ const left=axisWidth(tickLabels), right=w-(rightScale?axisWidth(rightScale.labels):21),top=12;
  const step=(right-left)/rows.length, verticalDates=opts.allDates&&step<44;
  const bottom=h-(verticalDates?44:23);
  const x=i=>left+(i+.5)*step, y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
+ const yRight=v=>top+(rightScale.hi-v)/(rightScale.hi-rightScale.lo)*(bottom-top);
  Object.assign(chart,{x,y,left,right});
  const coord = n => Number(n).toFixed(2);
  const line = (a,b,c,d,style) => '<line x1="'+coord(a)+'" y1="'+coord(b)+'" x2="'+coord(c)+'" y2="'+coord(d)+'" '+style+'/>';
  let svgBody = tickLabels.map((label,i) => {
-  const cy = y(lo+tick*i);
-  return line(left,cy,right,cy,'stroke="#e0e6ee"')+'<text x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>';
+  const cy=bottom-(bottom-top)*i/3;
+  const rightLabel=rightScale?'<text class="right-axis-tick" x="'+(right+7)+'" y="'+coord(cy+4)+'">'+rightScale.labels[i]+'</text>':'';
+  return line(left,cy,right,cy,'stroke="#e0e6ee"')+
+   '<text class="left-axis-tick" x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>'+rightLabel;
  }).join('');
  if (opts.bars) {
   svgBody += rows.map((p,i) => {
@@ -99,11 +116,14 @@ function drawChart(svg) {
  } else {
   const path = rows.map((p,i)=>(i?'L':'M')+coord(x(i))+' '+coord(y(+p.value))).join(' ');
   svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
+  if(rows.length===1)svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(y(rows[0].value))+'" r="3" fill="#315c9f"/>';
  }
- for(const overlay of opts.lines||[]){
+ for(const overlay of overlays){
+  const position=overlay.axis==='right'?yRight:y;
   let move=true,path='';
-  rows.forEach((r,i)=>{if(!num(r[overlay.key])){move=true;return;}path+=(move?'M':'L')+coord(x(i))+' '+coord(y(r[overlay.key]));move=false;});
+  rows.forEach((r,i)=>{if(!num(r[overlay.key])){move=true;return;}path+=(move?'M':'L')+coord(x(i))+' '+coord(position(r[overlay.key]));move=false;});
   svgBody+='<path d="'+path+'" fill="none" stroke="'+esc(overlay.color)+'" stroke-width="1.8"/>';
+  if(rows.length===1&&num(rows[0][overlay.key]))svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(position(rows[0][overlay.key]))+'" r="3" fill="'+esc(overlay.color)+'"/>';
  }
  if(opts.extrema&&rows.length>1){
   for(const [name,prefer] of [['高',(a,b)=>a>b],['低',(a,b)=>a<b]]){
@@ -144,7 +164,10 @@ function showPoint(el, index, reveal=false) {
  if(!chart.opts.floatingNote){note.textContent=pointLabel(chart,i);return;}
  const row=chart.rows[i];
  note.firstElementChild.textContent=row.date;
- note.lastElementChild.textContent=chart.opts.label+' '+fmt(row.value)+' '+chart.opts.unit;
+ note.children[1].textContent=chart.opts.label+' '+fmt(row.value)+' '+chart.opts.unit;
+ for(const [j,series] of (chart.opts.lines||[]).entries()){
+  note.children[j+2].textContent=series.label+' '+(num(row[series.key])?fmt(row[series.key])+' '+chart.opts.unit:'—');
+ }
  if(!el.hasAttribute('data-inspecting'))return;
  const x=chart.x(i), y=chart.y(row.value)*el.querySelector('svg').clientHeight/(chart.opts.height||180);
  const min=el.scrollLeft+4, max=el.scrollLeft+el.clientWidth-note.offsetWidth-4;

@@ -352,8 +352,9 @@ main:is([data-page="market"],[data-page="funds"]) {
   .floating-note .chart-note time { display:block; font-size:var(--caption); color:#e2eaf3; }
   .floating-note .chart-note span::before {
     content:""; display:inline-block; width:8px; height:8px; margin-right:6px;
-    border-radius:50%; background:#a9c9ed;
+    border-radius:50%; background:var(--point-color,#a9c9ed);
   }
+  .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
   :is(.turnover-chart:not(.hide-amount),.margin-balance) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .turnover-amounts .comparison-value {
@@ -472,6 +473,8 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-legend .margin-buy {background:#315c9f}
 .margin-legend .margin-repay {background:#b27839}
 .margin-legend .margin-net {background:linear-gradient(to right,#bd4148 50%,#168663 50%)}
+.margin-balance .left-axis-tick {fill:#315c9f}
+.margin-balance .right-axis-tick {fill:#89551c}
 .fund-stats .comparison-value {font-size:var(--data-text)}
 .fund-detail {margin:10px 0}.fund-detail summary {cursor:pointer;font-weight:600}
 .fund-list input {width:min(240px,100%);padding:6px 9px;border:1px solid var(--line);border-radius:5px}
