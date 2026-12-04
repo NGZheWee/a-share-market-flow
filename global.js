@@ -31,16 +31,33 @@ function globalQuoteName(item){return globalQuoteNames[item.id]||item.name;}
 const asianMarketOrder=new Map(['中国香港','中国台湾','韩国','日本'].map((region,index)=>[region,index]));
 
 function globalTimingHelp(equity,items){
- const evidence=items.map(item=>{
+ const rules=equity?[
+  '亚洲股指取 A 股交易日的当地收盘，遇休市取最近收盘。',
+  '美国股指和 VIX 取 A 股开盘前最近一次收盘。'
+ ]:[
+  '金银、汇率和 DXY 取 A 股开盘前最近一个完整交易日的收盘价。',
+  '原油取开盘前最近一次结算价，与同合约前次结算比较。',
+  '美债收益率取开盘前最新公布值。',
+  'A50 取当日日盘收盘，与同合约前一日盘比较。'
+ ];
+ const rows=items.map(item=>{
   const a=item.observation||item;
-  const dates=[a.date,a.previousDate].filter(Boolean).join(' 对 ');
-  const timing=[dates,a.detail||a.note].filter(Boolean).join(' · ');
-  const description=num(a.value)?timing||'快照未记录取价时点':['本期缺报价',a.detail||a.note].filter(Boolean).join(' · ');
-  return '<dt>'+esc(globalQuoteName(item))+'</dt><dd>'+esc(description)+'</dd>';
+  const name='<dt>'+esc(globalQuoteName(item))+'</dt>';
+  if(!num(a.value))return name+'<dd>'+esc(a.detail||a.note||'本期缺报价')+'</dd>';
+  const price=value=>fmt(value,globalPricePrecision(item.id))+(item.unit?' '+esc(item.unit):'');
+  const isOil=item.id==='wti'||item.id==='brent';
+  const label=isOil?'结算价':item.id==='ust10y'?'收益率':'收盘';
+  const lines=[esc(a.date||'日期未记录')+' '+label+'　<strong>'+price(a.value)+'</strong>'];
+  const stamp=a.observedAt||a.sessionCloseAt;
+  if(stamp)lines.push((a.observedAt?'观察时点':'交易时段收盘')+'　'+esc(globalClock(stamp))+'（北京）');
+  if(num(a.previousValue)){
+   const previous=isOil?'同合约前结算':item.id==='ust10y'?'前值':'前收';
+   lines.push(previous+'　'+(a.previousDate?esc(a.previousDate)+'　':'')+price(a.previousValue));
+  }
+  return name+'<dd>'+lines.join('<br>')+'</dd>';
  }).join('');
- const summary=equity?'亚洲取当日收盘，美股取隔夜收盘。':'金银、汇率和 DXY 取隔夜收盘，原油取隔夜结算价，美债取开盘前最新公布值，A50 取当日日盘收盘。';
- const details=evidence?'<details><summary>明细</summary><dl>'+evidence+'</dl></details>':'';
- return '<div class="global-timing"><p>'+summary+'</p>'+details+'</div>';
+ const details=rows?'<details><summary>明细</summary><dl>'+rows+'</dl></details>':'';
+ return '<div class="global-timing"><ul>'+rules.map(rule=>'<li>'+rule+'</li>').join('')+'</ul>'+details+'</div>';
 }
 
 function globalQuotePanel(equity,items,status=''){
