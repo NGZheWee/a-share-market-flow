@@ -35,7 +35,7 @@ function globalTimingHelp(equity,items){
   ['亚洲股指','取 A 股交易日当地收盘，休市取前次收盘。',items.filter(r=>r.region!=='美国')],
   ['美国股指与 VIX','取 A 股开盘前最近一次收盘。',items.filter(r=>r.region==='美国')]
  ]:[
-  ['金银、汇率与 DXY','取 A 股开盘前最近一个完整交易日的收盘价。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
+  ['金银、汇率与 DXY','取 A 股开盘前最近一根完整日线，按日线截止时间列示。',['xau','xag','usdcnh','usdjpy-cfets','dxy']],
   ['原油期货','取 A 股开盘前最近一次结算价，对照同合约前结算价。',['wti','brent']],
   ['美债收益率','取 A 股开盘前最近一次公布值。',['ust10y']],
   ['A50 期货','取 A 股交易日的日盘收盘价，对照同合约前次日盘收盘价。',['a50']]
@@ -46,18 +46,19 @@ function globalTimingHelp(equity,items){
  }
  function detailRow(item){
   const a=item.observation||item;
-  const price=value=>num(value)?fmt(value,globalPricePrecision(item.id)):'—';
-  const dateLine=date=>date?'<small>'+esc(date)+'</small>':'';
-  const stamp=a.observedAt||a.sessionCloseAt;
-  const clock=stamp?'<small>'+ (a.observedAt?'观察':'收市')+' '+esc(globalClock(stamp))+'（北京）</small>':'';
-  const name='<th scope="row">'+esc(globalQuoteName(item))+(item.unit?'<small>'+esc(item.unit)+'</small>':'')+'</th>';
-  const current='<strong>'+price(a.value)+'</strong>'+dateLine(a.date)+clock;
-  const missing=!num(a.value)&&a.detail?'<small>'+esc(a.detail)+'</small>':'';
-  return '<tr>'+name+'<td>'+current+missing+'</td><td>'+price(a.previousValue)+dateLine(a.previousDate)+'</td></tr>';
+  function timeCell(times,date){
+   if(!times?.length)return date?esc(date.slice(5))+' · 时刻待核':'—';
+   const first=times[0];
+   const clock=first.slice(11,16)+(times.length>1?'–'+times[1].slice(11,16):'');
+   return '<span>'+esc(first.slice(5,10))+'</span> <span class="quote-clock">'+esc(clock)+'</span>';
+  }
+  const current=a.quoteTimes||(a.sessionCloseAt?[a.sessionCloseAt]:a.observedAt?[a.observedAt]:[]);
+  return '<tr><th scope="row">'+esc(globalQuoteName(item))+'</th><td>'+timeCell(current,a.date)+'</td><td>'+
+   timeCell(a.previousQuoteTimes,a.previousDate)+'</td></tr>';
  }
  const bullets=rules.filter(([, ,members])=>members.length).map(([name,rule,members])=>{
   const heading='<summary><b>'+esc(name)+'</b><span>'+esc(rule)+'</span></summary>';
-  const table='<table aria-label="'+esc(name)+'取价明细"><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
+  const table='<table aria-label="'+esc(name)+'行情时间"><caption>北京时间</caption><thead><tr><th scope="col">品种</th><th scope="col">本期</th><th scope="col">前次</th></tr></thead><tbody>'+
    members.map(detailRow).join('')+'</tbody></table>';
   return '<li><details>'+heading+table+'</details></li>';
  }).join('');

@@ -69,7 +69,7 @@ body{background:var(--paper)}
 .global-timing table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:5px 0 8px;font-size:13px;font-variant-numeric:tabular-nums}
 .global-timing table :is(td,th){position:static;vertical-align:top;text-align:right;padding:5px 3px;white-space:normal;overflow-wrap:anywhere}
 .global-timing table th:first-child{text-align:left;width:32%}
-.global-timing table small{display:block;color:var(--quiet);font-size:12px}
+.global-timing .quote-clock{white-space:nowrap}
 .info-popover:focus-visible{outline:2px solid #809bbb}
 .info-popover{z-index:9}
 .info-popover[hidden]{display:none}
