@@ -111,7 +111,9 @@ function sectionOrigins(s){
  return [...sources].map(([name,url])=>link(name,url)).join(' · ');
 }
 function dailyHelp(s){
- const lines=(s.note||'').split(/(?<=[。；])\s*/).map(line=>line.trim()).filter(Boolean);
+ const original=s.note||'';
+ const description=s.id==='market-turnover'?original.replace('均额取该交易日前的交易日。',turnoverAverageNote):original;
+ const lines=description.split(/(?<=[。；])\s*/).map(line=>line.trim()).filter(Boolean);
  const remarks=lines.length>1?'<ul>'+lines.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul>':(lines.length?note(esc(lines[0])):'');
  if(s.page==='market'&&state.page==='market')return remarks;
  const byMarket=s.id==='global-equity'||s.id==='global-cross';
