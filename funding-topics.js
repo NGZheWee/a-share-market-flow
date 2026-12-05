@@ -60,7 +60,7 @@ function marginRanking(rows,key,period,returns,detail){
  return splitRanking(valid.map(r=>({
   name:r.name,subLabel:r.industry,value:r[key],detail:detail(r),
   comparison:hasReturns?'<span class="margin-rank-change" title="同期涨跌幅">'+colored(returns?.[r.code]?.[period],'%')+'</span>':''
- })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,unit:hasReturns?'亿元 / 涨跌幅':'亿元',
+ })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,columns:hasReturns?['净额（亿元）','涨跌幅']:['净额（亿元）'],
   variant:hasReturns?'margin-ranking with-returns':'margin-ranking'})||noFundData('本周期暂无可核融资净额。');
 }
 function marginContributors(stocks,key,net){
@@ -97,10 +97,10 @@ function fundLeverage(){
  const stocks=(rev.marginStocks||[]).map(r=>({...r,industry:r.industry||context.stockIndustries?.[r.code]}));
  if(!industries.length&&!stocks.length)return balancePanel;
  const members=Map.groupBy(stocks,r=>r.industry);
- const periods=fundOptions('period',[[1,'当日'],[5,'近 5 日'],[20,'近 20 日']],n,'行业及个股融资统计周期');
- return balancePanel+fundPanel('行业融资',periods+marginRanking(industries,industryKey,n,context.industries,
-  r=>marginContributors(members.get(r.name)||[],stockKey,r[industryKey])),day)+
-  fundPanel('个股融资',marginRanking(stocks,stockKey,n,context.stocks,marginStockDetail),day);
+ const periods=label=>fundOptions('period',[[1,'当日'],[5,'近 5 日'],[20,'近 20 日']],n,label+'融资统计周期');
+ return balancePanel+fundPanel('行业融资',marginRanking(industries,industryKey,n,context.industries,
+  r=>marginContributors(members.get(r.name)||[],stockKey,r[industryKey])),day,'',periods('行业'))+
+  fundPanel('个股融资',marginRanking(stocks,stockKey,n,context.stocks,marginStockDetail),day,'',periods('个股'));
 }
 function fundMajor(){
  const rev=research(),history=rev.marketFlow||[],last=history.at(-1)||{},stocks=rev.stockFlow||[],all=rev.industryFlow||[];

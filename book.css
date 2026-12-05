@@ -476,14 +476,22 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-balance .right-axis-tick {fill:#89551c}
 .margin-balance-summary {margin-bottom:16px}
 .margin-balance-summary .comparison-value {white-space:nowrap}
-.margin-ranking {margin:0}
+.panel-head .fund-options[data-fund-options="period"] {margin:0 0 0 auto}
+.margin-ranking {margin:0;--margin-rank-columns:minmax(82px,1fr) minmax(22px,1.35fr) 78px}
+.margin-ranking.with-returns {--margin-rank-columns:minmax(82px,1fr) minmax(22px,1.35fr) 78px 60px}
+.margin-ranking :is(.rank-head,.rank-row) {display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px);padding-inline:4px}
 .margin-ranking .rank-head {margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+.margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2}
+.margin-ranking .rank-column {text-align:right;white-space:nowrap}
 .margin-ranking .rank-row {font-size:var(--data-text);min-height:36px}
-.margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px}
-.margin-ranking.with-returns .rank-row {grid-template-columns:minmax(94px,1fr) minmax(22px,1.35fr) minmax(63px,auto) minmax(58px,auto)}
-.margin-ranking.with-returns .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums}
+.margin-ranking .rank-name {font-weight:600}
+.margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
+.margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .margin-ranking .rank-detail > div {padding:4px 0 10px}
-@media(max-width:650px){.margin-ranking .rank-grid {gap:16px}}
+@media(max-width:650px){
+ .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
+ .margin-ranking .rank-grid {gap:16px}
+}
 @media(max-width:800px){
  main[data-page="funds"] .margin-balance-summary .fund-stats {grid-template-columns:minmax(0,1fr)}
  .margin-balance-summary .metric {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px}

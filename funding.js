@@ -57,11 +57,11 @@ function flowStreak(rows,key){
 }
 function sDate(s){return (s||'').slice(0,10);}
 function fundStats(items){return '<div class="summary fund-stats">'+items.map(([label,value,foot])=>metric(label,value,foot||'')).join('')+'</div>';}
-function fundPanel(title,body,date,help=''){return panel(title,body,date?esc(date):'','',help);}
+function fundPanel(title,body,date,help='',controls=''){return panel(title,body,date?esc(date):'','',help,controls);}
 function noFundData(msg){return empty(msg||'本期尚无可核数据。');}
 function disclosure(title,body){return '<details class="fund-detail"><summary>'+esc(title)+'</summary>'+body+'</details>';}
 function fundOptions(key,values,current,label=''){
- return '<div class="filters fund-options"'+(label?' role="group" aria-label="'+esc(label)+'"':'')+'>'+values.map(v=>{
+ return '<div class="filters fund-options" data-fund-options="'+esc(key)+'"'+(label?' role="group" aria-label="'+esc(label)+'"':'')+'>'+values.map(v=>{
   const [id,name]=Array.isArray(v)?v:[v,v];
   return '<button type="button" data-fund-control="'+esc(key)+'" data-value="'+esc(id)+'" aria-pressed="'+(String(id)===String(current))+'" class="'+(String(id)===String(current)?'on':'')+'">'+esc(name)+'</button>';
  }).join('')+'</div>';
@@ -126,10 +126,12 @@ content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');
  if(!button)return;
  const key=button.dataset.fundControl,val=button.dataset.value;
+ const heading=button.closest('.panel')?.getAttribute('aria-labelledby');
  fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
  const layout=captureLayout();
  render();
  restoreLayout(layout);
- [...content.querySelectorAll('[data-fund-control]')].find(b=>b.dataset.fundControl===key&&b.dataset.value===val)?.focus({preventScroll:true});
+ const scope=heading?content.querySelector('[aria-labelledby="'+CSS.escape(heading)+'"]')||content:content;
+ [...scope.querySelectorAll('[data-fund-control]')].find(b=>b.dataset.fundControl===key&&b.dataset.value===val)?.focus({preventScroll:true});
 });
 

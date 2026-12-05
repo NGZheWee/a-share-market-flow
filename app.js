@@ -18,8 +18,8 @@ function infoTip(label,html){
  if(!html)return '';
  return '<span class="info-wrap"><button type="button" class="info-trigger" popovertarget="metric-info" aria-controls="metric-info" aria-expanded="false" aria-label="'+esc(label)+'">ⓘ</button><template>'+html+'</template></span>';
 }
-function panel(title,body,meta='',id='',help=''){
- return '<section class="panel"'+(id?' id="'+esc(id)+'"':'')+'><div class="panel-head"><h2>'+esc(title)+'</h2>'+infoTip(title+'说明与来源',help)+(meta?'<span class="metadata">'+meta+'</span>':'')+'</div>'+body+'</section>';
+function panel(title,body,meta='',id='',help='',controls=''){
+ return '<section class="panel"'+(id?' id="'+esc(id)+'"':'')+'><div class="panel-head"><h2>'+esc(title)+'</h2>'+infoTip(title+'说明与来源',help)+(meta?'<span class="metadata">'+meta+'</span>':'')+controls+'</div>'+body+'</section>';
 }
 const infoPopover=document.getElementById('metric-info');
 const nativePopover=typeof infoPopover.showPopover==='function';
