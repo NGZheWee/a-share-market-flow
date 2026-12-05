@@ -68,9 +68,9 @@ function marginContributors(stocks,key,net){
  const candidates=stocks.filter(r=>num(r[key])&&r[key]*net>0);
  const top=sorted(candidates,key,net>0).slice(0,3);
  if(!top.length)return noFundData('暂无已匹配的同向个股。');
- const heading='<div class="margin-contributor-line margin-contributor-head"><span>主要贡献股（已匹配）</span><span>净额（亿元）</span></div>';
  const items=top.map(r=>'<li class="margin-contributor-line"><span>'+esc(r.name)+'</span>'+colored(r[key])+'</li>').join('');
- return heading+'<ul class="margin-contributors" role="list" aria-label="同期贡献股融资净额（亿元）">'+items+'</ul>';
+ return '<div class="margin-contributor-label">贡献股（已匹配）</div>'+
+  '<ul class="margin-contributors" role="list" aria-label="同期贡献股融资净额（亿元）">'+items+'</ul>';
 }
 function marginStockDetail(r){
  const figures=[['融资余额（亿元）',fmt(r.balance)],['占流通市值',pctText(r.ratio)],['融券余额（亿元）',fmt(r.short)],['融券余量（股）',fmt(r.shortShares,0)]];

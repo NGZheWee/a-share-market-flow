@@ -470,11 +470,11 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-balance .left-axis-tick {fill:#315c9f}
 .margin-balance .right-axis-tick {fill:#89551c}
 .panel-head .fund-options[data-fund-options="period"] {margin:0 0 0 auto}
-.margin-ranking {margin:0;--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px}
+.margin-ranking {margin:0;--margin-rank-gap:clamp(6px,1vw,10px);--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px}
 .margin-ranking.with-returns {--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px 60px}
-.margin-ranking .rank-grid {gap:var(--module-space)}
-.margin-ranking :is(.rank-head,.rank-row) {
- display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px)
+.margin-ranking .rank-grid {gap:var(--module-space);align-items:start}
+.margin-ranking :is(.rank-head,.rank-row,.margin-contributor-line) {
+ display:grid;grid-template-columns:var(--margin-rank-columns);gap:var(--margin-rank-gap)
 }
 .margin-ranking .rank-head {margin:0;border-bottom:1px solid var(--table-row-rule);border-radius:8px 8px 0 0}
 .margin-ranking .rank-title {grid-column:1 / span 2;white-space:nowrap}
@@ -486,25 +486,31 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--table-row-rule)}
 .margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
 .margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.margin-ranking .rank-detail[open] > summary,
-.margin-ranking .rank-detail > div {background:#f4f7fa}
-.margin-ranking .rank-detail > div {padding:8px 8px 10px;border-top:1px solid var(--table-row-rule)}
-.margin-ranking .rank-detail:last-child > div {border-radius:0 0 8px 8px}
-.margin-ranking .rank-detail > div > .note {margin:0;padding-inline-start:11px}
-.margin-contributor-line {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding-inline-start:11px}
-.margin-contributor-line > :last-child {text-align:right;white-space:nowrap}
-.margin-contributor-head,.margin-stock-metrics dt {font-size:var(--caption);color:var(--secondary-ink);line-height:1.5}
-.margin-contributors {list-style:none;margin:4px 0 0;padding:0;font-size:var(--data-text);line-height:1.5;color:var(--book-ink)}
-.margin-contributors li+li {margin-top:3px}
-.margin-stock-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;margin:0;padding-inline-start:11px;text-align:right}
-.margin-stock-metrics > div:nth-child(3) {border-inline-start:1px solid var(--table-row-rule);padding-inline-start:12px}
-.margin-stock-metrics dd {margin:3px 0 0;color:var(--book-ink);font-size:var(--data-text);line-height:1.5;white-space:nowrap}
+.margin-ranking .rank-detail[open] > summary .rank-name::before {color:var(--book-accent)}
+.margin-ranking .rank-detail > div {position:relative;padding:0 8px 10px}
+.margin-ranking .rank-detail > div::before {
+ content:"";position:absolute;inset:1px auto 12px 11px;width:1px;background:var(--rule)
+}
+.margin-ranking .rank-detail > div > .note {margin:0;padding-inline-start:16px}
+.margin-contributor-label {padding-inline-start:16px;margin-bottom:2px}
+.margin-contributor-label,.margin-stock-metrics dt {font-size:var(--caption);color:var(--secondary-ink)}
+.margin-contributors,.margin-stock-metrics {margin:0;font-size:var(--data-text);line-height:1.5;color:var(--book-ink)}
+.margin-contributors {list-style:none;padding:0}
+.margin-contributor-line {align-items:baseline;padding-block:2px}
+.margin-contributor-line > :first-child {grid-column:1 / span 2;padding-inline-start:16px}
+.margin-contributor-line > :last-child,.margin-stock-metrics dd {
+ text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.margin-stock-metrics {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px clamp(18px,5cqi,32px);
+ padding-inline-start:16px
+}
+.margin-stock-metrics > div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline}
+.margin-stock-metrics dd {margin:0}
 .margin-ranking .rank-side > small {display:block;padding:8px 10px}
 .margin-ranking .rank-side {container-type:inline-size}
-@container (max-width:450px){
- .margin-stock-metrics {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
- .margin-stock-metrics > div:nth-child(3) {border-inline-start:0;padding-inline-start:0}
- .margin-stock-metrics > div:nth-child(n+3) {border-top:1px solid var(--table-row-rule);padding-top:8px}
+@container (max-width:430px){
+ .margin-stock-metrics {grid-template-columns:1fr}
 }
 @media(max-width:650px){
  .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
