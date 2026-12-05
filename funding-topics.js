@@ -64,18 +64,17 @@ function marginRanking(rows,key,period,returns,detail){
  })),true,{limit:5,labels:['净买入前五','净偿还前五'],showStats:false,columns,
   variant:hasReturns?'margin-ranking with-returns':'margin-ranking'})||noFundData('本周期暂无可核融资净额。');
 }
-function marginDetailHeading(label,unit){
- return esc(label)+'<span class="margin-detail-unit">（'+esc(unit)+'）</span>';
-}
 function marginContributors(stocks,key,net){
  const candidates=stocks.filter(r=>num(r[key])&&r[key]*net>0);
  const top=sorted(candidates,key,net>0).slice(0,3);
  if(!top.length)return noFundData('暂无已匹配的同向个股。');
- return table(['主要贡献股（已匹配）',marginDetailHeading('同期融资净额','亿元')],top.map(r=>row([esc(r.name),colored(r[key])])).join(''));
+ const heading='<div class="margin-contributor-line margin-contributor-head"><span>主要贡献股（已匹配）</span><span>净额（亿元）</span></div>';
+ const items=top.map(r=>'<li class="margin-contributor-line"><span>'+esc(r.name)+'</span>'+colored(r[key])+'</li>').join('');
+ return heading+'<ul class="margin-contributors" role="list" aria-label="同期贡献股融资净额（亿元）">'+items+'</ul>';
 }
 function marginStockDetail(r){
- const columns=[marginDetailHeading('融资余额','亿元'),'占流通市值',marginDetailHeading('融券余额','亿元'),marginDetailHeading('融券余量','股')];
- return '<div class="margin-stock-detail">'+table(columns,row([fmt(r.balance),pctText(r.ratio),fmt(r.short),fmt(r.shortShares,0)]))+'</div>';
+ const figures=[['融资余额（亿元）',fmt(r.balance)],['占流通市值',pctText(r.ratio)],['融券余额（亿元）',fmt(r.short)],['融券余量（股）',fmt(r.shortShares,0)]];
+ return '<dl class="margin-stock-metrics">'+figures.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
 }
 function fundLeverage(){
  const h=fundingMargin().map(r=>({...r,total:num(r.balance)&&num(r.short)?Number(r.balance)+Number(r.short):null}));

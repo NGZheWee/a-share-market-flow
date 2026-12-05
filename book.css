@@ -481,22 +481,34 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-ranking .rank-title strong {font-weight:inherit}
 .margin-ranking .rank-column {text-align:right;white-space:nowrap}
 /* Trim the visual space after the full-width closing parenthesis. */
-.margin-ranking :is(.rank-column small,.margin-detail-unit) {margin-inline-end:-.35em;color:inherit;font:inherit}
+.margin-ranking .rank-column small {margin-inline-end:-.35em;color:inherit;font:inherit}
 .margin-ranking .rank-row {min-height:33px}
 .margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--table-row-rule)}
 .margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
 .margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.margin-ranking .rank-detail > div {padding:4px 0 10px}
-.margin-ranking .rank-detail > div > .note {margin-inline:8px}
-.margin-ranking .rank-detail .tablebox {border-inline:0;border-radius:0}
-.margin-ranking .margin-stock-detail :is(th,td):first-child {position:static;text-align:right;box-shadow:none}
-.margin-ranking .margin-detail-unit {white-space:nowrap}
+.margin-ranking .rank-detail[open] > summary,
+.margin-ranking .rank-detail > div {background:#f4f7fa}
+.margin-ranking .rank-detail > div {padding:8px 8px 10px;border-top:1px solid var(--table-row-rule)}
+.margin-ranking .rank-detail:last-child > div {border-radius:0 0 8px 8px}
+.margin-ranking .rank-detail > div > .note {margin:0;padding-inline-start:11px}
+.margin-contributor-line {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding-inline-start:11px}
+.margin-contributor-line > :last-child {text-align:right;white-space:nowrap}
+.margin-contributor-head,.margin-stock-metrics dt {font-size:var(--caption);color:var(--secondary-ink);line-height:1.5}
+.margin-contributors {list-style:none;margin:4px 0 0;padding:0;font-size:var(--data-text);line-height:1.5;color:var(--book-ink)}
+.margin-contributors li+li {margin-top:3px}
+.margin-stock-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;margin:0;padding-inline-start:11px;text-align:right}
+.margin-stock-metrics > div:nth-child(3) {border-inline-start:1px solid var(--table-row-rule);padding-inline-start:12px}
+.margin-stock-metrics dd {margin:3px 0 0;color:var(--book-ink);font-size:var(--data-text);line-height:1.5;white-space:nowrap}
 .margin-ranking .rank-side > small {display:block;padding:8px 10px}
+.margin-ranking .rank-side {container-type:inline-size}
+@container (max-width:450px){
+ .margin-stock-metrics {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+ .margin-stock-metrics > div:nth-child(3) {border-inline-start:0;padding-inline-start:0}
+ .margin-stock-metrics > div:nth-child(n+3) {border-top:1px solid var(--table-row-rule);padding-top:8px}
+}
 @media(max-width:650px){
  .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
  .margin-ranking .rank-grid {gap:16px}
- .margin-ranking .rank-detail th {white-space:normal}
- .margin-ranking .margin-stock-detail th:nth-child(2) {white-space:nowrap}
 }
 .chart-navigator { margin: 8px 16px 0; }
 .chart-nav-track {
