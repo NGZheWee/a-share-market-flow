@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={period:5,majorRange:20,northChart:'daily',
+const fundingControls={period:5,majorRange:20,
  buybackWindow:20,holderWindow:20,holderDirection:'all',financingPeriod:'week',unlockWindow:'week',unlockSort:'amount'};
 const fundingFiles=new Map();
 function fundingFile(path){

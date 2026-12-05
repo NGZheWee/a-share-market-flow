@@ -507,7 +507,6 @@ main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start
 .connect-chart {--volume-bar:#718cab}
 .connect-chart .chart-note {max-inline-size:calc(100% - 8px)}
 .connect-chart .chart-tooltip-details {margin-top:4px;color:#e2eaf3;white-space:pre-line;font-size:var(--caption)}
-#step-connect .panel-head > .fund-options {margin:0 0 0 auto}
 #step-connect .connect-metrics {margin-bottom:var(--module-space)}
 #step-connect .connect-disclosure {
  margin:var(--module-space) 0 0;padding-top:var(--module-space);border-top:1px solid var(--rule)

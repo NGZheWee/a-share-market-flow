@@ -187,15 +187,13 @@ async function loadConnectOverview(base){
 function connectHistory(side){
  const ids=CONNECT_SIDES[side],funding=data.connectOverview;
  if(!funding)return connectDaily(connectRows(),side==='south'?'南向':'北向');
- const history=funding.days.filter(r=>r.date<=data.tradeDate&&ids.some(id=>r.channels[id])).map(r=>{
+ return funding.days.filter(r=>r.date<=data.tradeDate&&ids.some(id=>r.channels[id])).map(r=>{
   const channels=ids.map(id=>r.channels[id]||{});
   const buy=ds(channels,'buy'),sell=ds(channels,'sell');
   return {date:r.date,buy,sell,turnover:ds(channels,'turnover'),
    net:num(buy)&&num(sell)?buy-sell:null,stockTurnover:r.northStock,marketTurnover:r.market,
    participation:pctOf(r.northStock,r.market)};
  });
- if(side==='north')return history.map((r,i)=>({...r,mean:i>=20?average(history.slice(i-20,i).map(v=>v.turnover)):null}));
- return history;
 }
 
 function connectActiveTable(side,active){
@@ -220,13 +218,13 @@ function connectActiveTable(side,active){
 }
 
 function connectChart(side,history){
- const south=side==='south',participation=!south&&fundingControls.northChart==='participation';
- const unit=south?'亿港元':participation?'%':'亿元';
- const label=south?'每日净买入':participation?'成交参与度':'日成交额';
- const key=south?'net':participation?'participation':'turnover';
+ const south=side==='south';
+ const unit=south?'亿港元':'亿元';
+ const label=south?'每日净买入':'日成交额';
+ const key=south?'net':'turnover';
  const inRange=connectRanges[side]||{};
  const start=south?history[0]:history.at(-60)||history[0];
- const styles={title:label,label,unit,height:220,bars:!participation,keepGaps:true,
+ const styles={title:label,label,unit,height:220,bars:true,keepGaps:true,
   floatingNote:true,axisTitles:[label+'（'+unit+'）'],yearTicks:true,
   rangeStart:inRange.start||start?.date,rangeEnd:inRange.end};
  const shown=(v,u)=>num(v)?fmt(v)+' '+u:'—';
@@ -244,10 +242,10 @@ function connectChart(side,history){
    });
   };
   styles.tooltipDetails=r=>['成交额 '+shown(r.turnover,unit),'买入额 '+shown(r.buy,unit)+'　卖出额 '+shown(r.sell,unit)];
- }else if(participation){
-  styles.tooltipDetails=r=>['北向股票成交额 '+shown(r.stockTurnover,'亿元'),'沪深A股成交额 '+shown(r.marketTurnover,'亿元')];
  }else{
-  styles.lines=[{key:'mean',label:'前20日均线',color:fundCumulativeColor}];
+  styles.axisTitles=['成交额（亿元）','成交参与度（%）'];
+  styles.lines=[{key:'participation',label:'成交参与度',unit:'%',color:fundCumulativeColor,axis:'right'}];
+  styles.tooltipDetails=r=>['北向股票成交额 '+shown(r.stockTurnover,unit),'沪深A股成交额 '+shown(r.marketTurnover,unit)];
  }
  const chart=plot(history.map(r=>({...r,value:r[key]})),styles);
  return '<div class="connect-chart" data-connect-side="'+side+'">'+chart+'</div>';
@@ -260,9 +258,11 @@ function connectMetrics(side,history){
   items=[['当日净买入',last.net],['近5日累计',runSum(history,'net',5)],['近20日累计',runSum(history,'net',20)]]
    .map(([label,value])=>metric(label+'（亿港元）',colored(value)));
  }else{
-  const prior=history.at(-2),mean5=history.length>5?average(history.slice(-6,-1).map(r=>r.turnover)):null;
+  const prior=history.at(-2);
+  const mean=n=>history.length>n?average(history.slice(-n-1,-1).map(r=>r.turnover)):null;
+  const mean5=mean(5),mean20=mean(20);
   items=[['当日成交额',last.turnover,'较上日',prior?.turnover],
-   ['前5日均额',mean5,'当日较均额',mean5],['前20日均额',last.mean,'当日较均额',last.mean]].map(([label,value,compare,base])=>{
+   ['前5日均额',mean5,'当日较均额',mean5],['前20日均额',mean20,'当日较均额',mean20]].map(([label,value,compare,base])=>{
    const pct=pctOf(last.turnover,base);
    return metric(label+'（亿元）',fmt(value),compare+' <span class="comparison-value">'+marketChange(num(pct)?pct-100:null,'%')+'</span>');
   });
@@ -279,10 +279,9 @@ function fundConnect(){
    note('活跃证券取各通道成交前十，按通道列示。'):
    note('成交额为沪深股通合计，单位为人民币亿元。前5日和前20日均额不含当日。成交参与度取北向股票成交额占沪深A股成交额。')+
    note('活跃证券取各通道成交前十。近20日上榜次数按交易日去重。港交所历史榜缺页时，经交叉核对使用东方财富。'));
-  const controls=south?'':fundOptions('northChart',[['daily','成交额'],['participation','成交参与度']],fundingControls.northChart,'北向图表');
   const active=data.connectOverview?.date===last.date?data.connectOverview?.active?.[side]:null;
   return panel(title,connectMetrics(side,h)+connectChart(side,h)+connectActiveTable(side,active),
-   '','connect-'+side,help,controls);
+   '','connect-'+side,help);
  }).join('');
 }
 
