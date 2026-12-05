@@ -70,8 +70,8 @@ function ladder(m){
 }
 function turnoverComparison(history,t){
  const benchmarks=[
-  {name:'前5日均额',value:t.mean5Yi,change:t.above5Pct},
-  {name:'前20日均额',value:t.mean20Yi,change:t.above20Pct}
+  {name:'前5日均额（亿元）',value:t.mean5Yi,change:t.above5Pct},
+  {name:'前20日均额（亿元）',value:t.mean20Yi,change:t.above20Pct}
  ];
  const legend='<div class="chart-key turnover-legend" role="group" aria-label="成交额图例">'+
   '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
