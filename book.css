@@ -515,29 +515,22 @@ main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start
  main[data-page="funds"] .tracker-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
  .tracker-metrics .metric:nth-child(n+3) {margin-block-start:var(--module-space)}
 }
-.connect-meta {margin-inline-start:auto;color:var(--secondary-ink);font-size:var(--caption)}
- .connect-chart {--volume-bar:#718cab}
- .connect-chart .fund-options {margin:0 0 8px}
- .connect-chart .chart-note {max-inline-size:calc(100% - 8px)}
- .connect-chart .chart-tooltip-details {margin-top:4px;color:#e2eaf3;white-space:pre-line;font-size:var(--caption)}
- .connect-subhead {
-  display:flex;justify-content:space-between;align-items:baseline;gap:8px;
-  margin:var(--module-space) 0 8px
- }
- .connect-subhead h4 {margin:0;color:var(--book-ink);font-size:var(--data-text);font-weight:650}
- .connect-subhead > span {color:var(--secondary-ink);font-size:var(--caption)}
- .connect-active-table :is(td,th):nth-child(2) {text-align:left}
- @media (max-width:540px) {
-  main[data-page="funds"] .connect-active-table :is(th,td) {padding-inline:4px}
-  .connect-active-table :is(th,td:nth-child(-n+2)) {white-space:normal}
- }
- @media (min-width:370px) and (max-width:540px) {
-  .connect-active-table.north table {table-layout:fixed}
-  .connect-active-table.north th:nth-child(1) {width:24%}
-  .connect-active-table.north th:nth-child(2) {width:21%}
-  .connect-active-table.north th:nth-child(3) {width:16%}
-  .connect-active-table.north th:nth-child(4) {width:18%}
- }
+.connect-chart {--volume-bar:#718cab}
+.connect-chart .chart-note {max-inline-size:calc(100% - 8px)}
+.connect-chart .chart-tooltip-details {margin-top:4px;color:#e2eaf3;white-space:pre-line;font-size:var(--caption)}
+#step-connect .panel-head > .fund-options {margin:0 0 0 auto}
+#step-connect .connect-metrics {margin-bottom:var(--module-space)}
+#step-connect .connect-disclosure {
+ margin:var(--module-space) 0 0;padding-top:var(--module-space);border-top:1px solid var(--rule)
+}
+.connect-disclosure > summary {width:fit-content;font-size:var(--data-text)}
+.connect-disclosure[open] > summary {margin-bottom:8px}
+.connect-venue {color:var(--secondary-ink)}
+.connect-active-table td:first-child {white-space:nowrap}
+@media (max-width:540px) {
+ main[data-page="funds"] .connect-active-table :is(th,td) {padding-inline:6px}
+ .connect-active-table th {white-space:normal}
+}
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
 :is(main[data-page="funds"],[data-step="major"]) .fund-stats {gap:var(--module-space); grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

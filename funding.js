@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={period:5,majorRange:20,southChart:'daily',northChart:'daily',
+const fundingControls={period:5,majorRange:20,northChart:'daily',
  buybackWindow:20,holderWindow:20,holderDirection:'all',financingPeriod:'week',unlockWindow:'week',unlockSort:'amount'};
 const fundingFiles=new Map();
 function fundingFile(path){
@@ -116,9 +116,11 @@ content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');
  if(!button)return;
  const key=button.dataset.fundControl,val=button.dataset.value;
- const controlChart=button.closest('.connect-chart')?.querySelector('[data-chart-navigator]');
- const range=controlChart&&charts[Number(controlChart.dataset.chartNavigator)]?.range;
- if(range)connectRanges[key]={start:range.rows[range.start].date,end:range.rows[range.end].date};
+ for(const chart of content.querySelectorAll('[data-connect-side]')){
+  const nav=chart.querySelector('[data-chart-navigator]');
+  const range=nav&&charts[Number(nav.dataset.chartNavigator)]?.range;
+  if(range)connectRanges[chart.dataset.connectSide]={start:range.rows[range.start].date,end:range.rows[range.end].date};
+ }
  const heading=button.closest('.panel')?.getAttribute('aria-labelledby');
  fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
  const layout=captureLayout();

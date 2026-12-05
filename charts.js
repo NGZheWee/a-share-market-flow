@@ -104,7 +104,7 @@ function chartNavigator(id,chart){
 }
 
 function drawChartPreview(nav,chart){
- const {rows}=chart.range;
+ const rows=chart.opts.deriveRange?chart.opts.deriveRange(chart.range.rows):chart.range.rows;
  const series=chart.definitions.find(item=>!chart.hiddenSeries.has(item.key)&&rows.some(row=>num(row[item.key])));
  const path=nav.querySelector('path');
  if(!series){path.removeAttribute('d');return;}
@@ -210,6 +210,13 @@ function referenceStroke(ref) {
  return 'stroke="'+esc(ref.color)+'" stroke-width="2.5"'+(ref.dash?' stroke-dasharray="'+esc(ref.dash)+'"':'');
 }
 
+function symmetricChartScale(values){
+ const bound=Math.max(1,...values.map(Math.abs));
+ const power=10**Math.floor(Math.log10(bound/2));
+ const step=([1,2,2.5,5,10].find(tick=>2*tick*power>=bound)||10)*power;
+ return {lo:-2*step,hi:2*step,labels:[-2,-1,0,1,2].map(i=>fmt(i*step,step<1?2:0))};
+}
+
 function chartScale(values,includeZero,precision=0){
  let lo=Math.min(...values),hi=Math.max(...values);
  if(includeZero){lo=Math.min(0,lo);hi=Math.max(0,hi);}
@@ -238,9 +245,10 @@ function drawChart(svg) {
  const showPrimary=primary&&!hiddenSeries.has(primary.key);
  const showLeft=refs.length||leftSeries.some(series=>!hiddenSeries.has(series.key));
  const showRight=overlays.some(series=>series.axis==='right'&&!hiddenSeries.has(series.key));
- const {lo,hi,labels:tickLabels}=chartScale(values.length?values:[0],opts.bars||stack.length>0,opts.axisPrecision);
+ const {lo,hi,labels:tickLabels}=opts.centerZero?symmetricChartScale(values):
+  chartScale(values.length?values:[0],opts.bars||stack.length>0,opts.axisPrecision);
  const rightValues=lineValues(overlays.filter(series=>series.axis==='right'));
- const rightScale=rightValues.length?chartScale(rightValues,false):null;
+ const rightScale=rightValues.length?(opts.centerZero?symmetricChartScale(rightValues):chartScale(rightValues,false)):null;
  const independentValues=lineValues(overlays.filter(series=>series.axis==='independent'));
  const independentScale=independentValues.length?chartScale(independentValues,true):null;
  const [leftTitle,rightTitle]=opts.axisTitles||[];
@@ -259,10 +267,11 @@ function drawChart(svg) {
  const coord = n => Number(n).toFixed(2);
  const line = (a,b,c,d,style) => '<line x1="'+coord(a)+'" y1="'+coord(b)+'" x2="'+coord(c)+'" y2="'+coord(d)+'" '+style+'/>';
  let svgBody = tickLabels.map((label,i) => {
-  const cy=bottom-(bottom-top)*i/3;
+  const cy=bottom-(bottom-top)*i/(tickLabels.length-1);
   const leftLabel=showLeft?'<text class="left-axis-tick" x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>':'';
   const rightLabel=rightScale&&showRight?'<text class="right-axis-tick" x="'+(right+7)+'" y="'+coord(cy+4)+'">'+rightScale.labels[i]+'</text>':'';
-  return line(left,cy,right,cy,'stroke="#e0e6ee"')+leftLabel+rightLabel;
+  const stroke=opts.centerZero&&i===(tickLabels.length-1)/2?'#a7b4c5':'#e0e6ee';
+  return line(left,cy,right,cy,'stroke="'+stroke+'"')+leftLabel+rightLabel;
  }).join('');
  if(showLeft&&leftTitle)svgBody+='<text class="left-axis-title" x="4" y="14">'+esc(leftTitle)+'</text>';
  if(rightScale&&showRight&&rightTitle)svgBody+='<text class="right-axis-title" x="'+(w-4)+'" y="14" text-anchor="end">'+esc(rightTitle)+'</text>';
@@ -276,7 +285,7 @@ function drawChart(svg) {
     (i===rows.length-1&&!opts.timeTicks&&!opts.barColor?'#284f91':primary.color);
    return '<rect x="'+coord(x(i)-step*.33)+'" y="'+coord(Math.min(y(value),y(0)))+'" width="'+coord(step*.66)+'" height="'+coord(Math.abs(y(value)-y(0)))+'" fill="'+color+'"/>';
   }).join('');
-  if (lo < 0 && hi > 0) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
+  if (lo < 0 && hi > 0 && !opts.centerZero) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
  }
  const visibleStack=stack.filter(series=>!hiddenSeries.has(series.key));
  visibleStack.forEach((series,j)=>{

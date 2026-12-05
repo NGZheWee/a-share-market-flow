@@ -91,6 +91,7 @@ const fixedSlots={
 };
 // Preserve previously published numeric links and reserve the section name for the new module.
 const stableFundingAnchors={connect:'2-4',leverage:'2-1',supply:'2-5'};
+const fixedAnchors={'connect-north':'2-4-2','connect-south':'2-4-1'};
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
  subindustries:'申万二级行业',styles:'成长与价值指数对照',
@@ -122,7 +123,7 @@ function formatModules(section){
   const slot=fixedSlots[panel.id]||(panel.id==='short-failed'&&sub.textContent==='炸板股名单'?2:index+1);
   const number=step[1]+'.'+slot;
   const prefix=(state.page==='funds'&&stableFundingAnchors[step[0]])||step[1].replaceAll('.','-');
-  const anchor=prefix+'-'+slot;
+  const anchor=fixedAnchors[panel.id]||prefix+'-'+slot;
   const label=sub.textContent===step[2]?(specificTitles[step[0]]||sub.textContent):sub.textContent;
   const heading=document.createElement('h3');
   heading.id='step-'+anchor;
