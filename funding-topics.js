@@ -60,19 +60,19 @@ function fundLeverage(){
  const h=fundingMargin().map(r=>({...r,total:num(r.balance)&&num(r.short)?Number(r.balance)+Number(r.short):null}));
  const last=h.at(-1)||{},rev=research(),day=last.date||data.tradeDate;
  const balanceStats='<div class="margin-balance-summary">'+fundStats([
-  ['两融余额（亿元）','total'],['融资余额（亿元）','balance'],['融券余量金额（亿元）','short']
+  ['两融余额（亿元）','total'],['融资余额（亿元）','balance'],['融券余额（亿元）','short']
  ].map(([label,key])=>{
   const changes=marginPeriods.map(([n,period])=>'<span><span>'+period+'</span><span class="comparison-value">'+
    colored(delta(last[key],h.at(-n-1)?.[key]))+'</span></span>').join('');
   return [label,fmt(last[key]),'<span class="margin-period-changes">'+changes+'</span>'];
  }))+'</div>';
- const balanceLegend=marginLegend([['融资余额（左轴，亿元）','margin-buy'],['融券余量金额（右轴，亿元）','margin-repay']]);
+ const balanceLegend=marginLegend([['融资余额（左轴，亿元）','margin-buy'],['融券余额（右轴，亿元）','margin-repay']]);
  const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
-  title:'融资余额与融券余量金额',floatingNote:true,yearTicks:true,rangeStart:marginWindow(h,day,12)[0]?.date,
-  lines:[{key:'short',label:'融券余量金额',color:'#b27839',axis:'right'}]
+  title:'融资余额与融券余额',floatingNote:true,yearTicks:true,rangeStart:marginWindow(h,day,12)[0]?.date,
+  lines:[{key:'short',label:'融券余额',color:'#b27839',axis:'right'}]
  })+'</div>';
  let html=fundPanel('沪深两融余额',balanceStats+balanceChart,day,
-  note('两融余额＝融资余额＋融券余量金额。三列变化分别与 1、5、20 个交易日前的余额比较。'));
+  note('两融余额＝融资余额＋融券余额。三列变化分别与 1、5、20 个交易日前的余额比较。'));
  const industries=rev.marginIndustries||[],stocks=rev.marginStocks||[],n=fundingControls.period,nkey='net'+n;
  if(industries.length){
   const list=industries.map(r=>{
