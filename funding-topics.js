@@ -78,12 +78,12 @@ function fundLeverage(){
  const last=h.at(-1)||{},rev=research(),day=last.date||data.tradeDate;
  const priorDate=previousAshareSession(last.date);
  const previous=h.find(r=>r.date===priorDate)||{};
- const balanceStats='<div class="margin-balance-summary">'+fundStats([
+ const balanceStats='<div class="summary comparison-summary margin-balance-summary">'+[
   ['两融余额（亿元）','total'],['融资余额（亿元）','balance'],['融券余额（亿元）','short']
  ].map(([label,key])=>{
   const daily='较上日 <span class="comparison-value">'+colored(delta(last[key],previous[key]),' 亿元')+'</span>';
-  return [label,fmt(last[key]),daily];
- }))+'</div>';
+  return metric(label,fmt(last[key]),daily);
+ }).join('')+'</div>';
  const balanceLegend=marginLegend([['融资余额','margin-buy'],['融券余额','margin-repay']]);
  const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
   title:'融资余额与融券余额',floatingNote:true,yearTicks:true,rangeStart:marginWindow(h,day,12)[0]?.date,

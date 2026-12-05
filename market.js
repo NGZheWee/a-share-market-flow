@@ -81,7 +81,7 @@ function turnoverComparison(history,t){
  const difference=comparison('较上日',prior&&prior.date===previousAshareSession(t.date)?t.deltaPct:null);
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
   benchmarks.map(s=>metric(s.name,fmt(s.value),comparison('当日较均额',s.change))).join('');
- return '<div class="summary turnover-amounts">'+amounts+'</div>'+
+ return '<div class="summary comparison-summary turnover-amounts">'+amounts+'</div>'+
   '<div class="turnover-chart">'+legend+chart+'</div>';
 }
 content.addEventListener('click',event=>{
