@@ -470,17 +470,24 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-balance .left-axis-tick {fill:#315c9f}
 .margin-balance .right-axis-tick {fill:#89551c}
 .panel-head .fund-options[data-fund-options="period"] {margin:0 0 0 auto}
-.margin-ranking {margin:0;--margin-rank-columns:minmax(82px,1fr) minmax(22px,1.35fr) 78px}
-.margin-ranking.with-returns {--margin-rank-columns:minmax(82px,1fr) minmax(22px,1.35fr) 78px 60px}
-.margin-ranking :is(.rank-head,.rank-row) {display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px);padding-inline:4px}
-.margin-ranking .rank-head {margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
-.margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2}
-.margin-ranking .rank-column {text-align:right;white-space:nowrap}
-.margin-ranking .rank-row {font-size:var(--data-text);min-height:36px}
+.margin-ranking {margin:0;--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px}
+.margin-ranking.with-returns {--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px 60px}
+.margin-ranking .rank-grid {gap:var(--module-space)}
+.margin-ranking .rank-side {border:1px solid var(--rule);border-radius:8px}
+.margin-ranking :is(.rank-head,.rank-row) {
+ display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px);padding-inline:clamp(6px,1vw,10px)
+}
+.margin-ranking .rank-head {margin:0;padding-block:8px;background:#f0f2f5;border-bottom:1px solid var(--rule);border-radius:7px 7px 0 0}
+.margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2;white-space:nowrap}
+.margin-ranking .rank-column {text-align:right;white-space:nowrap;color:var(--secondary-ink);font-size:var(--caption);font-weight:600}
+.margin-ranking .rank-column small {margin-inline-start:4px;font:inherit;font-weight:400}
+.margin-ranking .rank-row {padding-block:6px;font-size:var(--data-text);min-height:36px}
+.margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--rule)}
 .margin-ranking .rank-name {font-weight:600}
 .margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
 .margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.margin-ranking .rank-detail > div {padding:4px 0 10px}
+.margin-ranking .rank-detail > div {padding:4px clamp(6px,1vw,10px) 10px}
+.margin-ranking .rank-side > small {display:block;padding:8px 10px}
 @media(max-width:650px){
  .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
  .margin-ranking .rank-grid {gap:16px}

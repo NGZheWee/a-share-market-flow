@@ -57,10 +57,11 @@ function marginLegend(items){
 function marginRanking(rows,key,period,returns,detail){
  const valid=rows.filter(r=>num(r[key]));
  const hasReturns=valid.some(r=>num(returns?.[r.code]?.[period]));
+ const columns=[['净额','亿元'],...(hasReturns?[['涨跌幅']]:[])];
  return splitRanking(valid.map(r=>({
   name:r.name,subLabel:r.industry,value:r[key],detail:detail(r),
   comparison:hasReturns?'<span class="margin-rank-change" title="同期涨跌幅">'+colored(returns?.[r.code]?.[period],'%')+'</span>':''
- })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,columns:hasReturns?['净额（亿元）','涨跌幅']:['净额（亿元）'],
+ })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,columns,
   variant:hasReturns?'margin-ranking with-returns':'margin-ranking'})||noFundData('本周期暂无可核融资净额。');
 }
 function marginContributors(stocks,key,net){

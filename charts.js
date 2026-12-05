@@ -16,7 +16,7 @@ function splitRanking(items,flow=false,options={}){
  const stats=count(pos,gain)+count(neg,loss)+(flat?'<span>'+(flow?'净额为零':'平盘')+' '+flat+' 个</span>':'')+
   (missing?'<span>缺数 '+missing+' 个</span>':'')+(flow?'<span>样本净额 '+colored(subtotal(known),' 亿')+'</span>':'');
  function side(label,rows,positive){
-  const limitLabel=rows.length>limit||(labels&&rows.length===limit)?'前 '+limit+' 名':'';
+  const limitLabel=columns||rows.length>limit?'前 '+limit+' 名':'';
   const lines=rows.slice(0,limit).map(r=>{
    const bar='<span aria-hidden="true" class="rank-track"><i style="width:'+Math.abs(r.value)/scale*100+'%"></i></span>';
    const line='<span class="rank-name">'+esc(r.name)+(r.subLabel?'<small>'+esc(r.subLabel)+'</small>':'')+'</span>'+bar+
@@ -25,8 +25,8 @@ function splitRanking(items,flow=false,options={}){
     '<details class="rank-detail"><summary class="rank-row">'+line+'</summary><div>'+r.detail+'</div></details>';
   }).join('');
   const title='<strong>'+esc(label)+'</strong>';
-  const heading=columns?'<div class="rank-title">'+title+(limitLabel?'<small>'+limitLabel+'</small>':'')+'</div>'+
-   columns.map(column=>'<small class="rank-column">'+esc(column)+'</small>').join(''):
+  const heading=columns?'<div class="rank-title">'+title+'<small>'+limitLabel+'</small></div>'+
+   columns.map(([name,unit])=>'<span class="rank-column">'+esc(name)+(unit?' <small>'+esc(unit)+'</small>':'')+'</span>').join(''):
    title+'<small>'+limitLabel+(flow?'　亿元':'')+'</small>';
   return '<div class="rank-side '+(positive?'rank-up':'rank-down')+'"><div class="rank-head">'+heading+'</div>'+
    (lines||'<small>'+(labels?'暂无'+label+'记录':'无'+(flow?label+'类别':(positive?'上涨行业':'下跌行业')))+'</small>')+'</div>';
