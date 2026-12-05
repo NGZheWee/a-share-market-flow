@@ -242,7 +242,9 @@ function drawChart(svg) {
  const independentScale=independentValues.length?chartScale(independentValues,true):null;
  const [leftTitle,rightTitle]=opts.axisTitles||[];
  const axisWidth=labels=>10+Math.max(...labels.map(s=>s.length))*7.1;
- const left=axisWidth(tickLabels),right=w-(rightScale?axisWidth(rightScale.labels):21);
+ const [leftGutter=0,rightGutter=0]=opts.axisGutters||[];
+ const left=Math.max(leftGutter,axisWidth(tickLabels));
+ const right=w-Math.max(rightGutter,rightScale?axisWidth(rightScale.labels):21);
  const top=leftTitle||(rightScale&&rightTitle)?30:12;
  const step=(right-left)/rows.length, verticalDates=opts.allDates&&step<44;
  const bottom=h-(verticalDates?44:23);
