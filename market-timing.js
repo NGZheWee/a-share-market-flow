@@ -1,14 +1,28 @@
 'use strict';
 
-let marketCatalog, marketCalendar, marketTimingReady;
+let marketCatalog, marketCalendar, marketTimingReady, marketCalendarReady;
+function initializeMarketCalendar(){
+ if(!marketCalendarReady){
+  marketCalendarReady=fetchJSON(document.querySelector('meta[name="market-calendar"]').content)
+   .then(calendar=>{marketCalendar=calendar;})
+   .catch(error=>{marketCalendarReady=null;throw error;});
+ }
+ return marketCalendarReady;
+}
 function initializeMarketTiming(){
  if(!marketTimingReady){
-  const read=name=>fetchJSON(document.querySelector('meta[name="'+name+'"]').content);
-  marketTimingReady=Promise.all([read('market-reviews'),read('market-calendar')])
-   .then(([index,calendar])=>{marketCatalog=index;marketCalendar=calendar;})
+  const reviews=fetchJSON(document.querySelector('meta[name="market-reviews"]').content);
+  marketTimingReady=Promise.all([reviews,initializeMarketCalendar()])
+   .then(([index])=>{marketCatalog=index;})
    .catch(error=>{marketTimingReady=null;throw error;});
  }
  return marketTimingReady;
+}
+function previousAshareSession(day){
+ const sessions=marketCalendar?.sessions.XSHG;
+ const index=sessions?.indexOf(day);
+ if(index>0)return sessions[index-1];
+ return day&&day===data?.tradeDate?data.previousTradeDate:undefined;
 }
 function marketReviewEntry(){
  const day=dailyEdition?.tradeDate||exampleDate;

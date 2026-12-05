@@ -18,6 +18,7 @@ const marketTitles={
  'market-turnover':'中证全指成交额','market-breadth':'沪深涨跌家数','market-limits':'分板块涨跌停家数'
 };
 const turnoverAverageNote='前 5 日和前 20 日均额均不含当日。';
+const turnoverDailyNote='「上日」指上一交易日。较上日显示成交额变动百分比。';
 const pairedMarkets=['上海','深圳','创业板','科创板'];
 function marketChange(value,unit,precision=2){
  if(!num(value))return '—';
@@ -76,7 +77,8 @@ function turnoverComparison(history,t){
   '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
  const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,allDates:true,floatingNote:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
  const comparison=(label,value)=>label+' <span class="comparison-value">'+marketChange(value,'%')+'</span>';
- const difference=num(t.deltaPct)?comparison('较上日',t.deltaPct):'';
+ const prior=history.at(-2);
+ const difference=comparison('较上日',prior&&prior.date===previousAshareSession(t.date)?t.deltaPct:null);
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
   benchmarks.map(s=>metric(s.name,fmt(s.value),comparison('当日较均额',s.change))).join('');
  return '<div class="summary turnover-amounts">'+amounts+'</div>'+
@@ -91,7 +93,7 @@ content.addEventListener('click',event=>{
 });
 function volume(m){
  const t=m.turnover;
- const help=note(turnoverAverageNote);
+ const help=note(turnoverDailyNote)+note(turnoverAverageNote);
  return panel(marketTitles['market-turnover'],turnoverComparison(t.history,t),'','volume',help);
 }
 function sizeAndCounts(size,counts){

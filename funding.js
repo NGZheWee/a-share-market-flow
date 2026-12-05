@@ -20,7 +20,9 @@ async function withFunding(incoming,view){
   const etf=await loadPage('etf',view);
   base={...incoming,etfs:etf.etfs,national:etf.national};
  }
- const catalog=await fundingFile('data/funding-research/index.json').catch(()=>({}));
+ const [catalog]=await Promise.all([
+  fundingFile('data/funding-research/index.json').catch(()=>({})),initializeMarketCalendar().catch(()=>null)
+ ]);
  const entry=catalog[base.tradeDate];
  if(!entry)return base;
  const research=await fundingFile('data/funding-research/'+entry.file+'?v='+entry.sha256).catch(()=>null);
