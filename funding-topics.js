@@ -61,7 +61,7 @@ function marginRanking(rows,key,period,returns,detail){
  return splitRanking(valid.map(r=>({
   name:r.name,subLabel:r.industry,value:r[key],detail:detail(r),
   comparison:hasReturns?'<span class="margin-rank-change" title="同期涨跌幅">'+colored(returns?.[r.code]?.[period],'%')+'</span>':''
- })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,columns,
+ })),true,{limit:5,labels:['净买入前五','净偿还前五'],showStats:false,columns,
   variant:hasReturns?'margin-ranking with-returns':'margin-ranking'})||noFundData('本周期暂无可核融资净额。');
 }
 function marginContributors(stocks,key,net){

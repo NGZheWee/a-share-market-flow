@@ -477,9 +477,8 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
  display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px)
 }
 .margin-ranking .rank-head {margin:0;border-bottom:1px solid var(--table-row-rule);border-radius:8px 8px 0 0}
-.margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2;white-space:nowrap}
+.margin-ranking .rank-title {grid-column:1 / span 2;white-space:nowrap}
 .margin-ranking .rank-title strong {font-weight:inherit}
-.margin-ranking .rank-title small {font-weight:400}
 .margin-ranking .rank-column {text-align:right;white-space:nowrap}
 /* Trim the visual space after the full-width closing parenthesis. */
 .margin-ranking .rank-column small {margin-inline-end:-.35em;color:inherit;font:inherit}
