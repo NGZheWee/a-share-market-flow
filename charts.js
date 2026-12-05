@@ -156,7 +156,7 @@ content.addEventListener('keydown',event=>{
 
 function pointLabel(chart, i) {
  const {rows,opts} = chart;
- const overlays=(opts.lines||[]).filter(line=>num(rows[i][line.key])).map(line=>line.label+' '+fmt(rows[i][line.key])+' '+(opts.unit||''));
+ const overlays=(opts.lines||[]).filter(line=>num(rows[i][line.key])).map(line=>line.label+' '+fmt(rows[i][line.key])+' '+(line.unit||opts.unit||''));
  return [rows[i].date,(opts.label||'')+' '+fmt(rows[i].value,opts.precision??2)+' '+(opts.unit||''),...overlays,rows[i].tip].filter(Boolean).join('　');
 }
 
@@ -186,10 +186,12 @@ function drawChart(svg) {
  const overlays=opts.lines||[];
  const lineValues=lines=>lines.flatMap(series=>rows.filter(r=>num(r[series.key])).map(r=>Number(r[series.key])));
  const values=[...rows.map(p=>Number(p.value)),...refs.map(r=>Number(r.value)),
-  ...lineValues(overlays.filter(series=>series.axis!=='right'))];
+  ...lineValues(overlays.filter(series=>!series.axis||series.axis==='left'))];
  const {lo,hi,labels:tickLabels}=chartScale(values,opts.bars,opts.axisPrecision);
  const rightValues=lineValues(overlays.filter(series=>series.axis==='right'));
  const rightScale=rightValues.length?chartScale(rightValues,false):null;
+ const independentValues=lineValues(overlays.filter(series=>series.axis==='independent'));
+ const independentScale=independentValues.length?chartScale(independentValues,true):null;
  const [leftTitle,rightTitle]=opts.axisTitles||[];
  const axisWidth=labels=>10+Math.max(...labels.map(s=>s.length))*7.1;
  const left=axisWidth(tickLabels),right=w-(rightScale?axisWidth(rightScale.labels):21);
@@ -197,7 +199,9 @@ function drawChart(svg) {
  const step=(right-left)/rows.length, verticalDates=opts.allDates&&step<44;
  const bottom=h-(verticalDates?44:23);
  const x=i=>left+(i+.5)*step, y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
- const yRight=v=>top+(rightScale.hi-v)/(rightScale.hi-rightScale.lo)*(bottom-top);
+ const scalePosition=(v,scale)=>top+(scale.hi-v)/(scale.hi-scale.lo)*(bottom-top);
+ const yRight=v=>scalePosition(v,rightScale);
+ const yIndependent=v=>scalePosition(v,independentScale);
  Object.assign(chart,{x,y,left,right});
  const coord = n => Number(n).toFixed(2);
  const line = (a,b,c,d,style) => '<line x1="'+coord(a)+'" y1="'+coord(b)+'" x2="'+coord(c)+'" y2="'+coord(d)+'" '+style+'/>';
@@ -213,7 +217,8 @@ function drawChart(svg) {
   svgBody += rows.map((p,i) => {
    const value = +p.value;
    if (value === 0) return '';
-   const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') : (i===rows.length-1 ? '#284f91' : 'var(--volume-bar,#92abc9)');
+   const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') :
+    (i===rows.length-1&&!opts.timeTicks ? '#284f91' : 'var(--volume-bar,#92abc9)');
    return '<rect x="'+coord(x(i)-step*.33)+'" y="'+coord(Math.min(y(value),y(0)))+'" width="'+coord(step*.66)+'" height="'+coord(Math.abs(y(value)-y(0)))+'" fill="'+color+'"/>';
   }).join('');
   if (lo < 0 && hi > 0) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
@@ -223,7 +228,7 @@ function drawChart(svg) {
   if(rows.length===1)svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(y(rows[0].value))+'" r="3" fill="#315c9f"/>';
  }
  for(const overlay of overlays){
-  const position=overlay.axis==='right'?yRight:y;
+  const position={right:yRight,independent:yIndependent}[overlay.axis]||y;
   let move=true,path='';
   rows.forEach((r,i)=>{if(!num(r[overlay.key])){move=true;return;}path+=(move?'M':'L')+coord(x(i))+' '+coord(position(r[overlay.key]));move=false;});
   svgBody+='<path d="'+path+'" fill="none" stroke="'+esc(overlay.color)+'" stroke-width="1.8"/>';
@@ -238,12 +243,14 @@ function drawChart(svg) {
  }
  for (const ref of refs) svgBody += line(left,y(ref.value),right,y(ref.value),'class="ref-'+esc(ref.key)+'" '+referenceStroke(ref));
  const ticks = opts.allDates?rows.length:Math.max(2,Math.min(rows.length,Math.floor((right-left)/70)+1));
- const indices=new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/Math.max(1,ticks-1))));
+ const timeLabels=w<460?['09:30','11:30','15:00']:['09:30','10:00','10:30','11:00','11:30','13:30','14:00','14:30','15:00'];
+ const indices=opts.timeTicks?rows.flatMap((row,i)=>timeLabels.includes(row.date)?[i]:[]):
+  new Set(Array.from({length:ticks},(_,j)=>Math.round(j*(rows.length-1)/Math.max(1,ticks-1))));
  const dateOffset=opts.yearTicks&&rows[0].date.slice(0,4)!==rows.at(-1).date.slice(0,4)?2:5;
  for (const i of indices) {
   const position=verticalDates?'transform="translate('+coord(x(i))+','+(bottom+5)+') rotate(-90)" y="4" text-anchor="end"':
    'x="'+coord(x(i))+'" y="'+(h-4)+'" text-anchor="middle"';
-  svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(dateOffset))+'</text>';
+  svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(opts.timeTicks?0:dateOffset))+'</text>';
  }
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.innerHTML = svgBody+'<g class="point" aria-hidden="true">'+line(0,top,0,bottom,'stroke="#596b84" stroke-dasharray="3 3"')+
@@ -270,7 +277,7 @@ function showPoint(el, index, reveal=false) {
  note.firstElementChild.textContent=row.date;
  note.children[1].textContent=chart.opts.label+' '+fmt(row.value)+' '+chart.opts.unit;
  for(const [j,series] of (chart.opts.lines||[]).entries()){
-  note.children[j+2].textContent=series.label+' '+(num(row[series.key])?fmt(row[series.key])+' '+chart.opts.unit:'—');
+  note.children[j+2].textContent=series.label+' '+(num(row[series.key])?fmt(row[series.key])+' '+(series.unit||chart.opts.unit):'—');
  }
  if(!el.hasAttribute('data-inspecting'))return;
  const x=chart.x(i), y=chart.y(row.value)*el.querySelector('svg').clientHeight/(chart.opts.height||180);

@@ -1,63 +1,132 @@
 'use strict';
 
-function matchesAsset(r,asset){return etfGroup(r)===asset;}
-function etfSize(r){return num(r.shares)&&num(r.nav)&&(!r.navDate||r.navDate===r.date)?r.shares*r.nav:null;}
-function etfIdentity(r){
- const meta=research().etfMeta?.[r.code]||{};
- let id=r.index||meta.index||'';
- const named=r.fullName||meta.fullName||r.name||'';
- const known={'399300':'沪深300','000300':'沪深300','000905':'中证500','399905':'中证500','000852':'中证1000','000510':'中证A500','000016':'上证50','399006':'创业板指','000688':'科创50','932000':'中证2000','000932':'中证主要消费'};
- if(known[id])return known[id];
- if(id)return id;
- if(!/增强|等权|红利|低波|成长|价值|行业|策略|ESG|质量|指数优选/.test(named)){
-  const found=named.match(/沪深300|中证(?:A500|1000|2000|500)|上证50|上证科创板50成份|创业板指数/);
-  if(found)return ({'上证科创板50成份':'科创50','创业板指数':'创业板指'})[found[0]]||found[0];
+const STOCK_ETF_CLASSES=[['宽基','宽基指数'],['行业主题','行业主题'],['风格策略','风格策略']];
+const ETF_OVERVIEW_PATH='data/etf-overviews/';
+
+async function loadEtfOverviews(base){
+ const cutoff=state.fundMode==='snapshot'?Date.parse(base.observedAt||base.cutoff):Infinity;
+ const [classes,index]=await Promise.all([
+  fundingFile(ETF_OVERVIEW_PATH+'classes.json').catch(()=>({})),
+  fundingFile(ETF_OVERVIEW_PATH+'national.json').catch(()=>({}))
+ ]);
+ function load(kind,day){
+  if(!day||!datePattern.test(day)||!(Date.parse(index[kind]?.[day])<=cutoff))return null;
+  return fundingFile(ETF_OVERVIEW_PATH+kind+'/'+day+'.json').then(r=>r.date===day?r:null).catch(()=>null);
  }
- return '';
+ const flowDate=Object.keys(index.daily||{}).sort().findLast(day=>day<=base.tradeDate&&Date.parse(index.daily[day])<=cutoff);
+ const [intraday,daily]=await Promise.all([load('intraday',base.tradeDate),load('daily',flowDate)]);
+ return {classes,intraday,daily};
 }
-function etfByGroup(rows,field){
- const groups=Map.groupBy(rows,r=>field(r));
- return [...groups].filter(([k])=>k).map(([name,rs])=>({name,net:validSum(rs,'estimatedFlow'),size:validSum(rs.map(r=>({v:etfSize(r)})),'v'),members:rs}));
-}
-function fundEtfs(){
- const asset=fundingControls.asset,days=etfDays(),last=days.at(-1)||{date:data.tradeDate,products:[]},rs=last.products.filter(r=>matchesAsset(r,asset));
- const series=etfSeries(asset),stats=series.at(-1)||{};
- const meta=(stats.valid??0)+' / '+(stats.total??0)+' 只可估';
- const controls=fundOptions('asset',['境内股票','跨境','债券','货币','商品','跨市场股票'],asset);
- const movements=etfByGroup(rs,r=>r.category).filter(g=>num(g.net)&&g.net!==0).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
- const lead=asset==='境内股票'&&movements.length?'<p class="fund-reading">'+esc(movements[0].name)+' ETF 的净申赎金额最大，估算净'+(movements[0].net>0?'申购 ':'赎回 ')+fmt(Math.abs(movements[0].net))+' 亿元。</p>':'';
- const coverage=series.length&&series.length<20?note('已归档 '+series.length+' 个交易日；累计值在对应窗口齐全后显示。'):'';
- let out=fundPanel('配置概况',controls+lead+fundStats([['估算净申赎（亿元）',colored(stats.net),meta],['近5日（亿元）',colored(runSum(series,'net',5))],['近20日（亿元）',colored(runSum(series,'net',20))],['净申购 / 净赎回',(stats.plus??'—')+' / '+(stats.minus??'—')+' 只']])+coverage,last.date);
- const sel=series.slice(-fundingControls.etfRange);
- const byDay=days.map(h=>({date:h.date,...Object.fromEntries(['宽基','行业主题','风格策略'].map(g=>[g,validSum(h.products.filter(r=>r.category===g),'estimatedFlow')]))}));
- out+=fundPanel('总量与结构',fundOptions('etfRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],fundingControls.etfRange)+'<div class="split">'+fchart(sel,'net','每日估算净申赎',{bars:true,signedBars:true})+fchart(cumulative(sel,'net'),'cumulative','区间累计申赎')+'</div>'+
- (asset==='境内股票'?table(['统计日','宽基','行业主题','风格策略（亿元）'],byDay.slice(-5).reverse().map(h=>row([esc(h.date),...['宽基','行业主题','风格策略'].map(g=>colored(h[g]))])).join('')):''),last.date);
- const cols=[['name','产品'],['code','代码'],['shares','期末份额（亿份）',money],['estimatedFlow','估算净申赎（亿元）',v=>colored(v)],['size','规模（亿元）',money]];
- function detail(r){
-  const h=days.map(h=>{const x=h.products.find(p=>p.code===r.code);return x?{date:h.date,...x,size:etfSize(x)}:null;}).filter(Boolean);
-  return table(['统计日','份额（亿份）','估算申赎','成交额','规模（亿元）'],h.slice().reverse().map(x=>row([esc(x.date),fmt(x.shares,4),colored(x.estimatedFlow),fmt(x.amount),fmt(x.size)])).join(''));
- }
- if(asset==='境内股票'){
-  for(const category of ['宽基','行业主题']){
-   const universe=rs.filter(r=>r.category===category),key=r=>etfIdentity(r);
-   const groups=etfByGroup(universe,key).map(g=>{
-    const hist=days.map(h=>({date:h.date,net:validSum(h.products.filter(r=>r.category===category&&key(r)===g.name),'estimatedFlow')}));
-    const same=g.members.filter(r=>num(etfSize(r))&&num(r.estimatedFlow));
-    return {...g,net5:runSum(hist,'net',5),net20:runSum(hist,'net',20),intensity:pctOf(validSum(same,'estimatedFlow'),validSum(same.map(r=>({size:etfSize(r)})),'size')),streak:flowStreak(hist,'net')};
-   });
-   out+=fundPanel(category==='宽基'?'宽基配置':'行业主题配置',fundList('etfGroup'+category,groups,
-    [['name','跟踪指数'],['net','当日（亿元）',v=>colored(v)],['net5','近5日',v=>colored(v)],['net20','近20日',v=>colored(v)],['size','规模（亿元）',money],['intensity','净申赎 / 规模',pctText],['streak','连续方向']],
-    g=>fundList('groupProducts'+g.name,g.members.map(r=>({...r,size:etfSize(r)})),cols,detail,'estimatedFlow'),'net')+
-    note('已归入跟踪指数 '+groups.reduce((a,g)=>a+g.members.length,0)+' / '+universe.length+' 只'),last.date);
+
+function etfClassTotals(products){
+ const totals=Object.fromEntries(STOCK_ETF_CLASSES.map(([key])=>[key,[null,0,0]]));
+ for(const product of products){
+  const values=totals[product.category];
+  if(!Array.isArray(values))continue;
+  values[2]++;
+  if(num(product.estimatedFlow)){
+   values[0]=(values[0]??0)+Number(product.estimatedFlow);
+   values[1]++;
   }
  }
- const national=sourceRows('national-products');
- if(national.length)out+=fundPanel('重点宽基交易观察',disclosure('跟踪产品成交与份额',table(['产品','成交日','成交额（亿元）','份额统计日','份额变化（亿份）'],national.map(r=>row([esc(r.name),esc(r.amountDate),fmt(r.amount),esc(r.date),colored(r.deltaShares)])).join('')))+
-  (research().holdings?disclosure('已披露持有人 · '+research().holdings.date,table(['机构系别','持有产品数','份额（亿份）'],research().holdings.families.map(r=>row([esc(r.family),fmt(r.count,0),fmt(r.sharesYi)])).join(''))):''),last.date);
- else if(data.national)out+=nationalSection(data.national);
- return out+fundPanel('单只产品',fundList('etfRoster'+asset,rs.map(r=>({...r,size:etfSize(r)})),cols,detail,'estimatedFlow')+
-  note('<a href="'+esc(routeHash('etf',state.view,defaults))+'">ETF 原始明细</a>'),last.date);
+ return totals;
 }
+
+function stockEtfOverview(){
+ const reports=data.etfOverviews?.classes||{},day=data.tradeDate;
+ const cutoff=Date.parse(research().capturedAt||data.observedAt||data.cutoff);
+ const local=new Map(etfDays().map(h=>[h.date,etfClassTotals(h.products.filter(r=>r.date===h.date))]));
+ const sessions=marketCalendar?.sessions.XSHG||[];
+ const end=sessions.indexOf(day);
+ const needed=end<0?[day]:sessions.slice(Math.max(0,end-19),end+1);
+ const groupDays=needed.map(d=>{
+  if(d===day&&local.has(d))return local.get(d);
+  const report=reports[d]?.findLast(r=>Date.parse(r.observedAt)<=cutoff);
+  return report?.classes||local.get(d);
+ });
+ const current=groupDays.at(-1);
+ const totals=(key,n)=>{
+  const sample=groupDays.slice(-n).map(d=>({flow:d?.[key]?.[0]}));
+  return runSum(sample,'flow',n);
+ };
+ const body=STOCK_ETF_CLASSES.map(([key,title])=>row([title,colored(current?.[key]?.[0]),
+  colored(totals(key,5)),colored(totals(key,20))])).join('');
+ const coverage=STOCK_ETF_CLASSES.map(([key,title])=>{
+  const values=current?.[key];
+  return values?.[2]?title+' '+values[1]+' / '+values[2]+' 只':null;
+ }).filter(Boolean);
+ const help=note('估算净申赎取可比份额变化乘以当日单位净值。5 日与 20 日累计均含当日，交易日缺数据时显示「—」。')+
+  (coverage.length?note('当日覆盖 '+esc(coverage.join(' · '))):'');
+ return fundPanel('股票 ETF 净申赎',table(['类别','当日','近5日累计','近20日累计'],body),day,help,
+  '<span class="etf-overview-meta">亿元</span>');
+}
+
+function nationalTurnoverFallback(){
+ const day=data.tradeDate;
+ const rows=sourceRows('national-products');
+ const archived=rows.length?rows.map(r=>({...r,amount:r.amountDate===day?r.amount:null})):
+  (data.national?.products||[]).map(r=>({...r,amount:data.national?.trading?.date===day?r.amountYi:null}));
+ const available=sorted(archived.filter(r=>num(r.amount)),'amount');
+ if(!available.length)return null;
+ return {date:day,total:ds(archived,'amount'),leaders:available.length===archived.length?available.slice(0,3):[]};
+}
+
+function nationalFlowFallback(){
+ const rows=sourceRows('national-products');
+ const date=rows[0]?.date;
+ if(date&&rows.every(r=>r.date===date)&&num(ds(rows,'flow')))return {date,metrics:{flow:ds(rows,'flow')}};
+ const legacy=data.national?.daily;
+ return legacy&&num(legacy.flowYi)?{date:legacy.date,metrics:{flow:legacy.flowYi,flow5:legacy.fiveYi}}:null;
+}
+
+function nationalOverviewBlock(title,date,body){
+ return '<section class="national-etf-overview" aria-label="'+title+'"><div class="national-etf-overview-head"><h4>'+title+
+  '</h4>'+(date?'<time datetime="'+esc(date)+'">'+esc(date)+'</time>':'')+'</div>'+body+'</section>';
+}
+
+function nationalTurnoverOverview(){
+ const title='分时成交概览',turnover=data.etfOverviews?.intraday||nationalTurnoverFallback();
+ if(!turnover)return nationalOverviewBlock(title,'',noFundData('当期暂无可核分时成交。'));
+ const body=table(['项目','成交额（亿元）'],row(['累计成交额',fmt(turnover.total)])+
+  turnover.leaders.map(r=>row([esc(r.name)+'<span class="etf-inline-code">'+esc(r.code)+'</span>',fmt(r.amount)])).join(''));
+ if(!turnover.series?.length)return nationalOverviewBlock(title,turnover.date,body+note('分时走势未归档。'));
+ const points=turnover.series.map(([date,value,total,close])=>({date,value,total,close}));
+ const chart=plot(points,{title,label:'分钟成交额',unit:'亿元',bars:true,height:220,floatingNote:true,timeTicks:true,
+  axisTitles:['成交额（亿元）','上证指数（点）'],
+  lines:[{key:'total',label:'累计成交额',color:'#596579',axis:'independent'},
+   {key:'close',label:'上证指数',color:'#b8323b',unit:'点',axis:'right'}]});
+ return nationalOverviewBlock(title,turnover.date,body+'<div class="national-etf-chart">'+
+  marginLegend([['分钟成交额','etf-minute-key'],['累计成交额','etf-cumulative-volume-key'],['上证指数','etf-index-key']])+chart+'</div>');
+}
+
+function nationalFlowOverview(){
+ const title='日度净申赎概览',daily=data.etfOverviews?.daily||nationalFlowFallback();
+ if(!daily)return nationalOverviewBlock(title,'',noFundData('当期暂无可核日度净申赎。'));
+ const m=daily.metrics;
+ const percentile=v=>num(v)?'<span class="'+(v>=90?'up':v<=10?'down':'')+'">'+fmt(v,0)+'%</span>':'—';
+ const body=table(['指标','金额（亿元）','历史分位'],row(['组合规模',fmt(m.value),'—'])+
+  [['单日净申赎','flow'],['近5日累计','flow5'],['近20日累计','flow20']]
+   .map(([label,key])=>row([label,colored(m[key]),percentile(m[key+'p'])])).join(''));
+ if(!daily.series?.length)return nationalOverviewBlock(title,daily.date,body);
+ let sum=0;
+ const points=daily.series.filter(([date])=>date>='2024-01-01').map(([date,value])=>{
+  sum=num(sum)&&num(value)?sum+Number(value):null;
+  return {date,value,accumulated:sum};
+ });
+ const chart=plot(points,{title,label:'估算净申赎',unit:'亿元',bars:true,signedBars:true,height:220,floatingNote:true,yearTicks:true,
+  rangeStart:points.at(-120)?.date||points[0].date,axisTitles:['净申赎（亿元）','累计（亿元）'],
+  lines:[{key:'accumulated',label:'区间累计',color:'#315c9f',axis:'right'}]});
+ return nationalOverviewBlock(title,daily.date,body+'<div class="national-etf-chart">'+
+  marginLegend([['估算净申赎','etf-flow-key'],['区间累计','etf-cumulative-flow-key']])+chart+'</div>');
+}
+
+function fundEtfs(){
+ return stockEtfOverview()+fundPanel('国家队宽基',
+  '<div class="split national-etf-overviews">'+nationalTurnoverOverview()+nationalFlowOverview()+'</div>',data.tradeDate,
+  note('原站跟踪组合。份额变动剔除拆并影响后乘当日成交均价。成交与申赎覆盖产品全体投资者。历史回查图表仅在复核视图显示。')+
+  note(link('国家队资金动向 · 组合概览','https://national-team-tracker.pages.dev/#daily')));
+}
+
 
 function fundConnect(){
  const rows=connectRows(),rev=research();let out='';
@@ -123,11 +192,11 @@ function fundEquity(){
 function fundingSources(){
  return panel('资金供求口径',[
  ['融资融券','沪深两市逐日相加，人民币亿元。融资偿还含直接还款。买入占比使用上证 A 股和深证 A 指的成交额。余额分位回看一年。行业排序用数据商行业总额，展开的走势按复核时行业归属回看可核个股。行业强度标「≈」时，成交额由同一行业的大单净额与占比反推。占比绝对值低于 0.10% 的日期不参与反推。','https://data.eastmoney.com/rzrq/'],
- ['境内股票 ETF','交易所可比份额变化乘以同日单位净值。分组按单一类别、跟踪指数归属；规模为份额乘以净值。覆盖不足的周期留空。','https://www.sse.com.cn/market/funddata/volumn/'],
+ ['境内股票 ETF','交易所可比份额变化乘以同日单位净值。宽基指数、行业主题、风格策略各自汇总，近5日、近20日累计含当日。缺少对应交易日估算时留空。','https://www.sse.com.cn/market/funddata/volumn/'],
  ['主力资金','东方财富成交分类中的大单与超大单净额。覆盖、日额和连续性按有效记录列示。行业采用东方财富二级行业。','https://data.eastmoney.com/zjlx/dpzjlx.html'],
  ['互联互通','当期原表见港交所。复核历史采用东方财富分通道成交统计，南向以港元列示，北向以人民币列示。','https://data.eastmoney.com/hsgt/index.html'],
  ['股权供求','发行募资、预计解禁市值、股东实施数量和累计回购分别统计。原件按巨潮披露时点收录。','https://www.cninfo.com.cn/'],
- ['重点宽基','成交额覆盖产品全体投资者；持有人按定期报告披露日期列示。','https://ngzhewee.github.io/national-team-tracker/']
+ ['国家队宽基','分时成交和日度净申赎来自国家队资金动向的跟踪组合。估算净申赎采用拆并调整后的份额差乘成交均价，成交和申赎均覆盖产品全体投资者。历史分位从2024年首个交易日起按同期限比较。','https://national-team-tracker.pages.dev/']
  ].map(([title,body,url])=>'<div class="catalog-item"><strong>'+esc(title)+'</strong>'+note(esc(body)+' '+link('来源',url))+'</div>').join(''));
 }
 

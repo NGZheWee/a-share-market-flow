@@ -355,7 +355,7 @@ main:is([data-page="market"],[data-page="funds"]) {
   }
   .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
-  :is(.turnover-chart:not(.hide-amount),.margin-balance) .floating-note[data-inspecting] .chart-note { visibility:visible; }
+  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value, .margin-ranking .rank-row {
     font-size: var(--data-text);
     line-height: 1.5;
@@ -453,6 +453,24 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
   }
 }
 
+.etf-overview-meta,.national-etf-overview-head time,.etf-inline-code {color:var(--secondary-ink);font-size:var(--caption)}
+.etf-overview-meta {margin-inline-start:auto}
+.national-etf-overviews {grid-template-columns:repeat(2,minmax(0,1fr))}
+.national-etf-overview-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.national-etf-overview-head h4 {margin:0;font-size:var(--data-text);font-weight:600;color:var(--book-ink)}
+.etf-inline-code {margin-inline-start:6px}
+.national-etf-chart {margin-top:var(--module-space);--volume-bar:#718cab}
+.national-etf-chart .chart-key {flex-wrap:wrap;gap:0 12px}
+.national-etf-chart .chart-key-label {font-size:var(--caption)}
+.chart-key-label .etf-minute-key {background:var(--volume-bar)}
+.chart-key-label .etf-flow-key {background:linear-gradient(90deg,var(--green) 50%,var(--red) 50%)}
+.chart-key-label :is(.etf-index-key,.etf-cumulative-volume-key,.etf-cumulative-flow-key) {height:2px}
+.chart-key-label .etf-index-key {background:#b8323b}
+.chart-key-label .etf-cumulative-volume-key {background:#596579}
+.chart-key-label .etf-cumulative-flow-key {background:#315c9f}
+@media (max-width:370px) {
+ .national-etf-overview td:first-child {white-space:normal}
+}
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
 main[data-page="funds"] .fund-stats {gap:var(--module-space); grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

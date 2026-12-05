@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={period:5,asset:'境内股票',etfRange:20,majorRange:20};
+const fundingControls={period:5,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -20,9 +20,11 @@ async function withFunding(incoming,view){
   const etf=await loadPage('etf',view);
   base={...incoming,etfs:etf.etfs,national:etf.national};
  }
- const [catalog]=await Promise.all([
-  fundingFile('data/funding-research/index.json').catch(()=>({})),initializeMarketCalendar().catch(()=>null)
+ const [catalog,etfOverviews]=await Promise.all([
+  fundingFile('data/funding-research/index.json').catch(()=>({})),loadEtfOverviews(base),
+  initializeMarketCalendar().catch(()=>null)
  ]);
+ base={...base,etfOverviews};
  const entry=catalog[base.tradeDate];
  if(!entry)return base;
  const research=await fundingFile('data/funding-research/'+entry.file+'?v='+entry.sha256).catch(()=>null);
@@ -44,11 +46,6 @@ function ds(rows,key){return rows.length&&rows.every(r=>num(r[key]))?rows.reduce
 function validSum(rows,key){const valid=rows.filter(r=>num(r[key]));return valid.length?ds(valid,key):null;}
 function pctOf(n,d){return num(n)&&num(d)&&d>0?100*n/d:null;}
 function runSum(rows,key,n){return rows.length>=n?ds(rows.slice(-n),key):null;}
-function flowStreak(rows,key){
- const sign=Math.sign(rows.at(-1)?.[key]);if(!sign)return '—';
- let i=rows.length;while(i&&num(rows[i-1][key])&&Math.sign(rows[i-1][key])===sign)i--;
- return (i===0?'至少':'')+(rows.length-i)+' 日'+(sign>0?'净流入':'净流出');
-}
 function sDate(s){return (s||'').slice(0,10);}
 function fundStats(items){return '<div class="summary fund-stats">'+items.map(([label,value,foot])=>metric(label,value,foot||'')).join('')+'</div>';}
 function fundPanel(title,body,date,help='',controls=''){
@@ -107,13 +104,6 @@ function etfDays(){
  const dates=Map.groupBy(rows.filter(r=>r.date&&r.date<=data.tradeDate),r=>r.date);
  const current=[...dates].map(([date,products])=>({date,products}));
  return [...hist.filter(h=>!dates.has(h.date)),...current].sort((a,b)=>a.date.localeCompare(b.date));
-}
-function etfSeries(asset){
- return etfDays().map(({date,products})=>{
-  const rows=products.filter(r=>etfGroup(r)===asset);
-  return {date,net:validSum(rows,'estimatedFlow'),valid:rows.filter(r=>num(r.estimatedFlow)).length,total:rows.length,
-   plus:rows.filter(r=>r.estimatedFlow>0).length,minus:rows.filter(r=>r.estimatedFlow<0).length};
- });
 }
 function fundingWorkspace(){
  const topics={leverage:fundLeverage,subscriptions:fundEtfs,major:fundMajor,connect:fundConnect,supply:fundEquity};
