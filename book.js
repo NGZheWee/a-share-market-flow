@@ -4,7 +4,8 @@ const book = [
  {page:'market', title:'市场全貌', steps:[
   ['external','1.1','外围市场'], ['indices','1.2','A股盘面']]},
  {page:'funds', title:'资金供求', steps:[
-  ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 资金'], ['connect','2.3','互联互通'], ['supply','2.4','股权供求']]},
+  ['connect','2.1','互联互通'], ['subscriptions','2.2','ETF 资金'], ['futures','2.3','期指持仓'],
+  ['leverage','2.4','融资融券'], ['supply','2.5','股权供求']]},
  {page:'industry', title:'行业与风格', steps:[
   ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值'], ['major','3.4','主力资金']]},
  {page:'themes', title:'收盘题材', steps:[
@@ -88,8 +89,8 @@ const fixedSlots={
  'global-global-equity':1,'global-cross-market':2,'global-equity':1,'global-cross':2,
  'market-counts':3,'short-members':2,'short-failed-summary':1
 };
-// Keep the existing deep links to Stock Connect and equity supply after renumbering.
-const stableFundingAnchors={connect:'2-4',supply:'2-5'};
+// Preserve previously published numeric links and reserve the section name for the new module.
+const stableFundingAnchors={connect:'2-4',leverage:'2-1',futures:'futures',supply:'2-5'};
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
  subindustries:'申万二级行业',styles:'成长与价值指数对照',

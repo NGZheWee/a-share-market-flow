@@ -304,13 +304,13 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
     gap: 0;
     padding: 0;
   }
-  :is(.comparison-summary,.national-etf-metrics) .metric {
+  :is(.comparison-summary,.tracker-metrics) .metric {
     display: grid;
     grid-row: span 3;
     grid-template-rows: subgrid;
     padding: 0;
   }
-  :is(.comparison-summary,.national-etf-metrics) .metric b {
+  :is(.comparison-summary,.tracker-metrics) .metric b {
     align-self: baseline;
     white-space: nowrap;
   }
@@ -355,7 +355,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
   }
   .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
-  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
+  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart,.futures-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value, .margin-ranking .rank-row {
     font-size: var(--data-text);
     line-height: 1.5;
@@ -490,11 +490,15 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
 .national-etf-overview-head h4 {margin:0;font-size:var(--data-text);font-weight:600;color:var(--book-ink)}
 .etf-inline-code {margin-inline-start:6px}
 .etf-metric-unit {display:inline-block;white-space:nowrap}
-main[data-page="funds"] .national-etf-metrics {
+main[data-page="funds"] .tracker-metrics {
  grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--module-space);margin-bottom:var(--module-space)
 }
-main[data-page="funds"] .national-etf-metrics .metric + .metric {padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)}
+main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)}
 .national-etf-chart {--volume-bar:#718cab}
+.fund-futures-date {margin-inline-start:auto;color:var(--secondary-ink);font-size:var(--caption)}
+.futures-legend {flex-wrap:wrap;gap:0 var(--module-space)}
+.futures-legend .chart-key-label i {height:2px}
+.futures-chart .chart-note [hidden] {display:none}
 .chart-key-label .etf-minute-key {background:var(--volume-bar)}
 .chart-key-label .etf-flow-key {background:linear-gradient(90deg,var(--green) 50%,var(--red) 50%)}
 .chart-key-label :is(.etf-index-key,.etf-cumulative-volume-key,.etf-cumulative-flow-key) {height:2px}
@@ -502,9 +506,9 @@ main[data-page="funds"] .national-etf-metrics .metric + .metric {padding-inline-
 .chart-key-label .etf-cumulative-volume-key {background:#596579}
 .chart-key-label .etf-cumulative-flow-key {background:#315c9f}
 @media (max-width:800px) {
- main[data-page="funds"] .national-etf-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
- main[data-page="funds"] .national-etf-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
- .national-etf-metrics .metric:nth-child(n+3) {margin-block-start:var(--module-space)}
+ main[data-page="funds"] .tracker-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ main[data-page="funds"] .tracker-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
+ .tracker-metrics .metric:nth-child(n+3) {margin-block-start:var(--module-space)}
 }
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
@@ -614,7 +618,7 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
   color: var(--secondary-ink);
   font-size: var(--caption);
 }
-.fund-stats .comparison-value {font-size:var(--data-text)}
+:is(.fund-stats,.tracker-metrics) .comparison-value {font-size:var(--data-text)}
 .fund-detail {margin:10px 0}.fund-detail summary {cursor:pointer;font-weight:600}
 .fund-list input {width:min(240px,100%);padding:6px 9px;border:1px solid var(--line);border-radius:5px}
 .fund-list .linklike,.fund-pager button {color:var(--blue);background:transparent;border:0;cursor:pointer;font:inherit}

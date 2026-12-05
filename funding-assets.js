@@ -13,9 +13,12 @@ async function loadEtfOverviews(base){
   if(!day||!datePattern.test(day)||!(Date.parse(index[kind]?.[day])<=cutoff))return null;
   return fundingFile(ETF_OVERVIEW_PATH+kind+'/'+day+'.json').then(r=>r.date===day?r:null).catch(()=>null);
  }
- const flowDate=Object.keys(index.daily||{}).sort().findLast(day=>day<=base.tradeDate&&Date.parse(index.daily[day])<=cutoff);
- const [intraday,daily]=await Promise.all([load('intraday',base.tradeDate),load('daily',flowDate)]);
- return {classes,intraday,daily};
+ const latest=kind=>Object.keys(index[kind]||{}).sort()
+  .findLast(day=>day<=base.tradeDate&&Date.parse(index[kind][day])<=cutoff);
+ const [intraday,daily,futures]=await Promise.all([
+  load('intraday',base.tradeDate),load('daily',latest('daily')),load('futures',latest('futures'))
+ ]);
+ return {classes,intraday,daily,futures};
 }
 
 function etfClassTotals(products){
@@ -102,7 +105,7 @@ function nationalMetric(title,value,extra='',code=''){
 function nationalTurnoverOverview(){
  const title='分时成交概览',turnover=data.etfOverviews?.intraday||nationalTurnoverFallback();
  if(!turnover)return nationalOverviewBlock(title,'',noFundData('当期暂无可核分时成交。'));
- const body='<div class="summary national-etf-metrics">'+nationalMetric('累计成交额',fmt(turnover.total))+
+ const body='<div class="summary tracker-metrics">'+nationalMetric('累计成交额',fmt(turnover.total))+
   turnover.leaders.map(r=>nationalMetric(r.name,fmt(r.amount),'',r.code)).join('')+'</div>';
  if(!turnover.series?.length)return nationalOverviewBlock(title,turnover.date,body+note('分时走势未归档。'));
  const points=turnover.series.map(([date,value,total,close])=>({date,value,total,close}));
@@ -119,7 +122,7 @@ function nationalFlowOverview(){
  if(!daily)return nationalOverviewBlock(title,'',noFundData('当期暂无可核日度净申赎。'));
  const m=daily.metrics;
  const percentile=v=>num(v)?'分位 <span class="'+(v>=90?'up':v<=10?'down':'')+'">'+fmt(v,0)+'%</span>':'';
- const body='<div class="summary national-etf-metrics">'+nationalMetric('组合规模',fmt(m.value))+
+ const body='<div class="summary tracker-metrics">'+nationalMetric('组合规模',fmt(m.value))+
   [['单日净申赎','flow'],['近5日累计','flow5'],['近20日累计','flow20']]
    .map(([label,key])=>nationalMetric(label,colored(m[key]),percentile(m[key+'p']))).join('')+'</div>';
  if(!daily.series?.length)return nationalOverviewBlock(title,daily.date,body);
@@ -142,6 +145,44 @@ function fundEtfs(){
   note(link('国家队资金动向 · 组合概览','https://national-team-tracker.pages.dev/#daily')));
 }
 
+
+const FUTURES_PRODUCTS=[
+ ['IH','上证50','#315c9f'],['IF','沪深300','#7754bc'],['IC','中证500','#087e82'],['IM','中证1000','#a67124']
+];
+function fundFutures(){
+ const dataSet=data.etfOverviews?.futures,title='中信期指净空头';
+ if(!dataSet)return fundPanel(title,noFundData('本时点尚未归档中金所持仓排名。'),data.tradeDate);
+ const metrics='<div class="summary tracker-metrics">'+FUTURES_PRODUCTS.map(([code,name])=>{
+  const [net,change]=dataSet.metrics[code]||[];
+  return metric(code+' · '+name+'（手）',fmt(net,0),
+   '单日变动 <span class="comparison-value">'+colored(change,'',0)+'</span>');
+ }).join('')+'</div>';
+ const lines=FUTURES_PRODUCTS.map(([key,name,color])=>({key,label:key+' · '+name,color}));
+ const legend='<div class="chart-key futures-legend" role="group" aria-label="期指图例">'+lines.map(line=>
+  '<button type="button" class="chart-key-label" data-futures-line="'+line.key+'" aria-pressed="true"><i aria-hidden="true" style="background:'+
+  line.color+'"></i>'+esc(line.label)+'</button>').join('')+'</div>';
+ const rows=dataSet.series.map(([date,IH,IF,IC,IM])=>({date,IH,IF,IC,IM,value:[IH,IF,IC,IM].find(num)??null}));
+ const chart=plot(rows,{title,primaryLine:false,label:'净空头',unit:'手',axisTitles:['净空头（手）'],
+  precision:0,height:220,floatingNote:true,yearTicks:true,rangeStart:rows.at(-120)?.date||rows[0]?.date,lines});
+ const timing='<time class="fund-futures-date" datetime="'+esc(dataSet.date)+'">'+esc(dataSet.date)+'</time>';
+ return fundPanel(title,metrics+'<div class="futures-chart">'+legend+chart+'</div>',data.tradeDate,
+  note('取中金所已披露合约的中信期货席位。净空头为卖持仓减买持仓，单日变动为卖持仓增减减买持仓增减。'),
+  timing);
+}
+
+content.addEventListener('click',event=>{
+ const button=event.target.closest('[data-futures-line]');
+ if(!button)return;
+ const wrap=button.closest('.futures-chart').querySelector('[data-chart]');
+ const chart=wrap&&charts[Number(wrap.dataset.chart)];
+ if(!chart)return;
+ const hidden=chart.hiddenLines??=new Set(),key=button.dataset.futuresLine;
+ if(hidden.has(key))hidden.delete(key);
+ else hidden.add(key);
+ button.setAttribute('aria-pressed',String(!hidden.has(key)));
+ chart.width=0;
+ drawChart(wrap.querySelector('svg'));
+});
 
 function fundConnect(){
  const rows=connectRows(),rev=research();let out='';
@@ -208,6 +249,7 @@ function fundingSources(){
  return panel('资金指标口径',[
  ['融资融券','沪深两市逐日相加，人民币亿元。融资偿还含直接还款。买入占比使用上证 A 股和深证 A 指的成交额。余额分位回看一年。行业排序用数据商行业总额，展开的走势按复核时行业归属回看可核个股。行业强度标「≈」时，成交额由同一行业的大单净额与占比反推。占比绝对值低于 0.10% 的日期不参与反推。','https://data.eastmoney.com/rzrq/'],
  ['境内股票 ETF','交易所可比份额变化乘以同日单位净值。宽基指数、行业主题、风格策略各自汇总，近5日、近20日累计含当日。缺少对应交易日估算时留空。','https://www.sse.com.cn/market/funddata/volumn/'],
+ ['期指持仓','中金所成交持仓排名中的中信期货席位，由国家队资金动向看板归档。净空头为已披露合约的空头持仓减多头持仓。','https://www.cffex.com.cn/ccpm/'],
  ['主力资金','东方财富成交分类中的大单与超大单净额。覆盖、日额和连续性按有效记录列示。行业采用东方财富二级行业。','https://data.eastmoney.com/zjlx/dpzjlx.html'],
  ['互联互通','当期原表见港交所。复核历史采用东方财富分通道成交统计，南向以港元列示，北向以人民币列示。','https://data.eastmoney.com/hsgt/index.html'],
  ['股权供求','发行募资、预计解禁市值、股东实施数量和累计回购分别统计。原件按巨潮披露时点收录。','https://www.cninfo.com.cn/'],
