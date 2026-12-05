@@ -98,15 +98,18 @@ function nationalFlowFallback(){
 const nationalEtfGutters=[40,60];
 
 function nationalOverviewBlock(title,body){
- return '<section class="national-etf-overview" aria-label="'+title+'"><h4>'+title+
-  '<span class="national-etf-unit">（亿元）</span></h4>'+body+'</section>';
+ return '<section class="national-etf-overview" aria-label="'+title+'"><h4>'+title+'</h4>'+body+'</section>';
+}
+
+function nationalMetric(title,value,extra=''){
+ return metric(title,value,extra,'<span class="metric-unit">（亿元）</span>');
 }
 
 function nationalTurnoverOverview(){
  const title='分时成交概览',turnover=data.etfOverviews?.intraday||nationalTurnoverFallback();
  if(!turnover)return nationalOverviewBlock(title,noFundData('当期暂无可核分时成交。'));
- const leaders=turnover.leaders.map((r,i)=>metric(r.name,fmt(r.amount),'成交额第 '+(i+1)+' 名')).join('');
- const body='<div class="summary tracker-metrics">'+metric('累计成交额',fmt(turnover.total))+leaders+'</div>';
+ const leaders=turnover.leaders.map((r,i)=>nationalMetric(r.name,fmt(r.amount),'成交额第 '+(i+1)+' 名')).join('');
+ const body='<div class="summary tracker-metrics">'+nationalMetric('累计成交额',fmt(turnover.total))+leaders+'</div>';
  if(!turnover.series?.length)return nationalOverviewBlock(title,body+note('分时走势未归档。'));
  const points=turnover.series.map(([date,value,total,close])=>({date,value,total,close}));
  const chart=plot(points,{title,label:'分钟成交额',unit:'亿元',bars:true,barColor:'#5470c6',height:220,floatingNote:true,timeTicks:true,
@@ -124,9 +127,9 @@ function nationalFlowOverview(daily){
  if(!daily)return nationalOverviewBlock(title,noFundData('当期暂无可核日度净申赎。'));
  const m=daily.metrics;
  const percentile=v=>num(v)?'分位 <span class="'+(v>=90?'up':v<=10?'down':'')+'">'+fmt(v,0)+'%</span>':'';
- const body='<div class="summary tracker-metrics">'+metric('组合规模',fmt(m.value))+
-  [['单日净申赎','flow'],['近5日累计','flow5'],['近20日累计','flow20']]
-   .map(([label,key])=>metric(label,colored(m[key]),percentile(m[key+'p']))).join('')+'</div>';
+ const body='<div class="summary tracker-metrics">'+nationalMetric('组合规模',fmt(m.value))+
+  [['当日净申赎','flow'],['近5日累计','flow5'],['近20日累计','flow20']]
+   .map(([label,key])=>nationalMetric(label,colored(m[key]),percentile(m[key+'p']))).join('')+'</div>';
  if(!daily.series?.length)return nationalOverviewBlock(title,body);
  let sum=0;
  const points=daily.series.filter(([date])=>date>='2024-01-01').map(([date,value])=>{
