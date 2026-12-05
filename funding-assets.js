@@ -35,7 +35,10 @@ function etfClassTotals(products){
 function stockEtfOverview(){
  const reports=data.etfOverviews?.classes||{},day=data.tradeDate;
  const cutoff=Date.parse(research().capturedAt||data.observedAt||data.cutoff);
- const local=new Map(etfDays().map(h=>[h.date,etfClassTotals(h.products.filter(r=>r.date===h.date))]));
+ const observations=etfDays();
+ const today=observations.find(h=>h.date===day)?.products.filter(r=>r.date===day)||[];
+ const inflows=Map.groupBy(today.filter(r=>num(r.estimatedFlow)&&r.estimatedFlow>0),r=>r.category);
+ const local=new Map(observations.map(h=>[h.date,etfClassTotals(h.products.filter(r=>r.date===h.date))]));
  const sessions=marketCalendar?.sessions.XSHG||[];
  const end=sessions.indexOf(day);
  const needed=end<0?[day]:sessions.slice(Math.max(0,end-19),end+1);
@@ -49,15 +52,22 @@ function stockEtfOverview(){
   const sample=groupDays.slice(-n).map(d=>({flow:d?.[key]?.[0]}));
   return runSum(sample,'flow',n);
  };
- const body=STOCK_ETF_CLASSES.map(([key,title])=>row([title,colored(current?.[key]?.[0]),
-  colored(totals(key,5)),colored(totals(key,20))])).join('');
+ const body=STOCK_ETF_CLASSES.map(([key,title])=>{
+  const top=sorted(inflows.get(key)||[],'estimatedFlow').slice(0,3);
+  const leaders=top.length?'<ol class="etf-leaders" role="list" aria-label="'+esc(title)+'当日净申购前三">'+
+   top.map(r=>'<li><span>'+esc(r.name)+'</span>'+colored(r.estimatedFlow)+'</li>').join('')+'</ol>':'—';
+  const amounts=[current?.[key]?.[0],totals(key,5),totals(key,20)].map(v=>'<td>'+colored(v)+'</td>').join('');
+  return '<tr><th scope="row">'+title+'</th>'+amounts+'<td class="etf-leaders-wide">'+leaders+'</td></tr>'+
+   (top.length?'<tr class="etf-leaders-narrow"><td colspan="4"><div class="etf-leaders-label">当日净申购前三</div>'+leaders+'</td></tr>':'');
+ }).join('');
  const coverage=STOCK_ETF_CLASSES.map(([key,title])=>{
   const values=current?.[key];
   return values?.[2]?title+' '+values[1]+' / '+values[2]+' 只':null;
  }).filter(Boolean);
  const help=note('估算净申赎取可比份额变化乘以当日单位净值。5 日与 20 日累计均含当日，交易日缺数据时显示「—」。')+
   (coverage.length?note('当日覆盖 '+esc(coverage.join(' · '))):'');
- return fundPanel('股票 ETF 净申赎',table(['类别','当日','近5日累计','近20日累计'],body),day,help,
+ return fundPanel('股票 ETF 净申赎','<div class="etf-class-overview">'+
+  table(['类别','当日','近5日累计','近20日累计','当日净申购前三'],body)+'</div>',day,help,
   '<span class="etf-overview-meta">亿元</span>');
 }
 
