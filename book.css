@@ -1,5 +1,5 @@
 /* The top row selects a chapter; the second row follows its reading order. */
-:root{--paper:#f6f8fa;--book-ink:#172c44;--book-accent:#2c5785;--rule:#d3dce5;--quiet:#65768a;background:var(--paper)}
+:root{--paper:#f6f8fa;--book-ink:#172c44;--book-accent:#2c5785;--rule:#d3dce5;--table-row-rule:#dfe4ea;--quiet:#65768a;background:var(--paper)}
 html{scroll-padding-top:calc(var(--nav-height,100px) + 12px);scrollbar-gutter:stable}
 header{border-bottom:1px solid #cbd5df;background:#fff}
 body{background:var(--paper)}
@@ -17,10 +17,10 @@ body{background:var(--paper)}
 .roster-more{margin-top:6px;padding:5px 1px;border:0;background:transparent;color:var(--book-accent);font-size:13px;font-weight:600}
 .roster-more:hover{text-decoration:underline}
 .daily-status{font-size:12px;color:#865e24}
-.tablebox{border:1px solid #d0d7de;border-radius:9px;background:#fff}
+.tablebox,.margin-ranking .rank-side{border:1px solid #d0d7de;border-radius:9px;background:#fff}
 .tablebox table{font-size:13px;font-variant-numeric:tabular-nums}
-.tablebox :is(th,td){padding:6px 10px;border-bottom-color:#dfe4ea}
-.tablebox thead th{background:#f0f2f5;color:#394858;font-weight:600}
+.tablebox :is(th,td){padding:6px 10px;border-bottom-color:var(--table-row-rule)}
+.tablebox thead th,.margin-ranking .rank-head{background:#f0f2f5;color:#394858;font-weight:600}
 .tablebox tbody tr:last-child>th[scope=row]{border-bottom:0}
 .chart-key{display:flex;align-items:center;justify-content:center;margin:10px 0 6px}
 .chart-key-label{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 0;background:transparent;border:0;color:var(--secondary-ink);font:inherit;font-size:var(--data-text);font-weight:400}
@@ -356,18 +356,18 @@ main:is([data-page="market"],[data-page="funds"]) {
   .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
   :is(.turnover-chart:not(.hide-amount),.margin-balance) .floating-note[data-inspecting] .chart-note { visibility:visible; }
-  .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value {
+  .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value, .margin-ranking .rank-row {
     font-size: var(--data-text);
     line-height: 1.5;
     font-weight: 400;
   }
-  .tablebox thead th, .tablebox .group th {
+  .tablebox thead th, .tablebox .group th, .margin-ranking .rank-head {
     color: var(--secondary-ink);
     font-size: var(--caption);
     font-weight: 600;
     line-height: 1.5;
   }
-  .tablebox :is(th,td) { padding-block: 6px; padding-inline: 8px; }
+  .tablebox :is(th,td), .margin-ranking :is(.rank-head,.rank-row) { padding-block: 6px; padding-inline: 8px; }
   .tablebox .group th { background: #f1f5fa; }
   #step-external :is(th,td):first-child { text-align: left; }
   #step-external :is(th,td):not(:first-child) { text-align: right; }
@@ -473,18 +473,18 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-ranking {margin:0;--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px}
 .margin-ranking.with-returns {--margin-rank-columns:minmax(76px,1fr) minmax(20px,1.45fr) 74px 60px}
 .margin-ranking .rank-grid {gap:var(--module-space)}
-.margin-ranking .rank-side {border:1px solid var(--rule);border-radius:8px}
 .margin-ranking :is(.rank-head,.rank-row) {
- display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px);padding-inline:clamp(6px,1vw,10px)
+ display:grid;grid-template-columns:var(--margin-rank-columns);gap:clamp(6px,1vw,10px)
 }
-.margin-ranking .rank-head {margin:0;padding-block:8px;background:#f0f2f5;border-bottom:1px solid var(--rule);border-radius:7px 7px 0 0}
+.margin-ranking .rank-head {margin:0;border-bottom:1px solid var(--table-row-rule);border-radius:8px 8px 0 0}
 .margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2;white-space:nowrap}
-.margin-ranking .rank-column {text-align:right;white-space:nowrap;color:var(--secondary-ink);font-size:var(--caption);font-weight:600}
+.margin-ranking .rank-title strong {font-weight:inherit}
+.margin-ranking .rank-title small {font-weight:400}
+.margin-ranking .rank-column {text-align:right;white-space:nowrap}
 /* Trim the visual space after the full-width closing parenthesis. */
-.margin-ranking .rank-column small {margin-inline-end:-.35em;font:inherit;font-weight:400}
-.margin-ranking .rank-row {padding-block:6px;font-size:var(--data-text);min-height:36px}
-.margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--rule)}
-.margin-ranking .rank-name {font-weight:600}
+.margin-ranking .rank-column small {margin-inline-end:-.35em;color:inherit;font:inherit}
+.margin-ranking .rank-row {min-height:33px}
+.margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--table-row-rule)}
 .margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
 .margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .margin-ranking .rank-detail > div {padding:4px clamp(6px,1vw,10px) 10px}
