@@ -32,17 +32,11 @@ async function withFunding(incoming,view){
  return {...base,fundingReview:{...research,marginRankContext:archived[base.tradeDate]}};
 }
 function useFundingReview(){
- return Boolean(data.fundingReview)&&(state.fundMode==='review'||(state.fundMode!=='snapshot'&&
-  !new URLSearchParams(location.search).has('issue')&&!new URLSearchParams(location.hash.split('&').slice(1).join('&')).has('view')));
+ return Boolean(data.fundingReview)&&state.fundMode!=='snapshot';
 }
-function fundingModeBar(){
- if(!data.fundingReview)return '';
- const review=useFundingReview(),stamp=data.fundingReview.capturedAt;
- function tab(value,label,selected){
-  return '<a href="'+esc(routeHash('funds',state.view,{...state,fundMode:value}))+'" '+(selected?'aria-current="true"':'')+'>'+label+'</a>';
- }
- return '<div class="fund-version">'+tab('snapshot','当时快照',!review)+tab('review','复核版',review)+
-  '<time>'+esc((review?stamp:(data.observedAt||data.cutoff||'')).slice(0,16).replace('T',' '))+'</time></div>';
+function renderFundingTiming(){
+ const stamp=research().capturedAt||data.observedAt||data.cutoff;
+ renderTimingTip('funding-timing','资金供求数据时点',timingTable(data.tradeDate,stamp));
 }
 function sourceRows(id){return data.sections?.find(s=>s.id===id)?.rows||[];}
 function research(){return useFundingReview()?data.fundingReview:{};}
@@ -57,7 +51,10 @@ function flowStreak(rows,key){
 }
 function sDate(s){return (s||'').slice(0,10);}
 function fundStats(items){return '<div class="summary fund-stats">'+items.map(([label,value,foot])=>metric(label,value,foot||'')).join('')+'</div>';}
-function fundPanel(title,body,date,help='',controls=''){return panel(title,body,date?esc(date):'','',help,controls);}
+function fundPanel(title,body,date,help='',controls=''){
+ const timing=date&&date!==data.tradeDate?note('统计日期 '+esc(date)):'';
+ return panel(title,body,'','',timing+help,controls);
+}
 function noFundData(msg){return empty(msg||'本期尚无可核数据。');}
 function disclosure(title,body){return '<details class="fund-detail"><summary>'+esc(title)+'</summary>'+body+'</details>';}
 function fundOptions(key,values,current,label=''){

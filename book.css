@@ -244,7 +244,7 @@ main:is([data-page="market"],[data-page="funds"]) {
   font-variant-numeric: lining-nums tabular-nums;
 
   .heading { margin: var(--section-space) 0; justify-content: flex-start; gap: 8px; }
-  #market-timing { display: inline-flex; }
+  :is(#market-timing,#funding-timing) { display: inline-flex; }
   #market-timing.overdue .info-trigger { color: #916200; background: #fff3ce; }
   h1 { margin: 0; font-size: 32px; font-weight: 700; }
   .reading-step {
@@ -385,7 +385,7 @@ main:is([data-page="market"],[data-page="funds"]) {
     table { flex: 1; }
   }
 }
-main[data-page="market"] + .info-popover {
+main:is([data-page="market"],[data-page="funds"]) + .info-popover {
   padding: 12px 16px;
   color: var(--book-ink);
   font-size: 14px;
@@ -454,12 +454,8 @@ main[data-page="market"] + .info-popover {
   }
 }
 
-main[data-page="funds"] .heading { justify-content: space-between; flex-wrap: wrap; }
-.fund-version,.fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.fund-version {justify-content:flex-end; margin:0; font-size:13px}
-.fund-version a {padding:4px 9px;border-radius:4px;color:var(--book-ink);text-decoration:none}
-.fund-version a[aria-current] {background:#e8eff7;color:#264d84;font-weight:650}
-.fund-version time,.fund-pager span {color:var(--quiet);font-size:12px}
+.fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.fund-pager span {color:var(--quiet);font-size:12px}
 main[data-page="funds"] .fund-stats {gap:var(--module-space); grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .fund-stats:last-child {margin-bottom:0}
 .fund-stats .metric + .metric {padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)}
@@ -543,8 +539,4 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 @media(max-width:800px){
  main[data-page="funds"] .fund-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
  .fund-stats .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
-}
-@media(max-width:480px){
- .fund-version {gap:4px}
- .fund-version time {flex-basis:100%;text-align:right}
 }

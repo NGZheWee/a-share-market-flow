@@ -112,6 +112,7 @@ let manifestPromise;
 let detailOrigin;
 let lastMarketView;
 function chapterView(page){
+ if(page==='funds'&&state.page!=='funds')return preferredView();
  return page==='market'&&state.page!=='market'?(lastMarketView||marketDefaultView()):state.view;
 }
 
@@ -120,7 +121,7 @@ function routeHash(page, view, values = state) {
  const params = new URLSearchParams();
  if(view==='review'&&page!=='market')view=preferredView();
  const defaultView=page==='market'?marketDefaultView():preferredView();
- if(!dailyEdition||new URLSearchParams(location.search).has('issue')||view!==defaultView)params.set('view',view);
+ if(view!==defaultView||(page!=='funds'&&(!dailyEdition||new URLSearchParams(location.search).has('issue'))))params.set('view',view);
  if(values.section)params.set('at',values.section);
  for (const [param, field] of Object.entries(routeFields[page])) {
   const value=values[field];
@@ -146,7 +147,10 @@ function parseRoute() {
  }
  if(page==='market'&&result.section==='participation')result.section='1-2-3';
  if(page==='market'&&['activity','1-3-1'].includes(result.section))result.section='1-2-4';
- if(page==='funds'&&result.section==='overview')result.section='';
+ if(page==='funds'){
+  if(result.section==='overview')result.section='';
+  if(!result.fundMode&&hasView(params.get('view')))result.fundMode='snapshot';
+ }
  if (result.direction!=='down') result.direction='up';
  if (!['asof','review'].includes(result.etfMode) || view==='close') result.etfMode='asof';
  return result;
@@ -186,8 +190,7 @@ function restoreLayout(layout) {
  window.scrollTo(0,layout.y);
 }
 function updateHeading() {
- document.getElementById('market-timing')?.remove();
- document.querySelector('.heading .fund-version')?.remove();
+ document.querySelector('.heading :is(#market-timing,#funding-timing)')?.remove();
  document.getElementById('main').dataset.page=state.page;
  document.getElementById('title').textContent=PAGES[state.page];
  document.title=PAGES[state.page]+' · A 股资金面观察站';
@@ -203,8 +206,7 @@ function render() {
  renderBook();
  mountCharts();
  if(state.page==='market')renderMarketTiming();
- if(state.page==='funds'&&!document.querySelector('.heading .fund-version'))
-  document.getElementById('title').insertAdjacentHTML('afterend',fundingModeBar());
+ if(state.page==='funds')renderFundingTiming();
 }
 async function fetchJSON(url,options) {
  const res=await fetch(url,options);
