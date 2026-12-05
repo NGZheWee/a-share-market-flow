@@ -109,12 +109,11 @@ function nationalTurnoverOverview(){
  const body='<div class="national-turnover-summary">'+nationalMetric('累计成交额',fmt(turnover.total))+leaders+'</div>';
  if(!turnover.series?.length)return nationalOverviewBlock(title,body+note('分时走势未归档。'));
  const points=turnover.series.map(([date,value,total,close])=>({date,value,total,close}));
- const chart=plot(points,{title,label:'分钟成交额',unit:'亿元',bars:true,height:220,floatingNote:true,timeTicks:true,
+ const chart=plot(points,{title,label:'分钟成交额',unit:'亿元',bars:true,barColor:'#5470c6',height:220,floatingNote:true,timeTicks:true,
   axisTitles:['成交额（亿元）','上证指数（点）'],
   lines:[{key:'total',label:'累计成交额',color:'#596579',axis:'independent'},
-   {key:'close',label:'上证指数',color:'#b8323b',unit:'点',axis:'right'}]});
- return nationalOverviewBlock(title,body+'<div class="national-etf-chart">'+
-  marginLegend([['分钟成交额','etf-minute-key'],['累计成交额','etf-cumulative-volume-key'],['上证指数','etf-index-key']])+chart+'</div>');
+   {key:'close',label:'上证指数',color:'#cf222e',unit:'点',axis:'right'}]});
+ return nationalOverviewBlock(title,body+'<div class="national-etf-chart">'+chart+'</div>');
 }
 
 function nationalFlowOverview(daily){
@@ -131,11 +130,11 @@ function nationalFlowOverview(daily){
   sum=num(sum)&&num(value)?sum+Number(value):null;
   return {date,value,accumulated:sum};
  });
- const chart=plot(points,{title,label:'估算净申赎',unit:'亿元',bars:true,signedBars:true,height:220,floatingNote:true,yearTicks:true,
+ const chart=plot(points,{title,label:'估算净申赎',unit:'亿元',bars:true,signedBars:true,
+  barColors:['rgba(26,127,55,.6)','rgba(207,34,46,.6)'],height:220,floatingNote:true,yearTicks:true,
   rangeStart:points.at(-120)?.date||points[0].date,axisTitles:['净申赎（亿元）','累计（亿元）'],
-  lines:[{key:'accumulated',label:'区间累计',color:'#315c9f',axis:'right'}]});
- return nationalOverviewBlock(title,body+'<div class="national-etf-chart">'+
-  marginLegend([['估算净申赎','etf-flow-key'],['区间累计','etf-cumulative-flow-key']])+chart+'</div>');
+  lines:[{key:'accumulated',label:'区间累计',color:'#1f6feb',axis:'right'}]});
+ return nationalOverviewBlock(title,body+'<div class="national-etf-chart">'+chart+'</div>');
 }
 
 function fundEtfs(){
@@ -160,31 +159,14 @@ function fundFutures(){
    '单日变动 <span class="comparison-value">'+colored(change,'',0)+'</span>');
  }).join('')+'</div>';
  const lines=FUTURES_PRODUCTS.map(([key,name,color])=>({key,label:key+' · '+name,color}));
- const legend='<div class="chart-key futures-legend" role="group" aria-label="期指图例">'+lines.map(line=>
-  '<button type="button" class="chart-key-label" data-futures-line="'+line.key+'" aria-pressed="true"><i aria-hidden="true" style="background:'+
-  line.color+'"></i>'+esc(line.label)+'</button>').join('')+'</div>';
  const rows=dataSet.series.map(([date,IH,IF,IC,IM])=>({date,IH,IF,IC,IM,value:[IH,IF,IC,IM].find(num)??null}));
  const chart=plot(rows,{title,primaryLine:false,label:'净空头',unit:'手',axisTitles:['净空头（手）'],
   precision:0,height:220,floatingNote:true,yearTicks:true,rangeStart:rows.at(-120)?.date||rows[0]?.date,lines});
  const timing='<time class="fund-futures-date" datetime="'+esc(dataSet.date)+'">'+esc(dataSet.date)+'</time>';
- return fundPanel(title,metrics+'<div class="futures-chart">'+legend+chart+'</div>',data.tradeDate,
+ return fundPanel(title,metrics+'<div class="futures-chart">'+chart+'</div>',data.tradeDate,
   note('取中金所已披露合约的中信期货席位。净空头为卖持仓减买持仓，单日变动为卖持仓增减减买持仓增减。'),
   timing);
 }
-
-content.addEventListener('click',event=>{
- const button=event.target.closest('[data-futures-line]');
- if(!button)return;
- const wrap=button.closest('.futures-chart').querySelector('[data-chart]');
- const chart=wrap&&charts[Number(wrap.dataset.chart)];
- if(!chart)return;
- const hidden=chart.hiddenLines??=new Set(),key=button.dataset.futuresLine;
- if(hidden.has(key))hidden.delete(key);
- else hidden.add(key);
- button.setAttribute('aria-pressed',String(!hidden.has(key)));
- chart.width=0;
- drawChart(wrap.querySelector('svg'));
-});
 
 const CONNECT_SIDES={south:['002','004'],north:['001','003']};
 const connectRanges={};
@@ -244,7 +226,8 @@ function connectChart(side,history,unit){
  const label=options.find(([id])=>id===mode)[1],chartUnit=mode==='participation'?'%':unit;
  const key=south?'net':mode==='participation'?'participation':'turnover';
  const inRange=connectRanges[control]||{};
- const styles={title:label,label,unit:chartUnit,height:220,bars:mode==='daily',signedBars:south,keepGaps:true,
+ const legendLabel=south?(mode==='daily'?'净买入':'累计净买入'):'北向'+label;
+ const styles={title:label,label,legendLabel,unit:chartUnit,height:220,bars:mode==='daily',signedBars:south,keepGaps:true,
   floatingNote:true,axisTitles:[label+'（'+chartUnit+'）'],yearTicks:true,
   rangeStart:inRange.start||history.at(-60)?.date||history[0]?.date,rangeEnd:inRange.end,rangeLabel:'图表区间'};
  if(mode==='cumulative')styles.deriveRange=rows=>{
@@ -260,8 +243,7 @@ function connectChart(side,history,unit){
  else if(mode==='participation')styles.tooltipDetails=r=>
   ['北向股票成交额 '+shown(r.stockTurnover),'沪深A股成交额 '+shown(r.marketTurnover)];
  const chart=plot(history.map(r=>({...r,value:r[key]})),styles);
- const legend=!south&&mode==='daily'?marginLegend([['成交额','connect-turnover-key'],['前20日均线','connect-average-key']]):'';
- return '<div class="connect-chart">'+fundOptions(control,options,mode,side==='south'?'南向图表':'北向图表')+legend+chart+'</div>';
+ return '<div class="connect-chart">'+fundOptions(control,options,mode,side==='south'?'南向图表':'北向图表')+chart+'</div>';
 }
 
 function fundConnect(){

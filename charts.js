@@ -48,10 +48,26 @@ function etfRanking(groups){
   ...state,section:'products',etfSubgroup:g.category,etfPage:1,etfCode:null,etfQuery:''})})),true);
 }
 
+const chartLineColor='#315c9f';
+const chartBarColor='var(--volume-bar,#92abc9)';
+const chartSignedColors=['#168663','#bd4148'];
+
+function chartLegendButton(series,controls,action){
+ const {key,label,shape='line',color,colors}=series;
+ const tint=colors?'linear-gradient(90deg,'+colors[0]+' 50%,'+colors[1]+' 50%)':color;
+ return '<button type="button" class="chart-key-label" aria-pressed="true" aria-controls="'+esc(controls)+'" '+action+'="'+esc(key)+'">'+
+  '<i class="chart-swatch '+shape+'" style="--series-color:'+esc(tint)+'" aria-hidden="true"></i>'+esc(label)+'</button>';
+}
+
 function plot(series, opts = {}) {
  const rows = opts.primaryLine===false||opts.keepGaps?series:series.filter(p=>num(p.value));
- if (!rows.some(p=>num(p.value))) return empty('暂无可核走势。');
- const chart={rows,opts};
+ const primary=opts.primaryLine===false?null:{key:'value',label:opts.label||opts.title||'数值',unit:opts.unit,
+  shape:opts.bars?'bar':'line',color:opts.bars?(opts.barColor||chartBarColor):chartLineColor,
+  colors:opts.signedBars?(opts.barColors||chartSignedColors):null};
+ const overlays=opts.lines||[];
+ const definitions=[...(primary?[primary]:[]),...overlays];
+ if(!definitions.some(line=>rows.some(row=>num(row[line.key]))))return empty('暂无可核走势。');
+ const chart={rows,opts,primary,overlays,definitions,hiddenSeries:new Set()};
  if(opts.rangeStart&&rows.length>1){
   const end=opts.rangeEnd?Math.max(1,rows.findLastIndex(row=>row.date<=opts.rangeEnd)):rows.length-1;
   const start=Math.min(end-1,Math.max(0,rows.findIndex(row=>row.date>=opts.rangeStart)));
@@ -59,35 +75,47 @@ function plot(series, opts = {}) {
   chart.rows=rows.slice(start,end+1);
  }
  if(opts.deriveRange)chart.rows=opts.deriveRange(chart.rows);
- const id=charts.push(chart)-1,last=chart.rows.length-1;
+ const id=charts.push(chart)-1,last=chart.rows.length-1,chartId='chart-'+id;
  const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
- const floatingLabels=opts.floatingNote?'<time></time>'+(opts.primaryLine===false?'':'<span></span>')+
-  (opts.lines||[]).map(line=>'<span class="chart-overlay-label" style="--point-color:'+esc(line.color)+'"></span>').join('')+
+ const legend='<div class="chart-key" role="group" aria-label="图例" data-chart-legend="'+id+'">'+
+  definitions.map(line=>chartLegendButton({...line,label:line===primary&&opts.legendLabel?opts.legendLabel:line.label},chartId,'data-chart-series')).join('')+'</div>';
+ const floatingLabels=opts.floatingNote?'<time></time>'+definitions.map(line=>
+  '<span class="chart-overlay-label" style="--point-color:'+esc(line.colors?line.colors[1]:line.color)+'"></span>').join('')+
   (opts.tooltipDetails?'<div class="chart-tooltip-details"></div>':''):'';
- return '<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
-  esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
+ return legend+'<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+
+  '><svg id="'+chartId+'" class="chart" tabindex="0" role="img" aria-label="'+esc(opts.title || '历史走势')+
+  '" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
   '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?floatingLabels:esc(pointLabel(chart,last)))+'</div></div>'+
   (chart.range?chartNavigator(id,chart):'');
 }
 
 function chartNavigator(id,chart){
- const {rows,start,end}=chart.range,last=rows.length-1;
- const values=rows.filter(r=>num(r.value)).map(r=>Number(r.value)),min=Math.min(...values),span=Math.max(...values)-min||1;
- let move=true;
- const path=rows.map((row,i)=>{
-  if(!num(row.value)){move=true;return '';}
-  const command=move?'M':'L';move=false;
-  return command+(i/last*500).toFixed(1)+' '+(22-(row.value-min)/span*20).toFixed(1);
- }).join(' ');
+ const {rows,start,end}=chart.range;
  const handle=(part,label)=>'<button type="button" class="chart-nav-handle" data-range-edge="'+part+
   '" role="slider" aria-label="'+esc(chart.opts.title+' '+label)+'"></button>';
  return '<div class="chart-navigator" data-chart-navigator="'+id+'"><div class="chart-nav-track">'+
-  '<svg viewBox="0 0 500 24" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>'+
+  '<svg viewBox="0 0 500 24" preserveAspectRatio="none" aria-hidden="true"><path/></svg>'+
   '<button type="button" class="chart-nav-window" aria-label="'+esc(chart.opts.title+' 平移日期范围')+'"></button>'+
   handle('start','起始日期')+handle('end','结束日期')+'</div>'+
   '<div class="chart-nav-dates"><time>'+esc(rows[start].date)+'</time>'+
   (chart.opts.rangeLabel?'<span>'+esc(chart.opts.rangeLabel)+'</span>':'')+
   '<time>'+esc(rows[end].date)+'</time></div></div>';
+}
+
+function drawChartPreview(nav,chart){
+ const {rows}=chart.range;
+ const series=chart.definitions.find(item=>!chart.hiddenSeries.has(item.key)&&rows.some(row=>num(row[item.key])));
+ const path=nav.querySelector('path');
+ if(!series){path.removeAttribute('d');return;}
+ const values=rows.filter(row=>num(row[series.key])).map(row=>Number(row[series.key]));
+ const min=Math.min(...values),span=Math.max(...values)-min||1;
+ let move=true;
+ path.setAttribute('d',rows.map((row,i)=>{
+  const value=row[series.key];
+  if(!num(value)){move=true;return '';}
+  const command=move?'M':'L';move=false;
+  return command+(i/(rows.length-1)*500).toFixed(1)+' '+(22-(value-min)/span*20).toFixed(1);
+ }).join(' '));
 }
 
 function syncChartNavigator(nav,chart){
@@ -165,10 +193,16 @@ content.addEventListener('keydown',event=>{
  else shiftChartRange(nav,start,end,offset);
 });
 
+function chartSeriesLabel(chart,row,line){
+ const value=row[line.key],unit=line.unit||chart.opts.unit;
+ return line.label+' '+(num(value)?fmt(value,chart.opts.precision??2)+(unit?' '+unit:''):'—');
+}
+
 function pointLabel(chart, i) {
- const {rows,opts} = chart;
- const overlays=(opts.lines||[]).filter(line=>num(rows[i][line.key])).map(line=>line.label+' '+fmt(rows[i][line.key])+' '+(line.unit||opts.unit||''));
- return [rows[i].date,(opts.label||'')+' '+fmt(rows[i].value,opts.precision??2)+' '+(opts.unit||''),...overlays,rows[i].tip].filter(Boolean).join('　');
+ const row=chart.rows[i];
+ if(chart.hiddenSeries.size===chart.definitions.length)return '';
+ const labels=chart.definitions.filter(line=>!chart.hiddenSeries.has(line.key)&&num(row[line.key]));
+ return [row.date,...labels.map(line=>chartSeriesLabel(chart,row,line)),row.tip].filter(Boolean).join('　');
 }
 
 function referenceStroke(ref) {
@@ -193,12 +227,14 @@ function drawChart(svg) {
  const w = Math.round(svg.getBoundingClientRect().width);
  if (!w || (chart.width === w && svg.childElementCount)) return;
  chart.width = w;
- const {rows,opts} = chart, h = opts.height || 180, refs = (opts.refs || []).filter(r => num(r.value));
- const overlays=(opts.lines||[]).filter(line=>!chart.hiddenLines?.has(line.key));
+ const {rows,opts,primary,overlays,hiddenSeries}=chart;
+ const h=opts.height||180,refs=(opts.refs||[]).filter(r=>num(r.value));
  const lineValues=lines=>lines.flatMap(series=>rows.filter(r=>num(r[series.key])).map(r=>Number(r[series.key])));
- const primaryValues=opts.primaryLine===false?[]:rows.filter(p=>num(p.value)).map(p=>Number(p.value));
- const values=[...primaryValues,...refs.map(r=>Number(r.value)),
-  ...lineValues(overlays.filter(series=>!series.axis||series.axis==='left'))];
+ const leftSeries=chart.definitions.filter(series=>!series.axis||series.axis==='left');
+ const values=[...lineValues(leftSeries),...refs.map(r=>Number(r.value))];
+ const showPrimary=primary&&!hiddenSeries.has(primary.key);
+ const showLeft=refs.length||leftSeries.some(series=>!hiddenSeries.has(series.key));
+ const showRight=overlays.some(series=>series.axis==='right'&&!hiddenSeries.has(series.key));
  const {lo,hi,labels:tickLabels}=chartScale(values.length?values:[0],opts.bars,opts.axisPrecision);
  const rightValues=lineValues(overlays.filter(series=>series.axis==='right'));
  const rightScale=rightValues.length?chartScale(rightValues,false):null;
@@ -219,39 +255,38 @@ function drawChart(svg) {
  const line = (a,b,c,d,style) => '<line x1="'+coord(a)+'" y1="'+coord(b)+'" x2="'+coord(c)+'" y2="'+coord(d)+'" '+style+'/>';
  let svgBody = tickLabels.map((label,i) => {
   const cy=bottom-(bottom-top)*i/3;
-  const rightLabel=rightScale?'<text class="right-axis-tick" x="'+(right+7)+'" y="'+coord(cy+4)+'">'+rightScale.labels[i]+'</text>':'';
-  return line(left,cy,right,cy,'stroke="#e0e6ee"')+
-   '<text class="left-axis-tick" x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>'+rightLabel;
+  const leftLabel=showLeft?'<text class="left-axis-tick" x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>':'';
+  const rightLabel=rightScale&&showRight?'<text class="right-axis-tick" x="'+(right+7)+'" y="'+coord(cy+4)+'">'+rightScale.labels[i]+'</text>':'';
+  return line(left,cy,right,cy,'stroke="#e0e6ee"')+leftLabel+rightLabel;
  }).join('');
- if(leftTitle)svgBody+='<text class="left-axis-title" x="4" y="14">'+esc(leftTitle)+'</text>';
- if(rightScale&&rightTitle)svgBody+='<text class="right-axis-title" x="'+(w-4)+'" y="14" text-anchor="end">'+esc(rightTitle)+'</text>';
- if (opts.bars) {
+ if(showLeft&&leftTitle)svgBody+='<text class="left-axis-title" x="4" y="14">'+esc(leftTitle)+'</text>';
+ if(rightScale&&showRight&&rightTitle)svgBody+='<text class="right-axis-title" x="'+(w-4)+'" y="14" text-anchor="end">'+esc(rightTitle)+'</text>';
+ const positions={right:yRight,independent:yIndependent};
+ const visible=chart.definitions.filter(series=>!hiddenSeries.has(series.key));
+ if (showPrimary&&opts.bars) {
   svgBody += rows.map((p,i) => {
    const value = +p.value;
    if (!num(p.value)||value===0) return '';
-   const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') :
-    (i===rows.length-1&&!opts.timeTicks ? '#284f91' : 'var(--volume-bar,#92abc9)');
+   const color=primary.colors?primary.colors[Number(value>=0)]:
+    (i===rows.length-1&&!opts.timeTicks&&!opts.barColor?'#284f91':primary.color);
    return '<rect x="'+coord(x(i)-step*.33)+'" y="'+coord(Math.min(y(value),y(0)))+'" width="'+coord(step*.66)+'" height="'+coord(Math.abs(y(value)-y(0)))+'" fill="'+color+'"/>';
   }).join('');
   if (lo < 0 && hi > 0) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
- } else if(opts.primaryLine!==false) {
+ }
+ for(const series of visible.filter(line=>line.shape!=='bar')){
+  const position=positions[series.axis]||y;
   let move=true;
-  const path=rows.map((p,i)=>{
-   if(!num(p.value)){move=true;return '';}
+  const path=rows.map((row,i)=>{
+   if(!num(row[series.key])){move=true;return '';}
    const command=move?'M':'L';move=false;
-   return command+coord(x(i))+' '+coord(y(+p.value));
+   return command+coord(x(i))+' '+coord(position(row[series.key]));
   }).join(' ');
-  svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
-  if(rows.length===1)svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(y(rows[0].value))+'" r="3" fill="#315c9f"/>';
+  svgBody+='<path data-series="'+esc(series.key)+'" d="'+path+'" fill="none" stroke="'+esc(series.color)+
+   '" stroke-width="'+(series===primary?'2.3':'1.8')+'"/>';
+  if(rows.length===1&&num(rows[0][series.key]))svgBody+='<circle cx="'+coord(x(0))+'" cy="'+
+   coord(position(rows[0][series.key]))+'" r="3" fill="'+esc(series.color)+'"/>';
  }
- for(const overlay of overlays){
-  const position={right:yRight,independent:yIndependent}[overlay.axis]||y;
-  let move=true,path='';
-  rows.forEach((r,i)=>{if(!num(r[overlay.key])){move=true;return;}path+=(move?'M':'L')+coord(x(i))+' '+coord(position(r[overlay.key]));move=false;});
-  svgBody+='<path d="'+path+'" fill="none" stroke="'+esc(overlay.color)+'" stroke-width="1.8"/>';
-  if(rows.length===1&&num(rows[0][overlay.key]))svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(position(rows[0][overlay.key]))+'" r="3" fill="'+esc(overlay.color)+'"/>';
- }
- if(opts.extrema&&rows.length>1){
+ if(showPrimary&&opts.extrema&&rows.length>1){
   for(const [name,prefer] of [['高',(a,b)=>a>b],['低',(a,b)=>a<b]]){
    const i=rows.reduce((best,r,j)=>prefer(r.value,rows[best].value)?j:best,0),cx=x(i),cy=y(rows[i].value);
    const dx=cx>right-36?-12:9,dy=name==='高'?12:-5;
@@ -270,43 +305,54 @@ function drawChart(svg) {
   svgBody += '<text class="date-tick" '+position+'>'+esc(String(rows[i].date).slice(opts.timeTicks?0:dateOffset))+'</text>';
  }
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
- svg.innerHTML = svgBody+'<g class="point" aria-hidden="true">'+line(0,top,0,bottom,'stroke="#596b84" stroke-dasharray="3 3"')+
-  (opts.primaryLine===false?'':'<circle r="3.4" fill="#254d9a" stroke="white" stroke-width="1.5"/>')+'</g>';
+ chart.markers=visible.map(series=>({series,position:positions[series.axis]||y}));
+ const marker=({series})=>series.shape==='bar'?'<circle r="3.4" fill="'+
+  esc(series.colors?'var(--point-color)':series.color)+'" stroke="white" stroke-width="1.5"/>':
+  '<circle r="3.4" fill="white" stroke="'+esc(series.color)+'" stroke-width="1.5"/>';
+ svg.innerHTML=svgBody+(visible.length?'<g class="point" aria-hidden="true">'+
+  line(0,top,0,bottom,'stroke="#596b84" stroke-dasharray="3 3"')+chart.markers.map(marker).join('')+'</g>':'');
  showPoint(el, Number(el.dataset.index),true);
 }
 
 function showPoint(el, index, reveal=false) {
  const chart=charts[Number(el.dataset.chart)];
  if (!chart?.x) return;
- const i=Math.max(0,Math.min(chart.rows.length-1,index)), marker=el.querySelector('.point');
- if (!marker) return;
+ const i=Math.max(0,Math.min(chart.rows.length-1,index)),marker=el.querySelector('.point');
+ if(!marker)return;
+ const {opts}=chart,row=chart.rows[i];
  el.dataset.index=i;
  marker.setAttribute('transform','translate('+chart.x(i)+' 0)');
- const circle=marker.querySelector('circle');
- if(circle){
-  circle.style.visibility=num(chart.rows[i].value)?'':'hidden';
-  if(num(chart.rows[i].value))circle.setAttribute('cy',chart.y(+chart.rows[i].value));
- }
- if(reveal&&chart.opts.allDates&&el.scrollWidth>el.clientWidth){
-  const x=chart.x(i), margin=22;
+ let anchor=null;
+ marker.querySelectorAll('circle').forEach((circle,j)=>{
+  const {series,position}=chart.markers[j],value=row[series.key];
+  circle.style.visibility=num(value)?'':'hidden';
+  if(!num(value))return;
+  const cy=position(value);
+  if(anchor===null)anchor=cy;
+  circle.setAttribute('cy',cy);
+  if(series.colors)circle.style.setProperty('--point-color',series.colors[Number(value>=0)]);
+ });
+ if(reveal&&opts.allDates&&el.scrollWidth>el.clientWidth){
+  const x=chart.x(i),margin=22;
   if(x-margin<el.scrollLeft)el.scrollLeft=x-margin;
   else if(x+margin>el.scrollLeft+el.clientWidth)el.scrollLeft=x+margin-el.clientWidth;
  }
  const note=el.querySelector('.chart-note');
- if(!chart.opts.floatingNote){note.textContent=pointLabel(chart,i);return;}
- const row=chart.rows[i];
+ if(!opts.floatingNote){note.textContent=pointLabel(chart,i);return;}
  note.firstElementChild.textContent=row.date;
- const primary=chart.opts.primaryLine!==false;
- const precision=chart.opts.precision??2;
- if(primary)note.children[1].textContent=chart.opts.label+' '+fmt(row.value,precision)+' '+chart.opts.unit;
- for(const [j,series] of (chart.opts.lines||[]).entries()){
-  const label=note.children[j+(primary?2:1)];
-  label.hidden=Boolean(chart.hiddenLines?.has(series.key));
-  label.textContent=series.label+' '+(num(row[series.key])?fmt(row[series.key],precision)+' '+(series.unit||chart.opts.unit):'—');
+ for(const [j,series] of chart.definitions.entries()){
+  const label=note.children[j+1];
+  label.hidden=chart.hiddenSeries.has(series.key);
+  label.textContent=chartSeriesLabel(chart,row,series);
+  if(series.colors&&num(row[series.key]))label.style.setProperty('--point-color',series.colors[Number(row[series.key]>=0)]);
  }
- if(chart.opts.tooltipDetails)note.querySelector('.chart-tooltip-details').textContent=chart.opts.tooltipDetails(row).join('\n');
+ if(opts.tooltipDetails){
+  const details=note.querySelector('.chart-tooltip-details');
+  details.hidden=chart.hiddenSeries.has('value');
+  details.textContent=opts.tooltipDetails(row).join('\n');
+ }
  if(!el.hasAttribute('data-inspecting'))return;
- const x=chart.x(i), y=num(row.value)?chart.y(row.value)*el.querySelector('svg').clientHeight/(chart.opts.height||180):0;
+ const x=chart.x(i),y=anchor===null?0:anchor*el.querySelector('svg').clientHeight/(opts.height||180);
  const min=el.scrollLeft+4, max=el.scrollLeft+el.clientWidth-note.offsetWidth-4;
  note.style.left=Math.max(min,Math.min(max,x+12<=max?x+12:x-note.offsetWidth-12))+'px';
  note.style.top=Math.max(4,Math.min(el.clientHeight-note.offsetHeight-4,y+12))+'px';
@@ -316,15 +362,37 @@ const chartSizer = new ResizeObserver(items => { for (const item of items) drawC
 function mountCharts() {
  chartSizer.disconnect();
  content.querySelectorAll('.chart').forEach(svg => {drawChart(svg); chartSizer.observe(svg);});
- content.querySelectorAll('.chart-navigator').forEach(nav=>syncChartNavigator(nav,charts[Number(nav.dataset.chartNavigator)]));
+ content.querySelectorAll('.chart-navigator').forEach(nav=>{
+  const chart=charts[Number(nav.dataset.chartNavigator)];
+  drawChartPreview(nav,chart);
+  syncChartNavigator(nav,chart);
+ });
 }
+content.addEventListener('click',event=>{
+ const button=event.target.closest('[data-chart-series]');
+ if(!button)return;
+ const legend=button.closest('[data-chart-legend]'),wrap=legend.nextElementSibling;
+ const chart=charts[Number(legend.dataset.chartLegend)],key=button.dataset.chartSeries;
+ const hide=!chart.hiddenSeries.has(key);
+ if(hide)chart.hiddenSeries.add(key);
+ else chart.hiddenSeries.delete(key);
+ button.setAttribute('aria-pressed',String(!hide));
+ wrap.toggleAttribute('data-series-hidden',chart.hiddenSeries.size===chart.definitions.length);
+ if(wrap.hasAttribute('data-series-hidden')){
+  wrap.removeAttribute('data-inspecting');
+  if(!chart.opts.floatingNote)wrap.querySelector('.chart-note').textContent='';
+ }
+ chart.width=0;
+ drawChart(wrap.querySelector('svg'));
+ if(chart.range)drawChartPreview(wrap.nextElementSibling,chart);
+});
 function chartPointer(event) {
  const svg = event.target.closest('.chart');
  if (!svg) return;
  const el=svg.parentElement, chart=charts[Number(el.dataset.chart)];
- if (!chart?.width) return;
+ if (!chart?.width||el.hasAttribute('data-series-hidden')) return;
  if(chart.opts.floatingNote){
-  if(el.closest('.hide-amount')||!event.isPrimary)return;
+  if(!event.isPrimary)return;
   if(event.pointerType==='touch'&&event.type==='pointerdown'){
    svg.setPointerCapture(event.pointerId);
    chart.dragX=event.clientX;
@@ -358,7 +426,7 @@ content.addEventListener('keydown', e => {
  const floating=e.target.closest('.floating-note');
  if(floating){
   if(e.key==='Escape'){floating.removeAttribute('data-inspecting');return;}
-  if(floating.closest('.hide-amount'))return;
+  if(floating.hasAttribute('data-series-hidden'))return;
  }
  if (!e.target.matches('.chart') || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
  e.preventDefault();

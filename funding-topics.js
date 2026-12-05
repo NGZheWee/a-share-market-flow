@@ -50,10 +50,6 @@ function marginWindow(history,day,months){
  cutoff.setUTCDate(Math.min(last.getUTCDate(),cutoff.getUTCDate()));
  return history.filter(r=>r.date>cutoff.toISOString().slice(0,10));
 }
-function marginLegend(items){
- return '<div class="chart-key margin-legend" role="group" aria-label="图例">'+items.map(([label,tone])=>
-  '<span class="chart-key-label"><i class="'+tone+'" aria-hidden="true"></i>'+esc(label)+'</span>').join('')+'</div>';
-}
 function marginRanking(rows,key,period,returns,detail){
  const valid=rows.filter(r=>num(r[key]));
  const hasReturns=valid.some(r=>num(returns?.[r.code]?.[period]));
@@ -87,8 +83,7 @@ function fundLeverage(){
   const daily='较上日 <span class="comparison-value">'+colored(delta(last[key],previous[key]),' 亿元')+'</span>';
   return metric(label,fmt(last[key]),daily);
  }).join('')+'</div>';
- const balanceLegend=marginLegend([['融资余额','margin-buy'],['融券余额','margin-repay']]);
- const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
+ const balanceChart='<div class="margin-balance">'+fchart(h,'balance','融资余额',{
   title:'融资余额与融券余额',floatingNote:true,yearTicks:true,rangeStart:marginWindow(h,day,12)[0]?.date,
   axisTitles:['融资余额（亿元）','融券余额（亿元）'],
   lines:[{key:'short',label:'融券余额',color:'#b27839',axis:'right'}]

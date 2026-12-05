@@ -22,15 +22,18 @@ body{background:var(--paper)}
 .tablebox :is(th,td){padding:6px 10px;border-bottom-color:var(--table-row-rule)}
 .tablebox thead th,.margin-ranking .rank-head{background:#f0f2f5;color:#394858;font-weight:600}
 .tablebox tbody tr:last-child>th[scope=row]{border-bottom:0}
-.chart-key{display:flex;align-items:center;justify-content:center;margin:10px 0 6px}
-.chart-key-label{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 0;background:transparent;border:0;color:var(--secondary-ink);font:inherit;font-size:var(--data-text);font-weight:400}
-.chart-key-label i{width:24px;height:10px;flex:none;border-radius:3px;background:#92abc9}
-.chart-key-label .distribution-key{background:linear-gradient(to right,var(--green) 0 33%,var(--flat-fill) 33% 66%,var(--red) 66%)}
-.chart-key button[aria-pressed=false]{opacity:.45}
-.turnover-chart.hide-amount :is(rect,.point){display:none}
+.chart-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px clamp(12px,2vw,20px);margin:10px 0 6px}
+.chart-key-label{display:inline-flex;align-items:center;gap:8px;min-height:28px;max-width:100%;padding:2px 0;background:transparent;border:0;color:var(--secondary-ink);font:inherit;font-size:var(--data-text);font-weight:400}
+.chart-key-label[aria-pressed=false] .chart-swatch{opacity:.38}
+.chart-key-label[aria-pressed=false]{color:var(--quiet);text-decoration:line-through}
+.chart-swatch{width:24px;flex:none}
+.chart-swatch.bar{height:10px;border-radius:3px;background:var(--series-color)}
+.chart-swatch.line{position:relative;display:inline-grid;place-items:center;height:14px}
+.chart-swatch.line::before{content:"";width:100%;height:2px;background:var(--series-color)}
+.chart-swatch.line::after{content:"";position:absolute;width:8px;height:8px;border:2px solid var(--series-color);border-radius:50%;background:var(--panel,#fff)}
 .turnover-chart .chart-wrap{overflow-x:auto}
 .turnover-chart .chart{min-width:var(--min-date-width);touch-action:pan-y pinch-zoom}
-@media(max-width:360px){.chart-key-label i{width:17px}.chart-key-label{gap:4px}}
+@media(max-width:360px){.chart-swatch{width:20px}}
 @media(max-width:700px){.tablebox :is(th,td){padding:6px}.tablebox thead th:first-child{background:#f0f2f5}}
 .split-ranking{margin:0 0 18px}
 .rank-stats{display:flex;flex-wrap:wrap;gap:5px 20px;align-items:baseline;padding:8px 0 10px;border-bottom:1px solid var(--rule);color:#53667a;font-size:13px}
@@ -149,6 +152,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 #market-counts .rise { color:var(--red); }
 #market-counts .fall { color:var(--green); }
 #market-counts .flat { color:var(--secondary-ink); }
+#market-counts { --distribution-median:#34465d; }
 .distribution-plot { font-variant-numeric:tabular-nums; }
 .distribution-plot:has(.median-tag) { padding-top:22px; }
 .distribution-bars { display:flex; }
@@ -162,7 +166,11 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
 .median-tag.left-edge { left:0; transform:none; }
 .median-tag.right-edge { left:auto; right:0; transform:none; }
 .median-bin .bin-track { position:relative; }
-.median-bin .bin-track::after { content:""; position:absolute; inset:0 auto 0 50%; border-left:2px dashed #34465d; filter:drop-shadow(1px 0 0 white); }
+.median-bin .bin-track::after { content:""; position:absolute; inset:0 auto 0 50%; border-left:2px dashed var(--distribution-median); filter:drop-shadow(1px 0 0 white); }
+.hide-median .median-tag,.hide-median .median-bin .bin-track::after { visibility:hidden; }
+.hide-bars :is(.bin-count,.bin-track i,.bin-select) { visibility:hidden; }
+.hide-bars .bin-readout { display:none; }
+.hide-bars .distribution-bin:has(.bin-select[aria-pressed="true"]) .bin-track { outline:0; }
 .distribution-plot.compact { display:none; }
 .distribution-bin { position:relative; padding-inline:1px; min-width:0; flex:1; text-align:center; font-variant-numeric:tabular-nums; }
 .bin-count,.bin-label { display:block; color:var(--quiet); font-size:11px; line-height:1.5; }
@@ -342,7 +350,6 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
   .distribution-groups { margin-top: 8px; }
   .distribution-group { padding-top: 8px; }
   .turnover-chart { --volume-bar: #718cab; }
-  .turnover-chart .chart-key-label i { background: var(--volume-bar); }
   .floating-note .chart-note {
     position:absolute; top:0; left:0; margin:0; padding:8px 12px; border-radius:5px;
     background:rgba(23,44,68,.94); color:white; font-size:var(--data-text);
@@ -354,8 +361,9 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
     border-radius:50%; background:var(--point-color,#a9c9ed);
   }
   .floating-note .chart-overlay-label { display:block; }
+  .floating-note .chart-note [hidden] { display:none; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
-  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart,.futures-chart,.connect-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
+  .floating-note[data-inspecting]:not([data-series-hidden]) .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value, .margin-ranking .rank-row {
     font-size: var(--data-text);
     line-height: 1.5;
@@ -509,17 +517,8 @@ main[data-page="funds"] .tracker-metrics {
  grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--module-space);margin-bottom:var(--module-space)
 }
 main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)}
-.national-etf-chart {--volume-bar:#718cab}
 .fund-futures-date {margin-inline-start:auto;color:var(--secondary-ink);font-size:var(--caption)}
-.futures-legend {flex-wrap:wrap;gap:0 var(--module-space)}
-.futures-legend .chart-key-label i {height:2px}
 .futures-chart .chart-note [hidden] {display:none}
-.chart-key-label .etf-minute-key {background:var(--volume-bar)}
-.chart-key-label .etf-flow-key {background:linear-gradient(90deg,var(--green) 50%,var(--red) 50%)}
-.chart-key-label :is(.etf-index-key,.etf-cumulative-volume-key,.etf-cumulative-flow-key) {height:2px}
-.chart-key-label .etf-index-key {background:#b8323b}
-.chart-key-label .etf-cumulative-volume-key {background:#596579}
-.chart-key-label .etf-cumulative-flow-key {background:#315c9f}
 @media (max-width:800px) {
  main[data-page="funds"] .tracker-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
  main[data-page="funds"] .tracker-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
@@ -543,8 +542,6 @@ main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start
  .connect-chart .fund-options {margin:0 0 8px}
  .connect-chart .chart-note {max-inline-size:calc(100% - 8px)}
  .connect-chart .chart-tooltip-details {margin-top:4px;color:#e2eaf3;white-space:pre-line;font-size:var(--caption)}
- .chart-key-label .connect-turnover-key {background:var(--volume-bar)}
- .chart-key-label .connect-average-key {height:2px;background:#315c9f}
  .connect-subhead {
   display:flex;justify-content:space-between;align-items:baseline;gap:8px;
   margin:var(--module-space) 0 8px
@@ -574,9 +571,6 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .fund-list .tablebox {max-height:520px;overflow:auto}
 .fund-list .toolbar {margin:8px 0}
 .fund-options {display:inline-flex;margin:4px 12px 10px 0}
-.margin-legend {flex-wrap:wrap;gap:0 16px}
-.margin-legend .margin-buy {background:#315c9f}
-.margin-legend .margin-repay {background:#b27839}
 .margin-balance .left-axis-tick {fill:#315c9f}
 .margin-balance .right-axis-tick {fill:#89551c}
 .panel-head .fund-options[data-fund-options="period"] {margin:0 0 0 auto}
