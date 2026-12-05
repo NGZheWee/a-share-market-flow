@@ -75,11 +75,10 @@ function turnoverComparison(history,t){
  const legend='<div class="chart-key turnover-legend" role="group" aria-label="成交额图例">'+
   '<button type="button" data-turnover-series="amount" aria-pressed="true" class="chart-key-label"><i aria-hidden="true"></i>日成交额（亿元）</button></div>';
  const chart=plot(history.map(p=>({date:p.date,value:p.amountYi})),{bars:true,allDates:true,floatingNote:true,title:'中证全指成交额',unit:'亿元',label:'成交额',height:200});
- const comparison=(label,value,unit)=>label+' <span class="comparison-value">'+marketChange(value,unit)+'</span>';
- const difference=num(t.deltaYi)?comparison('较上日',t.deltaYi,' 亿元'):'';
+ const comparison=(label,value)=>label+' <span class="comparison-value">'+marketChange(value,'%')+'</span>';
+ const difference=num(t.deltaPct)?comparison('较上日',t.deltaPct):'';
  const amounts=metric('当日成交额（亿元）',fmt(t.amountYi),difference)+
-  metric('上一交易日',fmt(t.previousYi),comparison('当日较上日',t.deltaPct,'%'))+
-  benchmarks.map(s=>metric(s.name,fmt(s.value),comparison('当日较均额',s.change,'%'))).join('');
+  benchmarks.map(s=>metric(s.name,fmt(s.value),comparison('当日较均额',s.change))).join('');
  return '<div class="summary turnover-amounts">'+amounts+'</div>'+
   '<div class="turnover-chart">'+legend+chart+'</div>';
 }
