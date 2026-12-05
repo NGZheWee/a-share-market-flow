@@ -481,16 +481,21 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-ranking .rank-title strong {font-weight:inherit}
 .margin-ranking .rank-column {text-align:right;white-space:nowrap}
 /* Trim the visual space after the full-width closing parenthesis. */
-.margin-ranking .rank-column small {margin-inline-end:-.35em;color:inherit;font:inherit}
+.margin-ranking :is(.rank-column small,.margin-detail-unit) {margin-inline-end:-.35em;color:inherit;font:inherit}
 .margin-ranking .rank-row {min-height:33px}
 .margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--table-row-rule)}
 .margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px;font-weight:400}
 .margin-ranking .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.margin-ranking .rank-detail > div {padding:4px clamp(6px,1vw,10px) 10px}
+.margin-ranking .rank-detail > div {padding:4px 0 10px}
+.margin-ranking .rank-detail > div > .note {margin-inline:8px}
+.margin-ranking .rank-detail .tablebox {border-inline:0;border-radius:0}
+.margin-ranking .margin-stock-detail :is(th,td):first-child {position:static;text-align:right;box-shadow:none}
+.margin-ranking .margin-detail-unit {white-space:nowrap}
 .margin-ranking .rank-side > small {display:block;padding:8px 10px}
 @media(max-width:650px){
  .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
  .margin-ranking .rank-grid {gap:16px}
+ .margin-ranking .rank-detail th {white-space:normal}
 }
 .chart-navigator { margin: 8px 16px 0; }
 .chart-nav-track {
