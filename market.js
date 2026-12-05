@@ -20,7 +20,6 @@ const marketTitles={
  'market-turnover':'中证全指成交额','market-breadth':'沪深涨跌家数','market-limits':'分板块涨跌停家数'
 };
 const turnoverAverageNote='前 5 日和前 20 日均额均不含当日。';
-const turnoverDailyNote='「上日」指上一交易日。较上日显示成交额变动百分比。';
 const pairedMarkets=['上海','深圳','创业板','科创板'];
 function marketChange(value,unit,precision=2){
  if(!num(value))return '—';
@@ -95,7 +94,7 @@ content.addEventListener('click',event=>{
 });
 function volume(m){
  const t=m.turnover;
- const help=note(turnoverDailyNote)+note(turnoverAverageNote);
+ const help=note(turnoverAverageNote);
  return panel(marketTitles['market-turnover'],turnoverComparison(t.history,t),'','volume',help);
 }
 function sizeAndCounts(size,counts){
