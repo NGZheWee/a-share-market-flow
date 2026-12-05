@@ -122,7 +122,8 @@ function fundMajor(){
  return fundPanel('大单资金概况',lead+fundStats([['估算净额（亿元）',colored(last.net),'占沪深 A 股成交额 '+pct(last.ratio)],['近5日（亿元）',colored(runSum(history,'net',5))],['近20日（亿元）',colored(runSum(history,'net',20))],['净流入行业',covered.length?inds.filter(r=>r.net>0).length+' / '+covered.length:'—','个股样本净流入 '+(stocks.length?stocks.filter(r=>r.net>0).length+' 只':'—')]])+note('行业已核 '+covered.length+' / '+(rev.marginIndustries?.length||'—')+' 个　个股已核 '+stockCoverage),last.date)+
   fundPanel('净额趋势',fundOptions('majorRange',[[20,'近1月'],[60,'近3月'],[120,'全部历史']],n)+'<div class="split">'+fchart(selected,'net','每日大单净额',{bars:true,signedBars:true})+fchart(cumulative(selected,'net'),'cumulative','区间累计净额')+'</div>',last.date)+
   fundPanel('行业流向',fundList('majorIndustry',inds,[['name','行业'],['net','当日（亿元）',v=>colored(v)],['net5','近5日',v=>colored(v)],['net20','近20日',v=>colored(v)],['ratio','净额 / 成交额',pct],['breadth','样本净流入个股占比',pct]],
-   r=>fchart(r.history,'net','行业每日净额',{bars:true,signedBars:true})+fundList('majorMembers'+r.name,members.get(r.name)||[],sc,order,'net'),'net'),last.date)+
+   r=>fchart(r.history,'net','行业每日净额',{bars:true,signedBars:true})+fundList('majorMembers'+r.name,members.get(r.name)||[],sc,order,'net'),'net'),last.date,
+   note('大单流向按东方财富二级行业统计，前面的行业行情按申万分类。'))+
   fundPanel('个股流向',fundList('majorStocks',stocks,sc,order,'net'),last.date);
 }
 

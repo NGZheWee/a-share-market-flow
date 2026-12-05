@@ -101,7 +101,7 @@ state.fundMode='';
 const defaults = {...state};
 const routeFields = {
  market:{index:'selectedIndex'},
- funds:{edition:'fundMode'}, industry:{industry:'industryCode',sort:'industrySort',desc:'industryDescending'},
+ funds:{edition:'fundMode'}, industry:{industry:'industryCode',sort:'industrySort',desc:'industryDescending',edition:'fundMode'},
  etf:{asset:'etfCategory',group:'etfSubgroup',q:'etfQuery',sort:'etfSort',desc:'etfDescending',code:'etfCode',mode:'etfMode',p:'etfPage'},
  themes:{theme:'theme'},short:{board:'board',direction:'direction',streak:'streak',cohort:'cohortFilter'},
  sources:{},
@@ -132,10 +132,13 @@ function routeHash(page, view, values = state) {
 
 function parseRoute() {
  const [name,...parts]=location.hash.slice(1).split('&');
- const page=Object.hasOwn(PAGES,name)?name:'market', params=new URLSearchParams(parts.join('&'));
+ const params=new URLSearchParams(parts.join('&'));
+ const section=params.get('at')||'';
+ const movedMajor=name==='funds'&&(section==='major'||/^2-3-[1-4]$/.test(section));
+ const page=movedMajor?'industry':Object.hasOwn(PAGES,name)?name:'market';
  const v=params.get('view') || (page!=='market'&&!dailyEdition&&sessionStorage.getItem('flow-view'));
  const view=page==='market'&&v==='review'&&marketReviewEntry()?'review':hasView(v)?v:page==='market'?marketDefaultView():preferredView();
- const result={...defaults,page,view,section:params.get('at')||''};
+ const result={...defaults,page,view,section:movedMajor?section.replace(/^2-3-/,'3-4-'):section};
  for (const [param,field] of Object.entries(routeFields[page])) {
   if (!params.has(param)) continue;
   const text=params.get(param).slice(0,180);
@@ -147,10 +150,8 @@ function parseRoute() {
  }
  if(page==='market'&&result.section==='participation')result.section='1-2-3';
  if(page==='market'&&['activity','1-3-1'].includes(result.section))result.section='1-2-4';
- if(page==='funds'){
-  if(result.section==='overview')result.section='';
-  if(!result.fundMode&&hasView(params.get('view')))result.fundMode='snapshot';
- }
+ if(page==='funds'&&result.section==='overview')result.section='';
+ if((page==='funds'||movedMajor)&&!result.fundMode&&hasView(params.get('view')))result.fundMode='snapshot';
  if (result.direction!=='down') result.direction='up';
  if (!['asof','review'].includes(result.etfMode) || view==='close') result.etfMode='asof';
  return result;
@@ -202,7 +203,8 @@ function render() {
  charts=[];
  content.innerHTML=state.page==='funds'?fundingWorkspace():dailyEdition?dailyPage():pages[state.page]();
  if(state.page==='sources')content.querySelector('#step-catalog')?.insertAdjacentHTML('beforeend',fundingSources());
- if(!dailyEdition&&state.page==='industry')content.insertAdjacentHTML('beforeend',styleSection(data.styles));
+ if(!dailyEdition&&state.page==='industry')content.insertAdjacentHTML('beforeend',
+  styleSection(data.styles)+sectionBlock('major',fundMajor()));
  renderBook();
  mountCharts();
  if(state.page==='market')renderMarketTiming();
@@ -273,6 +275,7 @@ async function navigate() {
  try{
   let incoming=state.page==='market'?await loadMarketEdition(state.view):await loadPage(state.page,state.view);
   if(state.page==='funds')incoming=await withFunding(incoming,state.view);
+  if(state.page==='industry'&&state.fundMode!=='snapshot')incoming=await withFundingResearch(incoming);
   if (step!==navigationId) return;
   data=incoming; render();
   if (state.section && state.section!==oldSection && document.getElementById('step-'+state.section)) focusObject('step-'+state.section,false,'start');

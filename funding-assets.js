@@ -205,7 +205,7 @@ function fundEquity(){
  return out;
 }
 function fundingSources(){
- return panel('资金供求口径',[
+ return panel('资金指标口径',[
  ['融资融券','沪深两市逐日相加，人民币亿元。融资偿还含直接还款。买入占比使用上证 A 股和深证 A 指的成交额。余额分位回看一年。行业排序用数据商行业总额，展开的走势按复核时行业归属回看可核个股。行业强度标「≈」时，成交额由同一行业的大单净额与占比反推。占比绝对值低于 0.10% 的日期不参与反推。','https://data.eastmoney.com/rzrq/'],
  ['境内股票 ETF','交易所可比份额变化乘以同日单位净值。宽基指数、行业主题、风格策略各自汇总，近5日、近20日累计含当日。缺少对应交易日估算时留空。','https://www.sse.com.cn/market/funddata/volumn/'],
  ['主力资金','东方财富成交分类中的大单与超大单净额。覆盖、日额和连续性按有效记录列示。行业采用东方财富二级行业。','https://data.eastmoney.com/zjlx/dpzjlx.html'],

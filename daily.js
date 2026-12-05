@@ -389,6 +389,7 @@ function dailyPage(){
  }
  const steps=pageSteps().filter(step=>!step[3]||step[3]===state.page);
  return steps.map(([id])=>{
+  if(id==='major')return sectionBlock(id,fundMajor());
   const items=sections.filter(s=>s.step===id);
   const body=items.map(dailySection).join('');
   return sectionBlock(id,body||panel('本期数据',empty('本期尚未取得该项数据。')));

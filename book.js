@@ -4,9 +4,9 @@ const book = [
  {page:'market', title:'市场全貌', steps:[
   ['external','1.1','外围市场'], ['indices','1.2','A股盘面']]},
  {page:'funds', title:'资金供求', steps:[
-  ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 资金'], ['major','2.3','主力资金'], ['connect','2.4','互联互通'], ['supply','2.5','股权供求']]},
+  ['leverage','2.1','融资融券'], ['subscriptions','2.2','ETF 资金'], ['connect','2.3','互联互通'], ['supply','2.4','股权供求']]},
  {page:'industry', title:'行业与风格', steps:[
-  ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值']]},
+  ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值'], ['major','3.4','主力资金']]},
  {page:'themes', title:'收盘题材', steps:[
   ['theme-sample','4.1','收盘样本'], ['theme-members','4.2','题材与成员']]},
  {page:'short', title:'短线接力', steps:[
@@ -88,6 +88,8 @@ const fixedSlots={
  'global-global-equity':1,'global-cross-market':2,'global-equity':1,'global-cross':2,
  'market-counts':3,'short-members':2,'short-failed-summary':1
 };
+// Keep the existing deep links to Stock Connect and equity supply after renumbering.
+const stableFundingAnchors={connect:'2-4',supply:'2-5'};
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
  subindustries:'申万二级行业',styles:'成长与价值指数对照',
@@ -117,7 +119,9 @@ function formatModules(section){
   const sub=panel.querySelector(':scope > .panel-head > h2');
   if(!sub)return;
   const slot=fixedSlots[panel.id]||(panel.id==='short-failed'&&sub.textContent==='炸板股名单'?2:index+1);
-  const number=step[1]+'.'+slot, anchor=number.replaceAll('.','-');
+  const number=step[1]+'.'+slot;
+  const prefix=(state.page==='funds'&&stableFundingAnchors[step[0]])||step[1].replaceAll('.','-');
+  const anchor=prefix+'-'+slot;
   const label=sub.textContent===step[2]?(specificTitles[step[0]]||sub.textContent):sub.textContent;
   const heading=document.createElement('h3');
   heading.id='step-'+anchor;

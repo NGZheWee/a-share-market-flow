@@ -20,16 +20,18 @@ async function withFunding(incoming,view){
   const etf=await loadPage('etf',view);
   base={...incoming,etfs:etf.etfs,national:etf.national};
  }
- const [catalog,etfOverviews]=await Promise.all([
-  fundingFile('data/funding-research/index.json').catch(()=>({})),loadEtfOverviews(base),
-  initializeMarketCalendar().catch(()=>null)
+ const [funding,etfOverviews]=await Promise.all([
+  withFundingResearch(base,true),loadEtfOverviews(base),initializeMarketCalendar().catch(()=>null)
  ]);
- base={...base,etfOverviews};
+ return {...funding,etfOverviews};
+}
+async function withFundingResearch(base,needsMarginContext=false){
+ const catalog=await fundingFile('data/funding-research/index.json').catch(()=>({}));
  const entry=catalog[base.tradeDate];
  if(!entry)return base;
  const research=await fundingFile('data/funding-research/'+entry.file+'?v='+entry.sha256).catch(()=>null);
  if(!research||research.day!==base.tradeDate)return base;
- if(research.marginRankContext)return {...base,fundingReview:research};
+ if(!needsMarginContext||research.marginRankContext)return {...base,fundingReview:research};
  const archived=await fundingFile('data/margin-ranking-context.json').catch(()=>({}));
  return {...base,fundingReview:{...research,marginRankContext:archived[base.tradeDate]}};
 }
@@ -106,7 +108,7 @@ function etfDays(){
  return [...hist.filter(h=>!dates.has(h.date)),...current].sort((a,b)=>a.date.localeCompare(b.date));
 }
 function fundingWorkspace(){
- const topics={leverage:fundLeverage,subscriptions:fundEtfs,major:fundMajor,connect:fundConnect,supply:fundEquity};
+ const topics={leverage:fundLeverage,subscriptions:fundEtfs,connect:fundConnect,supply:fundEquity};
  return pageSteps().map(([id])=>sectionBlock(id,topics[id]())).join('');
 }
 content.addEventListener('click',ev=>{
