@@ -56,24 +56,6 @@ function marginLegend(items){
  return '<div class="chart-key margin-legend" role="group" aria-label="图例">'+items.map(([label,tone])=>
   '<span class="chart-key-label"><i class="'+tone+'" aria-hidden="true"></i>'+esc(label)+'</span>').join('')+'</div>';
 }
-function fundMarginFlow(h,day){
- const flowWindow=marginWindow(h,day,3);
- const flowRows=[
-  ['融资买入额（亿元）',n=>fmt(runSum(h,'buy',n))],
-  ['融资偿还额（亿元）',n=>fmt(runSum(h,'repay',n))],
-  ['融资净买入（亿元）',n=>colored(runSum(h,'net',n)),'margin-net-row'],
-  ['融资买入占比',n=>pctText(h.length>=n?average(h.slice(-n).map(r=>pctOf(r.buy,r.turnover))):null)]
- ].map(([label,value,style])=>'<tr'+(style?' class="'+style+'"':'')+'><th scope="row">'+label+'</th>'+
-  marginPeriods.map(([n])=>'<td>'+value(n)+'</td>').join('')+'</tr>').join('');
- const flowStats='<div class="margin-flow-summary">'+table(['指标',...marginPeriods.map(([,label])=>label)],flowRows)+'</div>';
- const lines=[{key:'buy',label:'融资买入额',color:'#315c9f'},{key:'repay',label:'融资偿还额',color:'#b27839'}];
- const legend=marginLegend([['融资净买入（亿元）','margin-net'],['融资买入额','margin-buy'],['融资偿还额','margin-repay']]);
- const graph='<div class="margin-flow">'+legend+fchart(h,'net','融资净买入',{
-  bars:true,signedBars:true,yearTicks:true,floatingNote:true,rangeStart:flowWindow[0]?.date,lines
- })+'</div>';
- return fundPanel('融资资金流',flowStats+graph,day,
-  note('净买入＝买入额减偿还额。近 5 日、近 20 日均含当日。买入占比以沪深 A 股成交额为分母，多日取日均。'));
-}
 function fundLeverage(){
  const h=fundingMargin().map(r=>({...r,total:num(r.balance)&&num(r.short)?Number(r.balance)+Number(r.short):null}));
  const last=h.at(-1)||{},rev=research(),day=last.date||data.tradeDate;
@@ -91,7 +73,6 @@ function fundLeverage(){
  })+'</div>';
  let html=fundPanel('沪深两融余额',balanceStats+balanceChart,day,
   note('两融余额＝融资余额＋融券余量金额。三列变化分别与 1、5、20 个交易日前的余额比较。'));
- html+=fundMarginFlow(h,day);
  const industries=rev.marginIndustries||[],stocks=rev.marginStocks||[],n=fundingControls.period,nkey='net'+n;
  if(industries.length){
   const list=industries.map(r=>{

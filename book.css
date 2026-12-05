@@ -356,7 +356,7 @@ main:is([data-page="market"],[data-page="funds"]) {
   }
   .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
-  :is(.turnover-chart:not(.hide-amount),.margin-balance,.margin-flow) .floating-note[data-inspecting] .chart-note { visibility:visible; }
+  :is(.turnover-chart:not(.hide-amount),.margin-balance) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .turnover-amounts .comparison-value {
     font-size: var(--data-text);
     line-height: 1.5;
@@ -472,15 +472,12 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-legend {flex-wrap:wrap;gap:0 16px}
 .margin-legend .margin-buy {background:#315c9f}
 .margin-legend .margin-repay {background:#b27839}
-.margin-legend .margin-net {background:linear-gradient(to right,#bd4148 50%,#168663 50%)}
 .margin-balance .left-axis-tick {fill:#315c9f}
 .margin-balance .right-axis-tick {fill:#89551c}
-.margin-balance-summary,.margin-flow-summary {margin-bottom:16px}
+.margin-balance-summary {margin-bottom:16px}
 .margin-period-changes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin-top:8px}
 .margin-period-changes > span > span {display:block}
 .margin-period-changes .comparison-value {white-space:nowrap}
-.margin-flow-summary tbody th {background:white;color:var(--book-ink)}
-main[data-page="funds"] .margin-flow-summary .margin-net-row :is(th,td) {font-weight:650;background:#f1f5fa}
 @media(max-width:800px){
  main[data-page="funds"] .margin-balance-summary .fund-stats {grid-template-columns:minmax(0,1fr)}
  .margin-balance-summary .metric {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px}
