@@ -365,7 +365,10 @@ function dailySources(){
    return '<li id="step-evidence-'+esc(s.id)+'"><strong>'+esc(s.title)+'</strong> <span class="metadata">'+esc(statusNames[s.status]||'状态待核')+'</span>'+
     (s.note?note(esc(s.note)):'')+'<div class="catalog-links">'+origins.join(' · ')+'</div></li>';
   }).join('');
-  return '<details class="catalog-group"><summary>'+esc(PAGES[page])+'</summary><ul class="source-list">'+body+'</ul></details>';
+  const margin=page==='funds'?'<li><strong>行业与个股融资</strong>'+note('按融资净额分别取净买入和净偿还前五。同期涨跌按相同交易日区间计算。')+
+   '<div class="catalog-links">'+link('东方财富 · 融资净额与个股行情','https://data.eastmoney.com/rzrq/')+' · '+
+   link('申万宏源研究 · 二级行业涨跌','https://www.swsresearch.com/institute_sw/allIndex/analysisIndex')+'</div></li>':'';
+  return '<details class="catalog-group"><summary>'+esc(PAGES[page])+'</summary><ul class="source-list">'+body+margin+'</ul></details>';
  }).join('');
  const exchange=data.sections.find(s=>s.id==='market-exchanges');
  const detail=exchange?'<details class="catalog-group"><summary>交易所及板块成交额</summary><div id="step-market-amounts">'+dailySection(exchange)+'</div></details>':'';

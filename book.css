@@ -477,6 +477,14 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-balance-summary {margin-bottom:16px}
 .margin-average-comparison {display:block;margin-top:4px}
 .margin-balance-summary .comparison-value {white-space:nowrap}
+.margin-ranking {margin:0}
+.margin-ranking .rank-head {margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+.margin-ranking .rank-row {font-size:var(--data-text);min-height:36px}
+.margin-ranking .rank-name small {display:block;padding-inline-start:11px;color:var(--quiet);font-size:12px}
+.margin-ranking.with-returns .rank-row {grid-template-columns:minmax(94px,1fr) minmax(22px,1.35fr) minmax(63px,auto) minmax(58px,auto)}
+.margin-ranking.with-returns .rank-row > :nth-child(3),.margin-rank-change {text-align:right;font-variant-numeric:tabular-nums}
+.margin-ranking .rank-detail > div {padding:4px 0 10px}
+@media(max-width:650px){.margin-ranking .rank-grid {gap:16px}}
 @media(max-width:800px){
  main[data-page="funds"] .margin-balance-summary .fund-stats {grid-template-columns:minmax(0,1fr)}
  .margin-balance-summary .metric {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px}

@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={period:1,asset:'境内股票',etfRange:20,majorRange:20};
+const fundingControls={period:5,asset:'境内股票',etfRange:20,majorRange:20};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -25,7 +25,9 @@ async function withFunding(incoming,view){
  if(!entry)return base;
  const research=await fundingFile('data/funding-research/'+entry.file+'?v='+entry.sha256).catch(()=>null);
  if(!research||research.day!==base.tradeDate)return base;
- return {...base,fundingReview:research};
+ if(research.marginRankContext)return {...base,fundingReview:research};
+ const archived=await fundingFile('data/margin-ranking-context.json').catch(()=>({}));
+ return {...base,fundingReview:{...research,marginRankContext:archived[base.tradeDate]}};
 }
 function useFundingReview(){
  return Boolean(data.fundingReview)&&(state.fundMode==='review'||(state.fundMode!=='snapshot'&&
@@ -56,8 +58,8 @@ function fundStats(items){return '<div class="summary fund-stats">'+items.map(([
 function fundPanel(title,body,date,help=''){return panel(title,body,date?esc(date):'','',help);}
 function noFundData(msg){return empty(msg||'本期尚无可核数据。');}
 function disclosure(title,body){return '<details class="fund-detail"><summary>'+esc(title)+'</summary>'+body+'</details>';}
-function fundOptions(key,values,current){
- return '<div class="filters fund-options">'+values.map(v=>{
+function fundOptions(key,values,current,label=''){
+ return '<div class="filters fund-options"'+(label?' role="group" aria-label="'+esc(label)+'"':'')+'>'+values.map(v=>{
   const [id,name]=Array.isArray(v)?v:[v,v];
   return '<button type="button" data-fund-control="'+esc(key)+'" data-value="'+esc(id)+'" aria-pressed="'+(String(id)===String(current))+'" class="'+(String(id)===String(current)?'on':'')+'">'+esc(name)+'</button>';
  }).join('')+'</div>';

@@ -42,7 +42,6 @@ function updateFundList(target){
 content.addEventListener('input',e=>{if(e.target.matches('[data-fsearch]'))updateFundList(e.target);});
 content.addEventListener('click',e=>{const b=e.target.closest('[data-fsort],[data-fpage],[data-fdetail]');if(b)updateFundList(b);});
 const pctText=v=>num(v)?fmt(v)+'%':'—';
-const marginCols=[['name','股票'],['code','代码'],['balance','融资余额',money],['net','当日净买入',v=>colored(v)],['net5','近5日',v=>colored(v)],['net20','近20日',v=>colored(v)],['ratio','余额 / 流通市值',pctText],['streak','连续方向¹',signedDays]];
 function delta(a,b){return num(a)&&num(b)?a-b:null;}
 function average(values){return values.length&&values.every(num)?values.reduce((a,b)=>a+b,0)/values.length:null;}
 function marginWindow(history,day,months){
@@ -54,6 +53,25 @@ function marginWindow(history,day,months){
 function marginLegend(items){
  return '<div class="chart-key margin-legend" role="group" aria-label="图例">'+items.map(([label,tone])=>
   '<span class="chart-key-label"><i class="'+tone+'" aria-hidden="true"></i>'+esc(label)+'</span>').join('')+'</div>';
+}
+function marginRanking(rows,key,period,returns,detail){
+ const valid=rows.filter(r=>num(r[key]));
+ const hasReturns=valid.some(r=>num(returns?.[r.code]?.[period]));
+ return splitRanking(valid.map(r=>({
+  name:r.name,subLabel:r.industry,value:r[key],detail:detail(r),
+  comparison:hasReturns?'<span class="margin-rank-change" title="同期涨跌幅">'+colored(returns?.[r.code]?.[period],'%')+'</span>':''
+ })),true,{limit:5,labels:['净买入','净偿还'],showStats:false,unit:hasReturns?'亿元 / 涨跌幅':'亿元',
+  variant:hasReturns?'margin-ranking with-returns':'margin-ranking'})||noFundData('本周期暂无可核融资净额。');
+}
+function marginContributors(stocks,key,net){
+ const candidates=stocks.filter(r=>num(r[key])&&r[key]*net>0);
+ const top=sorted(candidates,key,net>0).slice(0,3);
+ if(!top.length)return noFundData('暂无已匹配的同向个股。');
+ return table(['主要贡献股（已匹配）','同期融资净额（亿元）'],top.map(r=>row([esc(r.name),colored(r[key])])).join(''));
+}
+function marginStockDetail(r){
+ return table(['融资余额（亿元）','占流通市值','融券余额（亿元）','融券余量（股）'],
+  row([fmt(r.balance),pctText(r.ratio),fmt(r.short),fmt(r.shortShares,0)]));
 }
 function fundLeverage(){
  const h=fundingMargin().map(r=>({...r,total:num(r.balance)&&num(r.short)?Number(r.balance)+Number(r.short):null}));
@@ -75,23 +93,17 @@ function fundLeverage(){
   axisTitles:['融资余额（亿元）','融券余额（亿元）'],
   lines:[{key:'short',label:'融券余额',color:'#b27839',axis:'right'}]
  })+'</div>';
- let html=fundPanel('沪深两融余额',balanceStats+balanceChart,day,
+ const balancePanel=fundPanel('沪深两融余额',balanceStats+balanceChart,day,
   note('两融余额＝融资余额＋融券余额。前 20 个交易日的均值不含当日。'));
- const industries=rev.marginIndustries||[],stocks=rev.marginStocks||[],n=fundingControls.period,nkey='net'+n;
- if(industries.length){
-  const list=industries.map(r=>{
-   const history=r.stockHistory||[],flow=rev.industryFlow?.find(b=>b.name===r.name)?.history||[];
-   const exact=r['turnover'+n],window=flow.slice(-n),calendar=h.slice(-n);
-   const estimated=window.length===n&&window.every((v,i)=>v.date===calendar[i]?.date&&num(v.net)&&Math.abs(v.ratio)>=0.10&&v.net*v.ratio>0)?
-     window.reduce((total,v)=>total+100*v.net/v.ratio,0):null;
-   return {...r,selected:r[nkey],intensity:pctOf(r[nkey],exact??estimated),approx:!num(exact)&&num(estimated),streak:history.length?flowStreak(history,'net'):'—'};
-  });
-  html+=fundPanel('行业融资配置',fundOptions('period',[[1,'当日'],[5,'近5日'],[20,'近20日']],n)+fundList('marginIndustry'+n,list,
-   [['name','行业'],['balance','融资余额（亿元）',money],['selected','净买入（亿元）',v=>colored(v)],['intensity','净买入 / 成交额',(v,r)=>(r.approx?'≈ ':'')+pctText(v)],['ratio','余额 / 流通市值',pctText],['streak','样本连续方向']],
-   r=>fchart(r.stockHistory||[],'net','行业内可核个股净买入',{bars:true,signedBars:true})+fundList('marginMembers'+r.code,stocks.filter(s=>s.industry===r.name),marginCols,null,'net'),'selected'),day);
- }
- if(stocks.length)html+=fundPanel('个股融资与融券',fundList('marginStocks',stocks,marginCols,r=>table(['融券余量（股）','卖出量（股）','偿还量（股）','余量金额（亿元）'],row([fmt(r.shortShares,0),fmt(r.shortSell,0),fmt(r.shortRepay,0),fmt(r.short)])),'net')+note('¹ 连续方向回看至多 20 个交易日。'),day);
- return html;
+ const n=fundingControls.period,industryKey='net'+n,stockKey=n===1?'net':'net'+n;
+ const context=rev.marginRankContext||{},industries=rev.marginIndustries||[];
+ const stocks=(rev.marginStocks||[]).map(r=>({...r,industry:r.industry||context.stockIndustries?.[r.code]}));
+ if(!industries.length&&!stocks.length)return balancePanel;
+ const members=Map.groupBy(stocks,r=>r.industry);
+ const periods=fundOptions('period',[[1,'当日'],[5,'近 5 日'],[20,'近 20 日']],n,'行业及个股融资统计周期');
+ return balancePanel+fundPanel('行业融资',periods+marginRanking(industries,industryKey,n,context.industries,
+  r=>marginContributors(members.get(r.name)||[],stockKey,r[industryKey])),day)+
+  fundPanel('个股融资',marginRanking(stocks,stockKey,n,context.stocks,marginStockDetail),day);
 }
 function fundMajor(){
  const rev=research(),history=rev.marketFlow||[],last=history.at(-1)||{},stocks=rev.stockFlow||[],all=rev.industryFlow||[];

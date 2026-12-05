@@ -2,29 +2,34 @@
 
 let charts = [];
 
-function splitRanking(items,flow=false){
+function splitRanking(items,flow=false,options={}){
  const known=items.filter(r=>num(r.value));
  if(!known.length)return '';
  const gain=known.filter(r=>r.value>0).sort((a,b)=>b.value-a.value);
  const loss=known.filter(r=>r.value<0).sort((a,b)=>a.value-b.value);
  const scale=Math.max(gain[0]?.value||0,-(loss[0]?.value||0));
  const flat=known.length-gain.length-loss.length, missing=items.length-known.length;
- const pos=flow?'净申购':'上涨', neg=flow?'净赎回':'下跌';
+ const {limit=10,labels,showStats=true,unit,variant=''}=options;
+ const pos=labels?.[0]||(flow?'净申购':'上涨'), neg=labels?.[1]||(flow?'净赎回':'下跌');
  const subtotal=rows=>rows.reduce((v,r)=>v+Number(r.value),0);
  const count=(label,rows)=>'<span>'+label+' <b>'+rows.length+'</b> 个'+(flow&&rows.length?' '+colored(subtotal(rows),' 亿'):'')+'</span>';
  const stats=count(pos,gain)+count(neg,loss)+(flat?'<span>'+(flow?'净额为零':'平盘')+' '+flat+' 个</span>':'')+
   (missing?'<span>缺数 '+missing+' 个</span>':'')+(flow?'<span>样本净额 '+colored(subtotal(known),' 亿')+'</span>':'');
  function side(label,rows,positive){
-  const lines=rows.slice(0,10).map(r=>{
+  const limitLabel=rows.length>limit||(labels&&rows.length===limit)?'前 '+limit+' 名':'';
+  const subtitle=unit?[limitLabel,unit].filter(Boolean).join(' · '):limitLabel+(flow?'　亿元':'');
+  const lines=rows.slice(0,limit).map(r=>{
    const bar='<span aria-hidden="true" class="rank-track"><i style="width:'+Math.abs(r.value)/scale*100+'%"></i></span>';
-   const line='<span class="rank-name">'+esc(r.name)+'</span>'+bar+colored(r.value,flow?'':'%');
+   const line='<span class="rank-name">'+esc(r.name)+(r.subLabel?'<small>'+esc(r.subLabel)+'</small>':'')+'</span>'+bar+
+    colored(r.value,flow?'':'%')+(r.comparison??'');
    return r.href?'<a class="rank-row" href="'+esc(r.href)+'"'+(r.href===location.hash?' data-jump="'+(flow?'step-products':'focus-detail')+'"':'')+'>'+line+'</a>':
     '<details class="rank-detail"><summary class="rank-row">'+line+'</summary><div>'+r.detail+'</div></details>';
   }).join('');
   return '<div class="rank-side '+(positive?'rank-up':'rank-down')+'"><div class="rank-head"><strong>'+label+'</strong><small>'+
-   (rows.length>10?'前 10 名':'')+(flow?'　亿元':'')+'</small></div>'+(lines||'<small>无'+(flow?label+'类别':(positive?'上涨行业':'下跌行业'))+'</small>')+'</div>';
+   subtitle+'</small></div>'+
+   (lines||'<small>'+(labels?'暂无'+label+'记录':'无'+(flow?label+'类别':(positive?'上涨行业':'下跌行业')))+'</small>')+'</div>';
  }
- return '<div class="split-ranking"><div class="rank-stats">'+stats+'</div><div class="rank-grid">'+
+ return '<div class="split-ranking'+(variant?' '+variant:'')+'">'+(showStats?'<div class="rank-stats">'+stats+'</div>':'')+'<div class="rank-grid">'+
   side(flow?pos:'领涨',gain,true)+side(flow?neg:'领跌',loss,false)+'</div></div>';
 }
 function industryRanking(rows,primary){
