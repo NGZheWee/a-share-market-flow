@@ -281,43 +281,6 @@ function fundConnect(){
 }
 
 
-function equityRecords(){
- const rev=research(),ipoKeys=new Set((rev.ipo||[]).map(r=>r.SECURITY_CODE+'|'+sDate(r.LISTING_DATE)));
- const issues=[...(rev.ipo||[]).map(r=>({name:r.SECURITY_NAME,code:r.SECURITY_CODE,type:'IPO',date:sDate(r.LISTING_DATE),shares:r.ISSUE_NUM,amount:r.TOTAL_RAISE_FUNDS??(num(r.ISSUE_NUM)&&num(r.ISSUE_PRICE)?r.ISSUE_NUM*r.ISSUE_PRICE/1e4:null)})),
- ...(rev.issuance||[]).filter(r=>!ipoKeys.has(r.SECURITY_CODE+'|'+sDate(r.ISSUE_LISTING_DATE))).map(r=>{
-  const noncash=/吸收合并|换股|资产认购|发行股份购买资产/.test((r.ISSUE_WAY||'')+' '+(r.FUND_FOR||''));
-  const cash=!noncash&&/询价配售|现金认购|配套融资|配股/.test((r.ISSUE_WAY||'')+' '+(r.FUND_FOR||''));
-  return {name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,type:(r.ISSUE_WAY||'增发')+(cash?'':noncash?' · 股份对价':' · 对价待核'),date:sDate(r.ISSUE_LISTING_DATE),shares:r.ISSUE_NUM/1e4,amount:cash&&num(r.TOTAL_RAISE_FUNDS)?r.TOTAL_RAISE_FUNDS/1e8:null};
- })];
- for(const r of rev.rights||[])issues.push({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,type:'配股',date:sDate(r.LISTING_DATE),shares:r.ISSUE_NUM/1e4,amount:num(r.TOTAL_RAISE_FUNDS)?r.TOTAL_RAISE_FUNDS/1e8:null});
- const unlocks=(rev.unlocks||[]).map(r=>({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,date:sDate(r.FREE_DATE),type:r.FREE_SHARES_TYPE,shares:r.CURRENT_FREE_SHARES,amount:num(r.LIFT_MARKET_CAP)?r.LIFT_MARKET_CAP/1e4:null,ratio:num(r.FREE_RATIO)?r.FREE_RATIO*100:null}));
- const holders=(rev.holders||[]).map(r=>({name:r.SECURITY_NAME_ABBR,code:r.SECURITY_CODE,type:r.DIRECTION,holder:r.HOLDER_NAME,date:sDate(r.NOTICE_DATE),period:sDate(r.START_DATE)+' 至 '+sDate(r.END_DATE),shares:r.CHANGE_NUM,amount:num(r.TRADE_AVERAGE_PRICE)&&num(r.CHANGE_NUM)?Math.abs(r.CHANGE_NUM)*r.TRADE_AVERAGE_PRICE/1e4:null}));
- const repurchases=(rev.repurchase||[]).map(r=>({name:r.SECURITYSHORTNAME,code:r.DIM_SCODE,plan:r.REPURCODE,date:sDate(r.UPDATEDATE),start:sDate(r.DIM_DATE),purpose:r.REPUROBJECTIVE,report:sDate(r.REPORTDATE),cap:num(r.REPURAMOUNTLIMIT)?r.REPURAMOUNTLIMIT/1e8:null,actual:num(r.REPURAMOUNT)?r.REPURAMOUNT/1e8:null,used:pctOf(r.REPURAMOUNT,r.REPURAMOUNTLIMIT)}));
- return {issues,unlocks,holders,repurchases};
-}
-function fundEquity(){
- const rev=research(),{issues,unlocks,holders,repurchases}=equityRecords(),sessions=rev.sessions||[],day=data.tradeDate;
- const first5=unlocks.filter(r=>sessions.slice(0,5).includes(r.date)),first20=unlocks.filter(r=>sessions.includes(r.date));
- const days=Map.groupBy(unlocks,r=>r.date);
- const peak=[...days].map(([date,rs])=>({date,amount:validSum(rs,'amount')})).filter(r=>num(r.amount)).sort((a,b)=>b.amount-a.amount)[0];
- const lead=peak?'<p class="fund-reading">未来20个交易日中，已披露解禁规模最大的是 '+esc(peak.date)+'，预计 '+fmt(peak.amount)+' 亿元。</p>':'';
- let out=fundPanel('近期供给日历',lead+fundStats([['未来5个交易日解禁（亿元）',fmt(sessions.length>=5?validSum(first5,'amount'):null),sessions.length?first5.length+' 项':''],['未来20个交易日解禁（亿元）',fmt(sessions.length===20?validSum(first20,'amount'):null),sessions.length?first20.length+' 项':'']])+
-  (days.size?fchart([...days].map(([date,rs])=>({date,v:validSum(rs,'amount')})),'v','预计解禁市值',{bars:true}):''),day);
- const c=[['name','公司'],['date','日期']];
- const batches=Map.groupBy(rev.executions||[],r=>sDate(r.TDATE));
- if(batches.size)out+=fundPanel('已披露回购实施',fchart([...batches].sort(([a],[b])=>a.localeCompare(b)).map(([date,rs])=>({date,v:validSum(rs,'HGJE')/1e8})),'v','按回购日归集的实施金额',{bars:true})+
-  disclosure('回购交易明细',table(['回购日','公告日','公司','回购股数','实施金额（亿元人民币）'],(rev.executions||[]).slice().reverse().map(r=>row([esc(sDate(r.TDATE)),esc(sDate(r.GGRQ)),esc(r.SNAME),fmt(r.HGSL,0),fmt(num(r.HGJE)?r.HGJE/1e8:null)])).join(''))),day);
- if(issues.length)out+=fundPanel('发行融资',fundList('issues',issues.sort((a,b)=>b.date.localeCompare(a.date)),[...c,['type','发行方式'],['shares','发行量（万股）',money],['amount','披露募资（亿元）',money]]),day);
- if(unlocks.length)out+=fundPanel('限售解禁',fundList('unlocks',unlocks,[...c,['type','股份类型'],['shares','解禁股数（万股）',money],['amount','预计市值（亿元）',money],['ratio','占解禁前流通股',pctText]]),day);
- if(holders.length)out+=fundPanel('股东增减持',['增持','减持'].map(dir=>disclosure(dir+'实施',fundList('holders'+dir,holders.filter(r=>r.type===dir).sort((a,b)=>b.date.localeCompare(a.date)),[...c,['holder','股东'],['period','实施期间'],['shares','实施数量（万股）',money],['amount','按成交均价估算（亿元）',money]]))).join(''),day);
- if(repurchases.length)out+=fundPanel('公司回购',fundList('repurchases',repurchases.sort((a,b)=>b.date.localeCompare(a.date)),[...c,['start','首次披露'],['cap','计划上限（亿元）',money],['actual','累计实施（亿元）',money],['used','已用上限比例',pctText]],r=>esc(r.purpose||'用途待披露')),day);
- const notices=sourceRows('funds-supply');
- const plans=notices.filter(r=>/预披露|计划|预案/.test(r.title)&&!/完成|结果|届满|实施进展/.test(r.title));
- if(plans.length)out+=fundPanel('新披露计划',table(['公告日','类别','公司','计划原件'],plans.map(r=>row([esc(r.date),esc(r.type),esc(r.name),link(r.title,r.sourceUrl)])).join('')),plans.map(r=>r.date).sort().at(-1));
- if(notices.length)out+=fundPanel('发行人公告',disclosure('查看 '+notices.length+' 项公告',table(['日期','公司','类别','原件'],notices.map(r=>row([esc(r.date),esc(r.name),esc(r.type),link(r.title,r.sourceUrl)])).join(''))));
- else if(data.flows?.events?.rows.length)out+=fundPanel('发行人公告',disclosure('查看公告',eventTable(data.flows.events.rows)));
- return out;
-}
 function fundingSources(){
  return panel('资金指标口径',[
  ['融资融券','沪深两市逐日相加，人民币亿元。融资偿还含直接还款。买入占比使用上证 A 股和深证 A 指的成交额。余额分位回看一年。行业排序用数据商行业总额，展开的走势按复核时行业归属回看可核个股。行业强度标「≈」时，成交额由同一行业的大单净额与占比反推。占比绝对值低于 0.10% 的日期不参与反推。','https://data.eastmoney.com/rzrq/'],
@@ -325,7 +288,7 @@ function fundingSources(){
  ['期指持仓','中金所成交持仓排名中的中信期货席位，由国家队资金动向看板归档。净空头为已披露合约的空头持仓减多头持仓。','https://www.cffex.com.cn/ccpm/'],
  ['主力资金','东方财富成交分类中的大单与超大单净额。覆盖、日额和连续性按有效记录列示。行业采用东方财富二级行业。','https://data.eastmoney.com/zjlx/dpzjlx.html'],
  ['互联互通','活跃证券和当日通道统计取港交所各通道前十原表，行业、同日涨跌幅及较早成交历史参考东方财富。北向参与度为剔除ETF的北向成交额除以沪深A股成交额；缺数据留空。','https://www.hkex.com.hk/Mutual-Market/Stock-Connect/Statistics/Historical-Daily'],
- ['股权供求','发行募资、预计解禁市值、股东实施数量和累计回购分别统计。原件按巨潮披露时点收录。','https://www.cninfo.com.cn/'],
+ ['股权供求','逐笔回购、持股变动、现金发行和解禁安排采用东方财富结构化数据。可核成交金额与公告明细回查巨潮原件，补采仅显示于复核视图。','https://www.cninfo.com.cn/'],
  ['国家队宽基','分时成交和日度净申赎来自国家队资金动向的跟踪组合。估算净申赎采用拆并调整后的份额差乘成交均价，成交和申赎均覆盖产品全体投资者。历史分位从2024年首个交易日起按同期限比较。','https://national-team-tracker.pages.dev/']
  ].map(([title,body,url])=>'<div class="catalog-item"><strong>'+esc(title)+'</strong>'+note(esc(body)+' '+link('来源',url))+'</div>').join(''));
 }

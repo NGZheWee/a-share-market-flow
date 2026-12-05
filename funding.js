@@ -1,6 +1,7 @@
 'use strict';
 
-const fundingControls={period:5,majorRange:20,southChart:'daily',northChart:'daily'};
+const fundingControls={period:5,majorRange:20,southChart:'daily',northChart:'daily',
+ buybackWindow:20,holderWindow:20,holderDirection:'all',financingPeriod:'week',unlockWindow:'week',unlockSort:'amount'};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -20,10 +21,10 @@ async function withFunding(incoming,view){
   const etf=await loadPage('etf',view);
   base={...incoming,etfs:etf.etfs,national:etf.national};
  }
- const [funding,etfOverviews,connectOverview]=await Promise.all([
-  withFundingResearch(base,true),loadEtfOverviews(base),loadConnectOverview(base),initializeMarketCalendar().catch(()=>null)
+ const [funding,etfOverviews,connectOverview,equitySupply]=await Promise.all([
+  withFundingResearch(base,true),loadEtfOverviews(base),loadConnectOverview(base),loadEquitySupply(base),initializeMarketCalendar().catch(()=>null)
  ]);
- return {...funding,etfOverviews,connectOverview};
+ return {...funding,etfOverviews,connectOverview,equitySupply};
 }
 async function withFundingResearch(base,needsMarginContext=false){
  const catalog=await fundingFile('data/funding-research/index.json').catch(()=>({}));

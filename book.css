@@ -652,3 +652,51 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
  :is(main[data-page="funds"],[data-step="major"]) .fund-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
  .fund-stats .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
 }
+
+/* Equity supply uses the funding modules' common inset, type and table rules. */
+.equity-controls {display:flex;flex-wrap:wrap;gap:4px 12px;margin-inline-start:auto}
+#step-supply .panel-head .fund-options {margin:0}
+#step-supply .panel-head > .fund-options {margin-inline-start:auto}
+.equity-range {color:var(--secondary-ink);font-size:var(--caption);margin-bottom:var(--module-space)}
+main[data-page="funds"] .equity-metrics.tracker-metrics {
+ grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:var(--module-space)
+}
+.equity-table .tablebox :is(th,td) {text-align:left}
+.equity-table[data-equity-table="buybacks"] :is(th,td):nth-child(n+2):nth-child(-n+3),
+.equity-table[data-equity-table="holders"] :is(th,td):nth-child(n+4):nth-child(-n+5),
+.equity-table[data-equity-table="financing"] :is(th,td):nth-child(3),
+.equity-table[data-equity-table="unlocks"] :is(th,td):nth-child(n+3):nth-child(-n+4) {text-align:right}
+.equity-table :is(th,td):first-child {min-inline-size:112px}
+.equity-table td small {display:block;margin-block-start:2px}
+.equity-table .equity-detail-cell {white-space:normal;position:static;background:#f6f8fb;padding:12px var(--module-inset)}
+.equity-table tr[hidden] {display:none}
+.equity-table tr[data-equity-record] {cursor:pointer}
+.equity-row-open,.equity-more {
+ background:transparent;border:0;color:var(--book-accent);font:inherit;
+}
+.equity-row-open {display:inline-flex;align-items:baseline;gap:6px;padding:3px 0;text-align:left}
+.equity-row-open small {color:var(--secondary-ink)}
+.equity-row-open::before {
+ content:"";width:0;height:0;border-block:4px solid transparent;border-inline-start:5px solid currentColor
+}
+.equity-row-open[aria-expanded=true]::before {transform:rotate(90deg)}
+.equity-more {display:block;margin:8px auto 0;padding:4px 10px}
+.equity-status {display:inline-block;background:#eef2f6;color:#41556c;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.equity-status.expected {color:#805918;background:#fbf2dc}
+.equity-status.positive {color:var(--red)}
+.equity-status.negative {color:var(--green)}
+.equity-details-content {max-inline-size:min(100%,calc(100vw - 64px));overflow-wrap:anywhere}
+.equity-detail {display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 8px}
+.equity-detail dt {font-size:var(--caption);color:var(--secondary-ink)}
+.equity-detail dd {margin:2px 0 0}
+.equity-filing-list {margin:0;padding:0;list-style:none}
+.equity-filing-list li+li {margin-top:4px}
+.equity-filing-list time {color:var(--secondary-ink);margin-right:6px}
+.equity-subtitle {font-size:var(--data-text);margin:var(--module-space) 0 8px}
+.equity-milestones span {display:block}
+.equity-range ~ .chart-wrap {margin-bottom:var(--module-space)}
+#step-supply .chart-tooltip-details {white-space:pre-line;font-size:var(--caption);color:#e2eaf3}
+@media (max-width:650px) {
+ #step-supply .panel-head > .fund-options,#step-supply .panel-head > .equity-controls {flex-basis:100%;margin-inline-start:0}
+ #step-supply .panel-head h3 {margin-bottom:4px}
+}
