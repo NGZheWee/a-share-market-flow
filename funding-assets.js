@@ -186,29 +186,119 @@ content.addEventListener('click',event=>{
  drawChart(wrap.querySelector('svg'));
 });
 
-function fundConnect(){
- const rows=connectRows(),rev=research();let out='';
- for(const side of ['南向','北向']){
-  const south=side==='南向',h=connectDaily(rows,side),last=h.at(-1)||{},unit=south?'亿港元':'亿元人民币',key=south?'net':'turnover';
-  const m=rev.margin?.find(r=>r.date===last.date);
-  const items=south?[['当日净买入',colored(last.net,unit)],['近5日净买入',colored(runSum(h,'net',5),unit)],['近20日净买入',colored(runSum(h,'net',20),unit)],['成交额',fmt(last.turnover),'买入 '+fmt(last.buy)+' · 卖出 '+fmt(last.sell)]]:
-   [['北向成交额',fmt(last.turnover)+' '+unit],['占沪深 A 股成交额',pctText(pctOf(last.turnover,m?.turnover))],['近5日均额',fmt(h.length>=5?average(h.slice(-5).map(r=>r.turnover)):null)],['近20日均额',fmt(h.length>=20?average(h.slice(-20).map(r=>r.turnover)):null)]];
-  const current=rows.filter(r=>r.date===last.date&&r.channel.includes(side));
-  const active=(rev.active||[]).filter(r=>(['002','004'].includes(r.MUTUAL_TYPE))===south);
-  const names={'001':'沪股通','002':'港股通（沪）','003':'深股通','004':'港股通（深）'};
-  const holdings=(rev[side]||[]).map(r=>({name:r.SECURITY_NAME,code:r.SECURITY_CODE,
-   date:sDate(r.HOLD_DATE),channel:names[r.MUTUAL_TYPE]||side,shares:r.HOLD_SHARES,delta:r.HOLD_SHARES_CHANGE,
-   cap:num(r.HOLD_MARKET_CAP)?r.HOLD_MARKET_CAP/1e8:null,capChange:num(r.capChange)?r.capChange/1e8:null}));
-  const channelTable=table(south?['通道','买入','卖出','净买入','成交额（亿港元）']:['通道','成交额（亿元人民币）'],current.map(r=>row(south?[esc(r.channel),fmt(r.buy),fmt(r.sell),colored(r.net),fmt(r.turnover)]:[esc(r.channel),fmt(r.turnover)])).join(''));
-  const change=delta(last[key],h.at(-2)?.[key]);
-  const lead=num(change)&&change!==0?'<p class="fund-reading">'+side+(south?'净买入':'成交额')+'较上次交易'+(change>0?'增加 ':'减少 ')+fmt(Math.abs(change))+' '+unit+'。</p>':'';
-  out+=fundPanel(side+'交易',lead+fundStats(items)+fchart(h,key,side+(south?'净买入':'成交额'),{bars:true,signedBars:south,unit})+channelTable+
-   (active.length?disclosure('活跃证券 · 各通道成交前十',table(['通道','证券','成交额（'+unit+'）',...(south?['净买入']:[])],active.map(r=>row([esc(names[r.MUTUAL_TYPE]),esc(r.SECURITY_NAME),fmt(r.DEAL_AMT/1e8),...(south?[colored(num(r.NET_BUY_AMT)?r.NET_BUY_AMT/1e8:null)]:[])])).join(''))):''),last.date||data.tradeDate);
-  if(holdings.length)out+=fundPanel(side+'持仓观察',fundList('connectHold'+side,holdings,[['name','证券'],['code','代码'],['channel','通道'],['shares','持股数（股）',v=>fmt(v,0)],['delta','数量变化（股）',v=>colored(v,'',0)],['cap','市值（'+unit+'）',money],['capChange','市值变化',v=>colored(v)]],null,'cap'),
-   (rev[side][0].previousDate?rev[side][0].previousDate+' → ':'')+holdings[0].date);
- }
- return out;
+const CONNECT_SIDES={south:['002','004'],north:['001','003']};
+const connectRanges={};
+
+async function loadConnectOverview(base){
+ const index=await fundingFile('data/connect-overviews/index.json').catch(()=>({}));
+ const cutoff=state.fundMode==='snapshot'?Date.parse(base.observedAt||base.cutoff):Infinity;
+ const day=Object.keys(index).sort().findLast(d=>datePattern.test(d)&&d<=base.tradeDate&&Date.parse(index[d])<=cutoff);
+ if(!day)return null;
+ return fundingFile('data/connect-overviews/'+day+'.json').then(r=>r.date===day?r:null).catch(()=>null);
 }
+
+function connectHistory(side){
+ const ids=CONNECT_SIDES[side],funding=data.connectOverview;
+ if(!funding)return connectDaily(connectRows(),side==='south'?'南向':'北向');
+ const history=funding.days.filter(r=>r.date<=data.tradeDate&&ids.some(id=>r.channels[id])).map(r=>{
+  const channels=ids.map(id=>r.channels[id]||{});
+  const buy=ds(channels,'buy'),sell=ds(channels,'sell');
+  return {date:r.date,buy,sell,turnover:ds(channels,'turnover'),
+   net:num(buy)&&num(sell)?buy-sell:null,stockTurnover:r.northStock,marketTurnover:r.market,
+   participation:pctOf(r.northStock,r.market)};
+ });
+ if(side==='north')return history.map((r,i)=>({...r,mean:i>=20?average(history.slice(i-20,i).map(v=>v.turnover)):null}));
+ return history;
+}
+
+function connectPercentile(history,last){
+ if(!last.date||!num(last.turnover))return null;
+ const date=new Date(last.date+'T00:00:00Z');
+ date.setUTCFullYear(date.getUTCFullYear()-1);
+ const cutoff=date.toISOString().slice(0,10);
+ const values=history.filter(r=>r.date>=cutoff&&r.date<last.date&&num(r.turnover)).map(r=>Number(r.turnover));
+ if(values.length<200)return null;
+ return 100*values.reduce((n,v)=>n+(v<last.turnover?1:v===last.turnover?0.5:0),0)/values.length;
+}
+
+function connectActiveTable(side,active){
+ const channelCount=active?.channels.length||0,south=side==='south';
+ const coverage=channelCount===2?'沪深通道各前十':'已披露通道前十';
+ const header='<div class="connect-subhead"><h4>活跃证券</h4>'+
+  (channelCount?'<span>'+coverage+'</span>':'')+'</div>';
+ if(!channelCount||!active?.rows.length)return header+noFundData('本统计日暂无可核活跃证券。');
+ const body=active.rows.map(r=>{
+  const fields=south?[colored(r.net),fmt(r.buy),fmt(r.sell),colored(r.change,'%')]:
+   [fmt(r.turnover),colored(r.change,'%'),fmt(r.appearances,0)];
+  return row([esc(r.name),esc(r.industry||'—'),...fields]);
+ }).join('');
+ return header+'<div class="connect-active-table '+side+'">'+
+  table(south?['证券','行业','已披露净买入','买入额','卖出额','涨跌幅'] :
+   ['证券','行业','成交额','涨跌幅','近20日上榜次数'],body)+'</div>';
+}
+
+function connectChart(side,history,unit){
+ const south=side==='south',control=south?'southChart':'northChart',mode=fundingControls[control];
+ const options=south?[['daily','每日净买入'],['cumulative','区间累计净买入']]:
+  [['daily','成交额'],['participation','成交参与度']];
+ const label=options.find(([id])=>id===mode)[1],chartUnit=mode==='participation'?'%':unit;
+ const key=south?'net':mode==='participation'?'participation':'turnover';
+ const inRange=connectRanges[control]||{};
+ const styles={title:label,label,unit:chartUnit,height:220,bars:mode==='daily',signedBars:south,keepGaps:true,
+  floatingNote:true,axisTitles:[label+'（'+chartUnit+'）'],yearTicks:true,
+  rangeStart:inRange.start||history.at(-60)?.date||history[0]?.date,rangeEnd:inRange.end,rangeLabel:'图表区间'};
+ if(mode==='cumulative')styles.deriveRange=rows=>{
+  let total=0;
+  return rows.map(r=>{
+   total=num(total)&&num(r.value)?total+Number(r.value):null;
+   return {...r,value:total};
+  });
+ };
+ if(!south&&mode==='daily')styles.lines=[{key:'mean',label:'前20日均线',color:'#315c9f'}];
+ const shown=v=>num(v)?fmt(v)+' '+unit:'—';
+ if(south)styles.tooltipDetails=r=>['成交额 '+shown(r.turnover),'买入额 '+shown(r.buy)+'　卖出额 '+shown(r.sell)];
+ else if(mode==='participation')styles.tooltipDetails=r=>
+  ['北向股票成交额 '+shown(r.stockTurnover),'沪深A股成交额 '+shown(r.marketTurnover)];
+ const chart=plot(history.map(r=>({...r,value:r[key]})),styles);
+ const legend=!south&&mode==='daily'?marginLegend([['成交额','connect-turnover-key'],['前20日均线','connect-average-key']]):'';
+ return '<div class="connect-chart">'+fundOptions(control,options,mode,side==='south'?'南向图表':'北向图表')+legend+chart+'</div>';
+}
+
+function fundConnect(){
+ return ['south','north'].map(side=>{
+  const south=side==='south',unit=south?'亿港元':'亿元人民币',title=south?'南向资金':'北向交易';
+  const h=connectHistory(side),last=h.at(-1)||{},span=h.slice(-20);
+  const net5=runSum(h,'net',5),net20=runSum(h,'net',20);
+  const netBuyDays=num(net20)?span.filter(r=>r.net>0).length:null;
+  const percentile=south?null:connectPercentile(h,last);
+  const relative=pctOf(last.turnover,last.mean);
+  const items=south?[
+   ['当日净买入',colored(last.net)],['近5日净买入',colored(net5)],['近20日净买入',colored(net20)],
+   ['近20日净买入天数',num(netBuyDays)?fmt(netBuyDays,0)+' 天':'—']
+  ]:[
+   ['当日成交额',fmt(last.turnover)],['相对20日均值',colored(num(relative)?relative-100:null,'%')],
+   ['成交参与度',pctText(last.participation)],['近一年活跃度分位',num(percentile)?fmt(percentile,0)+'%':'—']
+  ];
+  let reading='';
+  if(south){
+   if(num(net5)&&num(net20)&&net5*net20<0)reading='近5日资金方向与近20日累计方向相反。';
+   else if(num(last.net)&&num(net5)&&last.net*net5<0)reading='当日资金方向与近5日累计方向相反。';
+   else if(net5>0&&net20>0&&netBuyDays>=15)reading='净买入覆盖近一个月的大多数交易日，近期方向延续。';
+  }else if(num(percentile)&&(percentile>=90||percentile<=10)){
+   reading=percentile>=90?'当日北向成交处于近一年较活跃的区间。':'当日北向成交处于近一年较清淡的区间。';
+  }
+  const help=south?note('单位为亿港元。净买入为港股通沪、深通道买入减卖出。5日与20日累计含所选统计日；缺一通道数据时合计留空。')+
+   note('活跃证券为沪深通道各自披露的成交前十。同一证券只汇总已披露金额；未披露的金额不计零。'):
+   note('成交额为沪股通与深股通买卖成交合计。成交参与度 = 当日北向成交额扣除北向ETF成交额 ÷ 同日沪深A股成交额，两侧均用人民币。')+
+   note('均值取此前20个北向交易日。近一年分位不含当日，至少需要200个可核交易日。上榜次数按近20个北向交易日合并沪深前十后的唯一日期计数。港交所历史榜缺页时，经交叉核对可用东方财富补齐。')+
+   note('数据源为港交所、东方财富、上交所和国证指数。');
+  const active=data.connectOverview?.date===last.date?data.connectOverview.active[side]:null;
+  const meta='<span class="connect-meta">'+(last.date?'<time datetime="'+esc(last.date)+'">'+esc(last.date)+'</time> · ':'')+unit+'</span>';
+  return panel(title,fundStats(items)+(reading?'<p class="fund-reading">'+reading+'</p>':'')+
+   connectChart(side,h,unit)+connectActiveTable(side,active),'','',help,meta);
+ }).join('');
+}
+
 
 function equityRecords(){
  const rev=research(),ipoKeys=new Set((rev.ipo||[]).map(r=>r.SECURITY_CODE+'|'+sDate(r.LISTING_DATE)));
@@ -253,7 +343,7 @@ function fundingSources(){
  ['境内股票 ETF','交易所可比份额变化乘以同日单位净值。宽基指数、行业主题、风格策略各自汇总，近5日、近20日累计含当日。缺少对应交易日估算时留空。','https://www.sse.com.cn/market/funddata/volumn/'],
  ['期指持仓','中金所成交持仓排名中的中信期货席位，由国家队资金动向看板归档。净空头为已披露合约的空头持仓减多头持仓。','https://www.cffex.com.cn/ccpm/'],
  ['主力资金','东方财富成交分类中的大单与超大单净额。覆盖、日额和连续性按有效记录列示。行业采用东方财富二级行业。','https://data.eastmoney.com/zjlx/dpzjlx.html'],
- ['互联互通','当期原表见港交所。复核历史采用东方财富分通道成交统计，南向以港元列示，北向以人民币列示。','https://data.eastmoney.com/hsgt/index.html'],
+ ['互联互通','活跃证券和当日通道统计取港交所各通道前十原表，行业、同日涨跌幅及较早成交历史参考东方财富。北向参与度为剔除ETF的北向成交额除以沪深A股成交额；缺数据留空。','https://www.hkex.com.hk/Mutual-Market/Stock-Connect/Statistics/Historical-Daily'],
  ['股权供求','发行募资、预计解禁市值、股东实施数量和累计回购分别统计。原件按巨潮披露时点收录。','https://www.cninfo.com.cn/'],
  ['国家队宽基','分时成交和日度净申赎来自国家队资金动向的跟踪组合。估算净申赎采用拆并调整后的份额差乘成交均价，成交和申赎均覆盖产品全体投资者。历史分位从2024年首个交易日起按同期限比较。','https://national-team-tracker.pages.dev/']
  ].map(([title,body,url])=>'<div class="catalog-item"><strong>'+esc(title)+'</strong>'+note(esc(body)+' '+link('来源',url))+'</div>').join(''));

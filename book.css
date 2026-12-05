@@ -355,7 +355,7 @@ h1{font-size:clamp(28px,2.4vw,36px);font-weight:750;letter-spacing:-.05em;color:
   }
   .floating-note .chart-overlay-label { display:block; }
   .floating-note:not([data-inspecting]) .point { visibility:hidden; }
-  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart,.futures-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
+  :is(.turnover-chart:not(.hide-amount),.margin-balance,.national-etf-chart,.futures-chart,.connect-chart) .floating-note[data-inspecting] .chart-note { visibility:visible; }
   .tablebox td, .tablebox th[scope="row"], .comparison-summary .comparison-value, .margin-ranking .rank-row {
     font-size: var(--data-text);
     line-height: 1.5;
@@ -538,6 +538,31 @@ main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start
   font-size:var(--data-text);font-weight:400;line-height:1.5;letter-spacing:normal;text-align:right
  }
 }
+.connect-meta {margin-inline-start:auto;color:var(--secondary-ink);font-size:var(--caption)}
+ .connect-chart {--volume-bar:#718cab}
+ .connect-chart .fund-options {margin:0 0 8px}
+ .connect-chart .chart-note {max-inline-size:calc(100% - 8px)}
+ .connect-chart .chart-tooltip-details {margin-top:4px;color:#e2eaf3;white-space:pre-line;font-size:var(--caption)}
+ .chart-key-label .connect-turnover-key {background:var(--volume-bar)}
+ .chart-key-label .connect-average-key {height:2px;background:#315c9f}
+ .connect-subhead {
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  margin:var(--module-space) 0 8px
+ }
+ .connect-subhead h4 {margin:0;color:var(--book-ink);font-size:var(--data-text);font-weight:650}
+ .connect-subhead > span {color:var(--secondary-ink);font-size:var(--caption)}
+ .connect-active-table :is(td,th):nth-child(2) {text-align:left}
+ @media (max-width:540px) {
+  main[data-page="funds"] .connect-active-table :is(th,td) {padding-inline:4px}
+  .connect-active-table :is(th,td:nth-child(-n+2)) {white-space:normal}
+ }
+ @media (min-width:370px) and (max-width:540px) {
+  .connect-active-table.north table {table-layout:fixed}
+  .connect-active-table.north th:nth-child(1) {width:24%}
+  .connect-active-table.north th:nth-child(2) {width:21%}
+  .connect-active-table.north th:nth-child(3) {width:16%}
+  .connect-active-table.north th:nth-child(4) {width:18%}
+ }
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
 :is(main[data-page="funds"],[data-step="major"]) .fund-stats {gap:var(--module-space); grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

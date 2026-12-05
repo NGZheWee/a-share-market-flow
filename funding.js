@@ -1,6 +1,6 @@
 'use strict';
 
-const fundingControls={period:5,majorRange:20};
+const fundingControls={period:5,majorRange:20,southChart:'daily',northChart:'daily'};
 const fundingFiles=new Map();
 function fundingFile(path){
  if(!fundingFiles.has(path)){
@@ -20,10 +20,10 @@ async function withFunding(incoming,view){
   const etf=await loadPage('etf',view);
   base={...incoming,etfs:etf.etfs,national:etf.national};
  }
- const [funding,etfOverviews]=await Promise.all([
-  withFundingResearch(base,true),loadEtfOverviews(base),initializeMarketCalendar().catch(()=>null)
+ const [funding,etfOverviews,connectOverview]=await Promise.all([
+  withFundingResearch(base,true),loadEtfOverviews(base),loadConnectOverview(base),initializeMarketCalendar().catch(()=>null)
  ]);
- return {...funding,etfOverviews};
+ return {...funding,etfOverviews,connectOverview};
 }
 async function withFundingResearch(base,needsMarginContext=false){
  const catalog=await fundingFile('data/funding-research/index.json').catch(()=>({}));
@@ -115,6 +115,9 @@ content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');
  if(!button)return;
  const key=button.dataset.fundControl,val=button.dataset.value;
+ const controlChart=button.closest('.connect-chart')?.querySelector('[data-chart-navigator]');
+ const range=controlChart&&charts[Number(controlChart.dataset.chartNavigator)]?.range;
+ if(range)connectRanges[key]={start:range.rows[range.start].date,end:range.rows[range.end].date};
  const heading=button.closest('.panel')?.getAttribute('aria-labelledby');
  fundingControls[key]=typeof fundingControls[key]==='number'?Number(val):val;
  const layout=captureLayout();

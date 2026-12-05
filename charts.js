@@ -49,18 +49,21 @@ function etfRanking(groups){
 }
 
 function plot(series, opts = {}) {
- const rows = opts.primaryLine===false?series:series.filter(p=>num(p.value));
+ const rows = opts.primaryLine===false||opts.keepGaps?series:series.filter(p=>num(p.value));
  if (!rows.some(p=>num(p.value))) return empty('暂无可核走势。');
  const chart={rows,opts};
  if(opts.rangeStart&&rows.length>1){
-  const start=Math.max(0,rows.findIndex(row=>row.date>=opts.rangeStart));
-  chart.range={rows,start,end:rows.length-1};
-  chart.rows=rows.slice(start);
+  const end=opts.rangeEnd?Math.max(1,rows.findLastIndex(row=>row.date<=opts.rangeEnd)):rows.length-1;
+  const start=Math.min(end-1,Math.max(0,rows.findIndex(row=>row.date>=opts.rangeStart)));
+  chart.range={rows,start,end};
+  chart.rows=rows.slice(start,end+1);
  }
+ if(opts.deriveRange)chart.rows=opts.deriveRange(chart.rows);
  const id=charts.push(chart)-1,last=chart.rows.length-1;
  const sizing=opts.allDates?' style="--min-date-width:'+(rows.length*17+80)+'px"':'';
  const floatingLabels=opts.floatingNote?'<time></time>'+(opts.primaryLine===false?'':'<span></span>')+
-  (opts.lines||[]).map(line=>'<span class="chart-overlay-label" style="--point-color:'+esc(line.color)+'"></span>').join(''):'';
+  (opts.lines||[]).map(line=>'<span class="chart-overlay-label" style="--point-color:'+esc(line.color)+'"></span>').join('')+
+  (opts.tooltipDetails?'<div class="chart-tooltip-details"></div>':''):'';
  return '<div class="chart-wrap'+(opts.floatingNote?' floating-note':'')+'" data-chart="'+id+'" data-index="'+last+'"'+sizing+'><svg class="chart" tabindex="0" role="img" aria-label="'+
   esc(opts.title || '历史走势')+'" aria-keyshortcuts="ArrowLeft ArrowRight Home End" aria-describedby="chart-note-'+id+'" height="'+(opts.height || 180)+'"></svg>'+
   '<div class="chart-note" id="chart-note-'+id+'">'+(opts.floatingNote?floatingLabels:esc(pointLabel(chart,last)))+'</div></div>'+
@@ -82,7 +85,9 @@ function chartNavigator(id,chart){
   '<svg viewBox="0 0 500 24" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>'+
   '<button type="button" class="chart-nav-window" aria-label="'+esc(chart.opts.title+' 平移日期范围')+'"></button>'+
   handle('start','起始日期')+handle('end','结束日期')+'</div>'+
-  '<div class="chart-nav-dates"><time>'+esc(rows[start].date)+'</time><time>'+esc(rows[end].date)+'</time></div></div>';
+  '<div class="chart-nav-dates"><time>'+esc(rows[start].date)+'</time>'+
+  (chart.opts.rangeLabel?'<span>'+esc(chart.opts.rangeLabel)+'</span>':'')+
+  '<time>'+esc(rows[end].date)+'</time></div></div>';
 }
 
 function syncChartNavigator(nav,chart){
@@ -106,6 +111,7 @@ function setChartRange(nav,start,end){
  if(range.start===start&&range.end===end)return;
  Object.assign(range,{start,end});
  chart.rows=range.rows.slice(start,end+1);
+ if(chart.opts.deriveRange)chart.rows=chart.opts.deriveRange(chart.rows);
  const wrap=nav.previousElementSibling;
  wrap.removeAttribute('data-inspecting');
  wrap.dataset.index=chart.rows.length-1;
@@ -190,7 +196,7 @@ function drawChart(svg) {
  const {rows,opts} = chart, h = opts.height || 180, refs = (opts.refs || []).filter(r => num(r.value));
  const overlays=(opts.lines||[]).filter(line=>!chart.hiddenLines?.has(line.key));
  const lineValues=lines=>lines.flatMap(series=>rows.filter(r=>num(r[series.key])).map(r=>Number(r[series.key])));
- const primaryValues=opts.primaryLine===false?[]:rows.map(p=>Number(p.value));
+ const primaryValues=opts.primaryLine===false?[]:rows.filter(p=>num(p.value)).map(p=>Number(p.value));
  const values=[...primaryValues,...refs.map(r=>Number(r.value)),
   ...lineValues(overlays.filter(series=>!series.axis||series.axis==='left'))];
  const {lo,hi,labels:tickLabels}=chartScale(values.length?values:[0],opts.bars,opts.axisPrecision);
@@ -222,14 +228,19 @@ function drawChart(svg) {
  if (opts.bars) {
   svgBody += rows.map((p,i) => {
    const value = +p.value;
-   if (value === 0) return '';
+   if (!num(p.value)||value===0) return '';
    const color = opts.signedBars ? (value < 0 ? '#168663' : '#bd4148') :
     (i===rows.length-1&&!opts.timeTicks ? '#284f91' : 'var(--volume-bar,#92abc9)');
    return '<rect x="'+coord(x(i)-step*.33)+'" y="'+coord(Math.min(y(value),y(0)))+'" width="'+coord(step*.66)+'" height="'+coord(Math.abs(y(value)-y(0)))+'" fill="'+color+'"/>';
   }).join('');
   if (lo < 0 && hi > 0) svgBody += line(left,y(0),right,y(0),'stroke="#67768b"');
  } else if(opts.primaryLine!==false) {
-  const path = rows.map((p,i)=>(i?'L':'M')+coord(x(i))+' '+coord(y(+p.value))).join(' ');
+  let move=true;
+  const path=rows.map((p,i)=>{
+   if(!num(p.value)){move=true;return '';}
+   const command=move?'M':'L';move=false;
+   return command+coord(x(i))+' '+coord(y(+p.value));
+  }).join(' ');
   svgBody += '<path d="'+path+'" fill="none" stroke="#315c9f" stroke-width="2.3"/>';
   if(rows.length===1)svgBody+='<circle cx="'+coord(x(0))+'" cy="'+coord(y(rows[0].value))+'" r="3" fill="#315c9f"/>';
  }
@@ -271,7 +282,11 @@ function showPoint(el, index, reveal=false) {
  if (!marker) return;
  el.dataset.index=i;
  marker.setAttribute('transform','translate('+chart.x(i)+' 0)');
- marker.querySelector('circle')?.setAttribute('cy',chart.y(+chart.rows[i].value));
+ const circle=marker.querySelector('circle');
+ if(circle){
+  circle.style.visibility=num(chart.rows[i].value)?'':'hidden';
+  if(num(chart.rows[i].value))circle.setAttribute('cy',chart.y(+chart.rows[i].value));
+ }
  if(reveal&&chart.opts.allDates&&el.scrollWidth>el.clientWidth){
   const x=chart.x(i), margin=22;
   if(x-margin<el.scrollLeft)el.scrollLeft=x-margin;
@@ -289,6 +304,7 @@ function showPoint(el, index, reveal=false) {
   label.hidden=Boolean(chart.hiddenLines?.has(series.key));
   label.textContent=series.label+' '+(num(row[series.key])?fmt(row[series.key],precision)+' '+(series.unit||chart.opts.unit):'—');
  }
+ if(chart.opts.tooltipDetails)note.querySelector('.chart-tooltip-details').textContent=chart.opts.tooltipDetails(row).join('\n');
  if(!el.hasAttribute('data-inspecting'))return;
  const x=chart.x(i), y=num(row.value)?chart.y(row.value)*el.querySelector('svg').clientHeight/(chart.opts.height||180):0;
  const min=el.scrollLeft+4, max=el.scrollLeft+el.clientWidth-note.offsetWidth-4;
