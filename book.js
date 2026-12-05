@@ -4,7 +4,7 @@ const book = [
  {page:'market', title:'市场全貌', steps:[
   ['external','1.1','外围市场'], ['indices','1.2','A股盘面']]},
  {page:'funds', title:'资金供求', steps:[
-  ['connect','2.1','互联互通'], ['subscriptions','2.2','ETF 资金'], ['futures','2.3','期指持仓'],
+  ['connect','2.1','互联互通'], ['subscriptions','2.2','境内股票ETF'], ['futures','2.3','期指持仓'],
   ['leverage','2.4','融资融券'], ['supply','2.5','股权供求']]},
  {page:'industry', title:'行业与风格', steps:[
   ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值'], ['major','3.4','主力资金']]},

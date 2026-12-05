@@ -69,7 +69,7 @@ function stockEtfOverview(){
  }).filter(Boolean);
  const help=note('估算净申赎取可比份额变化乘以当日单位净值。5 日与 20 日累计均含当日，交易日缺数据时显示「—」。')+
   (coverage.length?note('当日覆盖 '+esc(coverage.join(' · '))):'');
- return fundPanel('股票 ETF 净申赎','<div class="etf-class-overview">'+
+ return fundPanel('申赎概览','<div class="etf-class-overview">'+
   table(['类别','当日','近5日累计','近20日累计','当日净申购前三'],body)+'</div>',day,help,
   '<span class="etf-overview-meta">亿元</span>');
 }
