@@ -461,43 +461,32 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
   }
 }
 
-.etf-overview-meta {color:var(--secondary-ink);font-size:var(--caption)}
-.etf-overview-meta {margin-inline-start:auto}
-.etf-class-overview tbody th {text-align:left;background:transparent;color:inherit}
-.etf-class-overview tbody tr:has(+ .etf-leaders-narrow:last-child) > :is(th,td) {border-bottom:0}
-.etf-class-overview :is(thead th:last-child,.etf-leaders-wide) {
- width:54%;text-align:left;border-inline-start:1px solid var(--table-row-rule);
- padding-inline-start:var(--module-inset)
+.etf-overview-unit {color:var(--secondary-ink);font-size:var(--caption);white-space:nowrap}
+.etf-overview-totals thead th {width:25%}
+.etf-overview-totals tbody th[scope="row"] {text-align:left;background:white;color:inherit}
+:is(.etf-overview-totals,.etf-leader-grid) :is(th,td):first-child {box-shadow:none}
+.etf-overview-ranking {display:grid;gap:8px;margin-top:var(--module-space)}
+.etf-leader-grid {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #d0d7de;border-radius:9px;overflow:hidden
 }
-.etf-leaders {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--module-space);margin:0;padding:0;list-style:none}
-.etf-leaders li {display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:2px}
-.etf-leaders li > :first-child {white-space:normal;overflow-wrap:anywhere}
-.etf-class-overview .etf-leaders-narrow {display:none}
-@media (min-width:801px) {
- main[data-page="funds"] .etf-class-overview .etf-leaders-wide {padding-block:8px}
-}
+.etf-leader-grid > .tablebox {border:0;border-radius:0}
+.etf-leader-grid > .tablebox + .tablebox {border-inline-start:1px solid var(--table-row-rule)}
+.etf-leader-grid table {table-layout:fixed}
+.etf-leader-grid thead th:last-child {width:7.5em}
+.etf-leader-grid td:first-child {white-space:normal;overflow-wrap:anywhere}
 @media (max-width:800px) {
- .etf-class-overview :is(thead th:last-child,.etf-leaders-wide) {display:none}
- .etf-class-overview .etf-leaders-narrow {display:table-row}
- .etf-class-overview tbody tr:has(+ .etf-leaders-narrow) > :is(th,td) {background:#f1f5fa}
- .etf-class-overview tbody tr:has(+ .etf-leaders-narrow:last-child) > :is(th,td) {border-bottom:1px solid var(--table-row-rule)}
- .etf-class-overview .etf-leaders-narrow td {padding-block:8px}
- .etf-leaders-label {margin-bottom:4px;color:var(--secondary-ink);font-size:var(--caption)}
- .etf-leaders {grid-template-columns:minmax(0,1fr);gap:2px}
- .etf-leaders li {grid-row:auto;grid-template: auto / minmax(0,1fr) auto;align-items:baseline;gap:8px}
- .etf-leaders li > :last-child {text-align:right}
+ .etf-leader-grid {grid-template-columns:minmax(0,1fr)}
+ .etf-leader-grid > .tablebox + .tablebox {border-inline-start:0;border-block-start:1px solid var(--table-row-rule)}
 }
-@media (max-width:360px) {
- .etf-class-overview table {table-layout:fixed}
- main[data-page="funds"] .etf-class-overview :is(th,td) {padding-inline:4px}
- .etf-class-overview thead th {white-space:normal}
- .etf-class-overview thead th:nth-child(4) {width:27%}
+@media (max-width:400px) {
+ main[data-page="funds"] .etf-overview-totals :is(th,td) {padding-inline:4px}
+ .etf-overview-totals thead th {white-space:normal}
 }
 .national-etf-overview {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--module-space)}
 .national-etf-overview + .national-etf-overview {
  margin-block-start:var(--module-space);padding-block-start:var(--module-space);border-block-start:1px solid var(--rule)
 }
-.national-etf-overview > h4 {
+.national-etf-overview > h4,.etf-overview-ranking > h4 {
  margin:0;color:var(--book-ink);font-size:calc(var(--module-title) - 1px);font-weight:650;line-height:1.45
 }
 .national-etf-unit {

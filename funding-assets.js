@@ -56,12 +56,13 @@ function stockEtfOverview(){
   return runSum(sample,'flow',n);
  };
  const body=STOCK_ETF_CLASSES.map(([key,title])=>{
+  const amounts=[current?.[key]?.[0],totals(key,5),totals(key,20)].map(value=>'<td>'+colored(value)+'</td>').join('');
+  return '<tr><th scope="row">'+title+'</th>'+amounts+'</tr>';
+ }).join('');
+ const leaders=STOCK_ETF_CLASSES.map(([key,title])=>{
   const top=sorted(inflows.get(key)||[],'estimatedFlow').slice(0,3);
-  const leaders=top.length?'<ol class="etf-leaders" role="list" aria-label="'+esc(title)+'当日净申购前三">'+
-   top.map(r=>'<li><span>'+esc(r.name)+'</span>'+colored(r.estimatedFlow)+'</li>').join('')+'</ol>':'—';
-  const amounts=[current?.[key]?.[0],totals(key,5),totals(key,20)].map(v=>'<td>'+colored(v)+'</td>').join('');
-  return '<tr><th scope="row">'+title+'</th>'+amounts+'<td class="etf-leaders-wide">'+leaders+'</td></tr>'+
-   (top.length?'<tr class="etf-leaders-narrow"><td colspan="4"><div class="etf-leaders-label">净申购前三</div>'+leaders+'</td></tr>':'');
+  const products=top.map(r=>row([esc(r.name),colored(r.estimatedFlow)])).join('');
+  return table([title,'<span class="quote-sr">当日净申购（亿元）</span>'],products||row(['—','—']));
  }).join('');
  const coverage=STOCK_ETF_CLASSES.map(([key,title])=>{
   const values=current?.[key];
@@ -69,9 +70,11 @@ function stockEtfOverview(){
  }).filter(Boolean);
  const help=note('估算净申赎取可比份额变化乘以当日单位净值。5 日与 20 日累计均含当日，交易日缺数据时显示「—」。')+
   (coverage.length?note('当日覆盖 '+esc(coverage.join(' · '))):'');
- return fundPanel('申赎概览','<div class="etf-class-overview">'+
-  table(['类别','当日','近5日累计','近20日累计','当日净申购前三'],body)+'</div>',day,help,
-  '<span class="etf-overview-meta">亿元</span>');
+ const summary=table(['类别','当日净申赎','近5日累计','近20日累计'],body);
+ return fundPanel('申赎概览','<div class="etf-overview-totals">'+summary+'</div>'+
+  '<section class="etf-overview-ranking" aria-labelledby="etf-inflow-ranking-title">'+
+  '<h4 id="etf-inflow-ranking-title">当日净申购前三</h4><div class="etf-leader-grid">'+leaders+'</div></section>',
+  day,help,'<span class="etf-overview-unit">（亿元）</span>');
 }
 
 function nationalTurnoverFallback(){
