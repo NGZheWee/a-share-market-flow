@@ -144,9 +144,11 @@ function dailyCell(record,column){
 function dailyTable(section,rows=section.rows,customCell){
  const name=section.columns.find(c=>c.key==='name'), code=section.columns.find(c=>c.key==='code');
  const cols=name&&code?[name,...section.columns.filter(c=>c!==name&&c!==code)]:section.columns;
- // Older snapshots retain their original index column labels.
+ // Normalize market headers at render time so archived files remain usable.
  const headers=cols.map(c=>{
-  const label=c.key==='close'&&['收盘（点）','收盘点数'].includes(c.label)?'收盘点位':c.label;
+  let label=c.label;
+  if(c.key==='close'&&['收盘（点）','收盘点数'].includes(label))label='收盘点位';
+  if(section.page==='market'&&c.key==='changePct')label=marketChangeLabel;
   return esc(label)+(code&&c===name?' / 代码':'');
  });
  return table(headers,rows.map(r=>row(cols.map((c,i)=>{

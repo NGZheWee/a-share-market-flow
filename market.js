@@ -1,5 +1,7 @@
 'use strict';
 
+const marketChangeLabel='涨跌幅（%）';
+
 function marketSource(m,id,label){
  const source=m.sources.find(s=>s.id===id);
  return source?link(label||source.name,source.url):'';
@@ -9,7 +11,7 @@ function indexDetail(item){
  if(!item)return '';
  const hist=(item.history||[]).filter(r=>num(r.close));
  const details=hist.length>1?plot(hist.map(r=>({date:r.date,value:r.close})),{title:item.name+'收盘走势',label:'收盘',unit:'点',height:140}):'';
- const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric('当日涨跌',marketChange(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
+ const quote='<div class="summary">'+metric('收盘点位',fmt(item.close))+metric(marketChangeLabel,marketChange(item.changePct,'%'))+metric('成交额（亿元）',fmt(item.amountYi))+'</div>';
  return '<div id="focus-detail" class="detail"><div class="panel-head"><h3>'+esc(item.name)+' <span class="code">'+esc(item.code)+'</span></h3>'+closeDetail('clearIndex')+'</div>'+quote+details+'</div>';
 }
 const marketTitles={
@@ -32,7 +34,7 @@ function marketChange(value,unit,precision=2){
 function indexQuoteCard(r){
  return '<div class="index-quote"><div class="quote-name">'+esc(r.name)+'</div>'+
   '<div class="quote-close"><span class="quote-sr">收盘</span>'+fmt(r.close)+'</div>'+
-  '<div class="quote-change"><span class="quote-sr">涨跌幅</span>'+marketChange(r.changePct,'%')+'</div>'+
+  '<div class="quote-change"><span class="quote-sr">'+marketChangeLabel+'</span>'+marketChange(r.changePct,'%')+'</div>'+
   '<div class="quote-turnover"><span class="quote-sr">指数成交额</span>'+fmt(r.amountYi)+'<small>亿元</small></div></div>';
 }
 function indexPairGrid(rows){
@@ -62,7 +64,7 @@ function sizeComparison(tiers){
   return '<tr'+(benchmark?' class="market-benchmark"':'')+'><th scope="row">'+esc(r.name)+'</th>'+
    '<td><div class="size-move">'+bar+marketChange(pct,'%')+'</div></td><td>'+fmt(r.close)+'</td><td>'+fmt(r.amountYi)+'</td></tr>';
  }).join('');
- return '<div class="size-comparison">'+table(['指数','涨跌幅','收盘点位','成交额（亿元）'],rows)+'</div>';
+ return '<div class="size-comparison">'+table(['指数',marketChangeLabel,'收盘点位','成交额（亿元）'],rows)+'</div>';
 }
 function ladder(m){
  const tiers=sizeRows(m.indices);
@@ -162,7 +164,7 @@ function distributionPanel(section,fallback){
  const r=section?.rows[0];
  let body='';
  if(r){
-  body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>涨跌幅（%）</span></div>'+
+  body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>'+marketChangeLabel+'</span></div>'+
    ['fine','compact','narrow'].map(layout=>distributionChart(r,layout)).join('');
  }else{
   if(fallback)body=note('沪深收盘：上涨 '+fmt(fallback.up,0)+' 家，平盘 '+fmt(fallback.flat,0)+' 家，下跌 '+fmt(fallback.down,0)+' 家。');

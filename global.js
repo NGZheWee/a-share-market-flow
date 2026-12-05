@@ -73,7 +73,8 @@ function globalTimingHelp(equity,items){
 }
 
 function globalQuotePanel(equity,items,status=''){
- const headings=equity?['指数','收盘点位','涨跌幅']:['品种','报价','涨跌'];
+ const headings=[...(equity?['指数','收盘点位']:['品种','报价']),marketChangeLabel];
+ const changeHeadingHelp=!equity&&items.some(r=>r.id==='ust10y')?' title="美国10年期国债收益率的变动以 bp 表示"':'';
  const groups=equity
   ?[['亚洲',items.filter(item=>item.region!=='美国').sort((a,b)=>
     (asianMarketOrder.get(a.region)??asianMarketOrder.size)-(asianMarketOrder.get(b.region)??asianMarketOrder.size))],
@@ -94,7 +95,7 @@ function globalQuotePanel(equity,items,status=''){
  const bodies=groups.filter(([,rows])=>rows.length).map(([label,rows])=>
   '<tbody><tr class="group"><th scope="rowgroup" colspan="3">'+esc(label)+'</th></tr>'+rows.map(quoteRow).join('')+'</tbody>').join('');
  const body=bodies?'<div class="tablebox" tabindex="0" aria-label="可滚动的数据表"><table><thead><tr>'+
-  headings.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead>'+bodies+'</table></div>':empty('本期未取得报价。');
+  headings.map((h,i)=>'<th scope="col"'+(i===2?changeHeadingHelp:'')+'>'+h+'</th>').join('')+'</tr></thead>'+bodies+'</table></div>':empty('本期未取得报价。');
  const id=equity?'global-equity':'global-cross';
  return panel(marketTitles[id],body,status,'global-'+(equity?'global-equity':'cross-market'),globalTimingHelp(equity,groups.flatMap(([,rows])=>rows)));
 }
