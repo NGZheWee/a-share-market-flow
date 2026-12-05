@@ -51,7 +51,6 @@ function marginWindow(history,day,months){
  cutoff.setUTCDate(Math.min(last.getUTCDate(),cutoff.getUTCDate()));
  return history.filter(r=>r.date>cutoff.toISOString().slice(0,10));
 }
-const marginPeriods=[[1,'当日'],[5,'近 5 日'],[20,'近 20 日']];
 function marginLegend(items){
  return '<div class="chart-key margin-legend" role="group" aria-label="图例">'+items.map(([label,tone])=>
   '<span class="chart-key-label"><i class="'+tone+'" aria-hidden="true"></i>'+esc(label)+'</span>').join('')+'</div>';
@@ -59,12 +58,16 @@ function marginLegend(items){
 function fundLeverage(){
  const h=fundingMargin().map(r=>({...r,total:num(r.balance)&&num(r.short)?Number(r.balance)+Number(r.short):null}));
  const last=h.at(-1)||{},rev=research(),day=last.date||data.tradeDate;
+ const previous=h.at(-2)||{};
+ const priorBalances=h.slice(-21,-1).map(r=>num(r.balance)?Number(r.balance):null);
+ const mean20=priorBalances.length===20?average(priorBalances):null;
+ const vsMean20=pctOf(delta(last.balance,mean20),mean20);
  const balanceStats='<div class="margin-balance-summary">'+fundStats([
   ['两融余额（亿元）','total'],['融资余额（亿元）','balance'],['融券余额（亿元）','short']
  ].map(([label,key])=>{
-  const changes=marginPeriods.map(([n,period])=>'<span><span>'+period+'</span><span class="comparison-value">'+
-   colored(delta(last[key],h.at(-n-1)?.[key]))+'</span></span>').join('');
-  return [label,fmt(last[key]),'<span class="margin-period-changes">'+changes+'</span>'];
+  const daily='较前日 <span class="comparison-value">'+colored(delta(last[key],previous[key]),' 亿元')+'</span>';
+  const vsMean=key==='balance'&&num(vsMean20)?'<span class="margin-average-comparison">较前 20 日均值 <span class="comparison-value">'+colored(vsMean20,'%')+'</span></span>':'';
+  return [label,fmt(last[key]),daily+vsMean];
  }))+'</div>';
  const balanceLegend=marginLegend([['融资余额','margin-buy'],['融券余额','margin-repay']]);
  const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
@@ -73,7 +76,7 @@ function fundLeverage(){
   lines:[{key:'short',label:'融券余额',color:'#b27839',axis:'right'}]
  })+'</div>';
  let html=fundPanel('沪深两融余额',balanceStats+balanceChart,day,
-  note('两融余额＝融资余额＋融券余额。三列变化分别与 1、5、20 个交易日前的余额比较。'));
+  note('两融余额＝融资余额＋融券余额。前 20 个交易日的均值不含当日。'));
  const industries=rev.marginIndustries||[],stocks=rev.marginStocks||[],n=fundingControls.period,nkey='net'+n;
  if(industries.length){
   const list=industries.map(r=>{

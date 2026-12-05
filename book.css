@@ -475,9 +475,8 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-balance .left-axis-tick {fill:#315c9f}
 .margin-balance .right-axis-tick {fill:#89551c}
 .margin-balance-summary {margin-bottom:16px}
-.margin-period-changes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin-top:8px}
-.margin-period-changes > span > span {display:block}
-.margin-period-changes .comparison-value {white-space:nowrap}
+.margin-average-comparison {display:block;margin-top:4px}
+.margin-balance-summary .comparison-value {white-space:nowrap}
 @media(max-width:800px){
  main[data-page="funds"] .margin-balance-summary .fund-stats {grid-template-columns:minmax(0,1fr)}
  .margin-balance-summary .metric {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px}
