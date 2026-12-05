@@ -4,7 +4,7 @@ const book = [
  {page:'market', title:'市场全貌', steps:[
   ['external','1.1','外围市场'], ['indices','1.2','A股盘面']]},
  {page:'funds', title:'资金供求', steps:[
-  ['connect','2.1','互联互通'], ['subscriptions','2.2','境内股票ETF'], ['futures','2.3','期指持仓'],
+  ['connect','2.1','互联互通'], ['subscriptions','2.2','境内股票ETF'], ['futures','2.3','中信期指净空头'],
   ['leverage','2.4','融资融券'], ['supply','2.5','股权供求']]},
  {page:'industry', title:'行业与风格', steps:[
   ['industries','3.1','行业强弱与成交'], ['subindustries','3.2','行业内部分化'], ['styles','3.3','成长与价值'], ['major','3.4','主力资金']]},
@@ -24,11 +24,11 @@ function stepLabel(id) {return pageSteps().find(s=>s[0]===id);}
 function sectionLink(page,id, values = defaults){
  return routeHash(page,state.view,{...values,section:id});
 }
-function sectionBlock(id, html, title){
+function sectionBlock(id, html, title, controls=''){
  const step=stepLabel(id);
  if (!step) return html;
  return '<section class="reading-step" data-step="'+id+'" id="step-'+id+'"><div class="step-title"><span class="step-number">'+esc(step[1])+'</span><h2>'+
-  esc(title||step[2])+'</h2></div>'+html+'</section>';
+  esc(title||step[2])+'</h2>'+controls+'</div>'+html+'</section>';
 }
 
 const chapterNav=document.getElementById('chapter-nav');
@@ -90,7 +90,7 @@ const fixedSlots={
  'market-counts':3,'short-members':2,'short-failed-summary':1
 };
 // Preserve previously published numeric links and reserve the section name for the new module.
-const stableFundingAnchors={connect:'2-4',leverage:'2-1',futures:'futures',supply:'2-5'};
+const stableFundingAnchors={connect:'2-4',leverage:'2-1',supply:'2-5'};
 const specificTitles={
  leverage:'各市场两融余额',connect:'南北向交易统计',supply:'股份变动公告',
  subindustries:'申万二级行业',styles:'成长与价值指数对照',

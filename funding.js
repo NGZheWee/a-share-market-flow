@@ -108,8 +108,8 @@ function etfDays(){
  return [...hist.filter(h=>!dates.has(h.date)),...current].sort((a,b)=>a.date.localeCompare(b.date));
 }
 function fundingWorkspace(){
- const topics={leverage:fundLeverage,subscriptions:fundEtfs,connect:fundConnect,futures:fundFutures,supply:fundEquity};
- return pageSteps().map(([id])=>sectionBlock(id,topics[id]())).join('');
+ const topics={leverage:fundLeverage,subscriptions:fundEtfs,connect:fundConnect,supply:fundEquity};
+ return pageSteps().map(([id])=>id==='futures'?fundFutures():sectionBlock(id,topics[id]())).join('');
 }
 content.addEventListener('click',ev=>{
  const button=ev.target.closest('[data-fund-control]');

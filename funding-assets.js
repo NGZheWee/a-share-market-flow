@@ -149,8 +149,9 @@ const FUTURES_PRODUCTS=[
  ['IH','上证50','#315c9f'],['IF','沪深300','#7754bc'],['IC','中证500','#087e82'],['IM','中证1000','#a67124']
 ];
 function fundFutures(){
- const dataSet=data.etfOverviews?.futures,title='中信期指净空头';
- if(!dataSet)return fundPanel(title,noFundData('本时点尚未归档中金所持仓排名。'),data.tradeDate);
+ const dataSet=data.etfOverviews?.futures,title=stepLabel('futures')[2];
+ const card=body=>'<div class="panel data-module" id="step-futures-1">'+body+'</div>';
+ if(!dataSet)return sectionBlock('futures',card(noFundData('本时点尚未归档中金所持仓排名。')));
  const metrics='<div class="summary tracker-metrics">'+FUTURES_PRODUCTS.map(([code,name])=>{
   const [net,change]=dataSet.metrics[code]||[];
   return metric(code+' · '+name+'（手）',fmt(net,0),
@@ -161,9 +162,9 @@ function fundFutures(){
  const chart=plot(rows,{title,primaryLine:false,label:'净空头',unit:'手',axisTitles:['净空头（手）'],
   precision:0,height:220,floatingNote:true,yearTicks:true,rangeStart:rows.at(-120)?.date||rows[0]?.date,lines});
  const timing='<time class="fund-futures-date" datetime="'+esc(dataSet.date)+'">'+esc(dataSet.date)+'</time>';
- return fundPanel(title,metrics+'<div class="futures-chart">'+chart+'</div>',data.tradeDate,
-  note('取中金所已披露合约的中信期货席位。净空头为卖持仓减买持仓，单日变动为卖持仓增减减买持仓增减。'),
-  timing);
+ const help=infoTip(title+'说明与来源',
+  note('取中金所已披露合约的中信期货席位。净空头为卖持仓减买持仓，单日变动为卖持仓增减减买持仓增减。'));
+ return sectionBlock('futures',card(metrics+'<div class="futures-chart">'+chart+'</div>'),title,help+timing);
 }
 
 const CONNECT_SIDES={south:['002','004'],north:['001','003']};
