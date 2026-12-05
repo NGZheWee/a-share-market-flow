@@ -84,7 +84,7 @@ infoPopover.addEventListener('toggle',event=>{if(event.target.matches('details')
 window.addEventListener('resize',placeInfo);
 document.addEventListener('scroll',event=>{if(event.target!==infoPopover)placeInfo();},{capture:true,passive:true});
 function info(label,body){return '<details><summary>'+esc(label)+'</summary><div class="note">'+body+'</div></details>';}
-function metric(title,value,extra=''){return '<div class="metric"><small>'+esc(title)+'</small><b>'+value+'</b>'+(extra?'<em>'+extra+'</em>':'')+'</div>';}
+function metric(title,value,extra='',labelSuffix=''){return '<div class="metric"><small>'+esc(title)+labelSuffix+'</small><b>'+value+'</b>'+(extra?'<em>'+extra+'</em>':'')+'</div>';}
 function note(s){return '<p class="note">'+s+'</p>';}
 function pick(label,act,key,code=''){return '<button type="button" class="pick" data-act="'+esc(act)+'" data-key="'+esc(key)+'">'+esc(label)+'</button>'+(code?'<span class="code">'+esc(code)+'</span>':'');}
 function table(headers,body,scroll=false){return '<div class="tablebox'+(scroll?' scroll':'')+'" tabindex="0" aria-label="可滚动的数据表"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';}

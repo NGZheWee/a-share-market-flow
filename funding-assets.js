@@ -84,11 +84,16 @@ function nationalOverviewBlock(title,date,body){
   '</h4>'+(date?'<time datetime="'+esc(date)+'">'+esc(date)+'</time>':'')+'</div>'+body+'</section>';
 }
 
+function nationalMetric(title,value,extra='',code=''){
+ const identity=code?'<span class="etf-inline-code">'+esc(code)+'</span>':'';
+ return metric(title,value,extra,'<span class="etf-metric-unit">'+identity+'（亿元）</span>');
+}
+
 function nationalTurnoverOverview(){
  const title='分时成交概览',turnover=data.etfOverviews?.intraday||nationalTurnoverFallback();
  if(!turnover)return nationalOverviewBlock(title,'',noFundData('当期暂无可核分时成交。'));
- const body=table(['项目','成交额（亿元）'],row(['累计成交额',fmt(turnover.total)])+
-  turnover.leaders.map(r=>row([esc(r.name)+'<span class="etf-inline-code">'+esc(r.code)+'</span>',fmt(r.amount)])).join(''));
+ const body='<div class="summary national-etf-metrics">'+nationalMetric('累计成交额',fmt(turnover.total))+
+  turnover.leaders.map(r=>nationalMetric(r.name,fmt(r.amount),'',r.code)).join('')+'</div>';
  if(!turnover.series?.length)return nationalOverviewBlock(title,turnover.date,body+note('分时走势未归档。'));
  const points=turnover.series.map(([date,value,total,close])=>({date,value,total,close}));
  const chart=plot(points,{title,label:'分钟成交额',unit:'亿元',bars:true,height:220,floatingNote:true,timeTicks:true,
@@ -103,10 +108,10 @@ function nationalFlowOverview(){
  const title='日度净申赎概览',daily=data.etfOverviews?.daily||nationalFlowFallback();
  if(!daily)return nationalOverviewBlock(title,'',noFundData('当期暂无可核日度净申赎。'));
  const m=daily.metrics;
- const percentile=v=>num(v)?'<span class="'+(v>=90?'up':v<=10?'down':'')+'">'+fmt(v,0)+'%</span>':'—';
- const body=table(['指标','金额（亿元）','历史分位'],row(['组合规模',fmt(m.value),'—'])+
+ const percentile=v=>num(v)?'分位 <span class="'+(v>=90?'up':v<=10?'down':'')+'">'+fmt(v,0)+'%</span>':'';
+ const body='<div class="summary national-etf-metrics">'+nationalMetric('组合规模',fmt(m.value))+
   [['单日净申赎','flow'],['近5日累计','flow5'],['近20日累计','flow20']]
-   .map(([label,key])=>row([label,colored(m[key]),percentile(m[key+'p'])])).join(''));
+   .map(([label,key])=>nationalMetric(label,colored(m[key]),percentile(m[key+'p']))).join('')+'</div>';
  if(!daily.series?.length)return nationalOverviewBlock(title,daily.date,body);
  let sum=0;
  const points=daily.series.filter(([date])=>date>='2024-01-01').map(([date,value])=>{
@@ -122,7 +127,7 @@ function nationalFlowOverview(){
 
 function fundEtfs(){
  return stockEtfOverview()+fundPanel('国家队宽基',
-  '<div class="split national-etf-overviews">'+nationalTurnoverOverview()+nationalFlowOverview()+'</div>',data.tradeDate,
+  nationalTurnoverOverview()+nationalFlowOverview(),data.tradeDate,
   note('原站跟踪组合。份额变动剔除拆并影响后乘当日成交均价。成交与申赎覆盖产品全体投资者。历史回查图表仅在复核视图显示。')+
   note(link('国家队资金动向 · 组合概览','https://national-team-tracker.pages.dev/#daily')));
 }

@@ -304,13 +304,13 @@ main:is([data-page="market"],[data-page="funds"]) {
     gap: 0;
     padding: 0;
   }
-  .comparison-summary .metric {
+  :is(.comparison-summary,.national-etf-metrics) .metric {
     display: grid;
     grid-row: span 3;
     grid-template-rows: subgrid;
     padding: 0;
   }
-  .comparison-summary .metric b {
+  :is(.comparison-summary,.national-etf-metrics) .metric b {
     align-self: baseline;
     white-space: nowrap;
   }
@@ -455,21 +455,28 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
 
 .etf-overview-meta,.national-etf-overview-head time,.etf-inline-code {color:var(--secondary-ink);font-size:var(--caption)}
 .etf-overview-meta {margin-inline-start:auto}
-.national-etf-overviews {grid-template-columns:repeat(2,minmax(0,1fr))}
-.national-etf-overview-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.national-etf-overview + .national-etf-overview {
+ margin-block-start:var(--module-space);padding-block-start:var(--module-space);border-block-start:1px solid var(--rule)
+}
+.national-etf-overview-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:var(--module-space)}
 .national-etf-overview-head h4 {margin:0;font-size:var(--data-text);font-weight:600;color:var(--book-ink)}
 .etf-inline-code {margin-inline-start:6px}
-.national-etf-chart {margin-top:var(--module-space);--volume-bar:#718cab}
-.national-etf-chart .chart-key {flex-wrap:wrap;gap:0 12px}
-.national-etf-chart .chart-key-label {font-size:var(--caption)}
+.etf-metric-unit {display:inline-block;white-space:nowrap}
+main[data-page="funds"] .national-etf-metrics {
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--module-space);margin-bottom:var(--module-space)
+}
+main[data-page="funds"] .national-etf-metrics .metric + .metric {padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)}
+.national-etf-chart {--volume-bar:#718cab}
 .chart-key-label .etf-minute-key {background:var(--volume-bar)}
 .chart-key-label .etf-flow-key {background:linear-gradient(90deg,var(--green) 50%,var(--red) 50%)}
 .chart-key-label :is(.etf-index-key,.etf-cumulative-volume-key,.etf-cumulative-flow-key) {height:2px}
 .chart-key-label .etf-index-key {background:#b8323b}
 .chart-key-label .etf-cumulative-volume-key {background:#596579}
 .chart-key-label .etf-cumulative-flow-key {background:#315c9f}
-@media (max-width:370px) {
- .national-etf-overview td:first-child {white-space:normal}
+@media (max-width:800px) {
+ main[data-page="funds"] .national-etf-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ main[data-page="funds"] .national-etf-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
+ .national-etf-metrics .metric:nth-child(n+3) {margin-block-start:var(--module-space)}
 }
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
