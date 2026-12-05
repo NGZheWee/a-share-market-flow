@@ -66,9 +66,10 @@ function fundLeverage(){
    colored(delta(last[key],h.at(-n-1)?.[key]))+'</span></span>').join('');
   return [label,fmt(last[key]),'<span class="margin-period-changes">'+changes+'</span>'];
  }))+'</div>';
- const balanceLegend=marginLegend([['融资余额（左轴，亿元）','margin-buy'],['融券余额（右轴，亿元）','margin-repay']]);
+ const balanceLegend=marginLegend([['融资余额','margin-buy'],['融券余额','margin-repay']]);
  const balanceChart='<div class="margin-balance">'+balanceLegend+fchart(h,'balance','融资余额',{
   title:'融资余额与融券余额',floatingNote:true,yearTicks:true,rangeStart:marginWindow(h,day,12)[0]?.date,
+  axisTitles:['融资余额（亿元）','融券余额（亿元）'],
   lines:[{key:'short',label:'融券余额',color:'#b27839',axis:'right'}]
  })+'</div>';
  let html=fundPanel('沪深两融余额',balanceStats+balanceChart,day,

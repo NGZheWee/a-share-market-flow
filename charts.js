@@ -183,8 +183,10 @@ function drawChart(svg) {
  const {lo,hi,labels:tickLabels}=chartScale(values,opts.bars,opts.axisPrecision);
  const rightValues=lineValues(overlays.filter(series=>series.axis==='right'));
  const rightScale=rightValues.length?chartScale(rightValues,false):null;
+ const [leftTitle,rightTitle]=opts.axisTitles||[];
  const axisWidth=labels=>10+Math.max(...labels.map(s=>s.length))*7.1;
- const left=axisWidth(tickLabels), right=w-(rightScale?axisWidth(rightScale.labels):21),top=12;
+ const left=axisWidth(tickLabels),right=w-(rightScale?axisWidth(rightScale.labels):21);
+ const top=leftTitle||(rightScale&&rightTitle)?30:12;
  const step=(right-left)/rows.length, verticalDates=opts.allDates&&step<44;
  const bottom=h-(verticalDates?44:23);
  const x=i=>left+(i+.5)*step, y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
@@ -198,6 +200,8 @@ function drawChart(svg) {
   return line(left,cy,right,cy,'stroke="#e0e6ee"')+
    '<text class="left-axis-tick" x="'+(left-7)+'" y="'+coord(cy+4)+'" text-anchor="end">'+label+'</text>'+rightLabel;
  }).join('');
+ if(leftTitle)svgBody+='<text class="left-axis-title" x="4" y="14">'+esc(leftTitle)+'</text>';
+ if(rightScale&&rightTitle)svgBody+='<text class="right-axis-title" x="'+(w-4)+'" y="14" text-anchor="end">'+esc(rightTitle)+'</text>';
  if (opts.bars) {
   svgBody += rows.map((p,i) => {
    const value = +p.value;
