@@ -480,7 +480,8 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
 .margin-ranking .rank-head {margin:0;padding-block:8px;background:#f0f2f5;border-bottom:1px solid var(--rule);border-radius:7px 7px 0 0}
 .margin-ranking .rank-title {display:flex;align-items:baseline;gap:8px;grid-column:1 / span 2;white-space:nowrap}
 .margin-ranking .rank-column {text-align:right;white-space:nowrap;color:var(--secondary-ink);font-size:var(--caption);font-weight:600}
-.margin-ranking .rank-column small {margin-inline-start:4px;font:inherit;font-weight:400}
+/* Trim the visual space after the full-width closing parenthesis. */
+.margin-ranking .rank-column small {margin-inline-end:-.35em;font:inherit;font-weight:400}
 .margin-ranking .rank-row {padding-block:6px;font-size:var(--data-text);min-height:36px}
 .margin-ranking .rank-detail+.rank-detail {border-top:1px solid var(--rule)}
 .margin-ranking .rank-name {font-weight:600}

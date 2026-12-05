@@ -26,7 +26,7 @@ function splitRanking(items,flow=false,options={}){
   }).join('');
   const title='<strong>'+esc(label)+'</strong>';
   const heading=columns?'<div class="rank-title">'+title+'<small>'+limitLabel+'</small></div>'+
-   columns.map(([name,unit])=>'<span class="rank-column">'+esc(name)+(unit?' <small>'+esc(unit)+'</small>':'')+'</span>').join(''):
+   columns.map(([name,unit])=>'<span class="rank-column">'+esc(name)+(unit?'<small>（'+esc(unit)+'）</small>':'')+'</span>').join(''):
    title+'<small>'+limitLabel+(flow?'　亿元':'')+'</small>';
   return '<div class="rank-side '+(positive?'rank-up':'rank-down')+'"><div class="rank-head">'+heading+'</div>'+
    (lines||'<small>'+(labels?'暂无'+label+'记录':'无'+(flow?label+'类别':(positive?'上涨行业':'下跌行业')))+'</small>')+'</div>';
