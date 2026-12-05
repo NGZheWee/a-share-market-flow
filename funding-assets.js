@@ -61,7 +61,7 @@ function stockEtfOverview(){
    top.map(r=>'<li><span>'+esc(r.name)+'</span>'+colored(r.estimatedFlow)+'</li>').join('')+'</ol>':'—';
   const amounts=[current?.[key]?.[0],totals(key,5),totals(key,20)].map(v=>'<td>'+colored(v)+'</td>').join('');
   return '<tr><th scope="row">'+title+'</th>'+amounts+'<td class="etf-leaders-wide">'+leaders+'</td></tr>'+
-   (top.length?'<tr class="etf-leaders-narrow"><td colspan="4"><div class="etf-leaders-label">当日净申购前三</div>'+leaders+'</td></tr>':'');
+   (top.length?'<tr class="etf-leaders-narrow"><td colspan="4"><div class="etf-leaders-label">净申购前三</div>'+leaders+'</td></tr>':'');
  }).join('');
  const coverage=STOCK_ETF_CLASSES.map(([key,title])=>{
   const values=current?.[key];

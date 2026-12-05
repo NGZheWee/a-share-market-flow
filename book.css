@@ -458,24 +458,26 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
 .etf-class-overview tbody th {text-align:left;background:transparent;color:inherit}
 .etf-class-overview tbody tr:has(+ .etf-leaders-narrow:last-child) > :is(th,td) {border-bottom:0}
 .etf-class-overview :is(thead th:last-child,.etf-leaders-wide) {
- width:56%;text-align:left;border-inline-start:1px solid var(--table-row-rule);
+ width:54%;text-align:left;border-inline-start:1px solid var(--table-row-rule);
  padding-inline-start:var(--module-inset)
 }
 .etf-leaders {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--module-space);margin:0;padding:0;list-style:none}
-.etf-leaders li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline}
+.etf-leaders li {display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:2px}
 .etf-leaders li > :first-child {white-space:normal;overflow-wrap:anywhere}
-.etf-leaders li > :last-child {text-align:right}
 .etf-class-overview .etf-leaders-narrow {display:none}
 @media (min-width:801px) {
- .etf-leaders li + li {padding-inline-start:var(--module-space);border-inline-start:1px solid var(--table-row-rule)}
+ main[data-page="funds"] .etf-class-overview .etf-leaders-wide {padding-block:8px}
 }
 @media (max-width:800px) {
  .etf-class-overview :is(thead th:last-child,.etf-leaders-wide) {display:none}
  .etf-class-overview .etf-leaders-narrow {display:table-row}
- .etf-class-overview tbody tr:has(+ .etf-leaders-narrow) > :is(th,td) {border-bottom:0}
- .etf-class-overview .etf-leaders-narrow td {padding-top:0;padding-bottom:8px}
- .etf-leaders-label {margin-bottom:2px;color:var(--secondary-ink);font-size:var(--caption)}
- .etf-leaders {grid-template-columns:1fr;gap:2px}
+ .etf-class-overview tbody tr:has(+ .etf-leaders-narrow) > :is(th,td) {background:#f1f5fa}
+ .etf-class-overview tbody tr:has(+ .etf-leaders-narrow:last-child) > :is(th,td) {border-bottom:1px solid var(--table-row-rule)}
+ .etf-class-overview .etf-leaders-narrow td {padding-block:8px}
+ .etf-leaders-label {margin-bottom:4px;color:var(--secondary-ink);font-size:var(--caption)}
+ .etf-leaders {grid-template-columns:minmax(0,1fr);gap:2px}
+ .etf-leaders li {grid-row:auto;grid-template: auto / minmax(0,1fr) auto;align-items:baseline;gap:8px}
+ .etf-leaders li > :last-child {text-align:right}
 }
 @media (max-width:360px) {
  .etf-class-overview table {table-layout:fixed}
