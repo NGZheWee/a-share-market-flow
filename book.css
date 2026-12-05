@@ -496,6 +496,7 @@ main[data-page="funds"] .data-module > :is(.chart-wrap,.split) + .tablebox {marg
  .panel-head .fund-options[data-fund-options="period"] {flex-basis:100%;margin:4px 0 0}
  .margin-ranking .rank-grid {gap:16px}
  .margin-ranking .rank-detail th {white-space:normal}
+ .margin-ranking .margin-stock-detail th:nth-child(2) {white-space:nowrap}
 }
 .chart-navigator { margin: 8px 16px 0; }
 .chart-nav-track {
