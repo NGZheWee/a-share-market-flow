@@ -1,6 +1,6 @@
 'use strict';
 
-const marketChangeLabel='涨跌幅（%）';
+const marketChangeLabel='涨跌幅';
 
 function marketSource(m,id,label){
  const source=m.sources.find(s=>s.id===id);
@@ -164,7 +164,7 @@ function distributionPanel(section,fallback){
  const r=section?.rows[0];
  let body='';
  if(r){
-  body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>'+marketChangeLabel+'</span></div>'+
+  body='<div class="chart-key"><span class="chart-key-label"><i class="distribution-key" aria-hidden="true"></i>'+marketChangeLabel+'（%）</span></div>'+
    ['fine','compact','narrow'].map(layout=>distributionChart(r,layout)).join('');
  }else{
   if(fallback)body=note('沪深收盘：上涨 '+fmt(fallback.up,0)+' 家，平盘 '+fmt(fallback.flat,0)+' 家，下跌 '+fmt(fallback.down,0)+' 家。');
