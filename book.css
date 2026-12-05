@@ -453,7 +453,7 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
   }
 }
 
-.etf-overview-meta,.national-etf-overview-head time,.etf-inline-code {color:var(--secondary-ink);font-size:var(--caption)}
+.etf-overview-meta {color:var(--secondary-ink);font-size:var(--caption)}
 .etf-overview-meta {margin-inline-start:auto}
 .etf-class-overview tbody th {text-align:left;background:transparent;color:inherit}
 .etf-class-overview tbody tr:has(+ .etf-leaders-narrow:last-child) > :is(th,td) {border-bottom:0}
@@ -486,9 +486,19 @@ main:is([data-page="market"],[data-page="funds"]) + .info-popover {
 .national-etf-overview + .national-etf-overview {
  margin-block-start:var(--module-space);padding-block-start:var(--module-space);border-block-start:1px solid var(--rule)
 }
-.national-etf-overview-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:var(--module-space)}
-.national-etf-overview-head h4 {margin:0;font-size:var(--data-text);font-weight:600;color:var(--book-ink)}
-.etf-inline-code {margin-inline-start:6px}
+.national-etf-overview > h4 {margin:0 0 var(--module-space);font-size:var(--data-text);font-weight:600;color:var(--book-ink)}
+.national-turnover-summary {
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--module-space);
+ align-items:end;margin-block-end:var(--module-space)
+}
+.national-turnover-leaders {
+ display:grid;grid-column:2 / -1;grid-template-columns:subgrid;min-width:0;
+ padding-inline-start:var(--module-inset);border-inline-start:1px solid var(--rule)
+}
+.national-turnover-leaders h5 {grid-column:1 / -1;margin:0 0 6px;color:var(--secondary-ink);font-size:var(--caption);font-weight:600}
+main[data-page="funds"] .national-turnover-leaders .tracker-metrics {
+ grid-column:1 / -1;grid-template-columns:subgrid;margin:0
+}
 .etf-metric-unit {display:inline-block;white-space:nowrap}
 main[data-page="funds"] .tracker-metrics {
  grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--module-space);margin-bottom:var(--module-space)
@@ -509,6 +519,19 @@ main[data-page="funds"] .tracker-metrics .metric + .metric {padding-inline-start
  main[data-page="funds"] .tracker-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
  main[data-page="funds"] .tracker-metrics .metric:nth-child(odd) {padding-inline-start:0;border-inline-start:0}
  .tracker-metrics .metric:nth-child(n+3) {margin-block-start:var(--module-space)}
+}
+@media (max-width:800px) {
+ .national-turnover-summary {grid-template-columns:minmax(0,1fr)}
+ .national-turnover-leaders {display:block;grid-column:auto;padding:8px 0 0;border-inline-start:0;border-block-start:1px solid var(--rule)}
+ main[data-page="funds"] .national-turnover-leaders .tracker-metrics {grid-template-columns:minmax(0,1fr);row-gap:4px}
+ main[data-page="funds"] .national-turnover-leaders .tracker-metrics .metric {
+  display:grid;grid-row:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;
+  align-items:baseline;gap:8px;margin:0;padding:0;border:0
+ }
+ .national-turnover-leaders .metric small {margin:0;color:var(--book-ink)}
+ main[data-page="funds"] .national-turnover-leaders .metric b {
+  font-size:var(--data-text);font-weight:400;line-height:1.5;letter-spacing:normal;text-align:right
+ }
 }
 .fund-options,.fund-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .fund-pager span {color:var(--quiet);font-size:12px}
